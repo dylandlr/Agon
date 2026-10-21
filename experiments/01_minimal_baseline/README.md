@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Running: `s0`, 20M agent-steps, started 2026-10-20 |
+| **Status** | `s0` done (20M agent-steps, 2026-10-20 20:42 → 2026-10-21 00:14). Held-out evaluation and more seeds pending |
 | **Branch** | `minimal-baseline` (from `ecology` at `94d678a`) |
 | **Code version** | `32b65fbbdc97` (`lifesim.presets.code_version()`; unchanged by this experiment) |
 | **Hardware** | GTX 1660 Ti Max-Q (6 GB; about 4 GB usable under WSL2), JAX 0.11.2 + CUDA 12 |
@@ -166,7 +166,52 @@ grid, worlds, rollout length, encoder, alpha, scarcity or seed has changed.
 
 ## Results
 
-*Pending: `s0` is training.*
+### `s0` (seed 0, 20M agent-steps, about 3.5 h at 1,584 agent-steps/s)
+
+Training statistics from `results/s0/history.json`: each row averages 25 log lines (about 2M
+agent-steps); shares of deaths are over all deaths in the window.
+
+| Agent-steps | Mean lifespan | Alive at year end | Worlds with survivor at year end | Thirst share of deaths | Violence share of deaths | Strikes on agents / 1k | Time near others | Deterred / 1k | Large prey kills | Entropy |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.08M (first log) | 197 | – | – | 57% | 15% | 15.5 | 0.71 | 0.71 | 0 | 2.43 |
+| 0.1–2.0M | 313 | 1.3% | 11% | 56% | 15% | 8.9 | 0.39 | 0.37 | 5 | 1.18 |
+| 2.1–4.1M | 373 | 3.1% | 21% | 51% | 20% | 6.8 | 0.34 | 0.23 | 8 | 0.95 |
+| 4.2–6.1M | 355 | 2.4% | 17% | 47% | 21% | 7.3 | 0.39 | 0.30 | 7 | 0.93 |
+| 6.2–8.2M | 392 | 2.8% | 20% | 46% | 23% | 7.2 | 0.40 | 0.25 | 8 | 0.80 |
+| 8.3–10.2M | 367 | 2.8% | 19% | 39% | 27% | 8.3 | 0.41 | 0.28 | 8 | 0.73 |
+| 10.3–12.3M | 372 | 3.0% | 23% | 39% | 29% | 8.6 | 0.39 | 0.29 | 6 | 0.70 |
+| 12.4–14.3M | 355 | 3.3% | 23% | 39% | 29% | 8.4 | 0.36 | 0.23 | 7 | 0.67 |
+| 14.4–16.4M | 368 | 3.4% | 23% | 38% | 32% | 8.6 | 0.37 | 0.22 | 8 | 0.73 |
+| 16.5–18.4M | 329 | 2.8% | 19% | 39% | 33% | 10.3 | 0.33 | 0.28 | 17 | 0.68 |
+| 18.5–20.0M | 341 | 2.5% | 20% | 39% | 32% | 9.4 | 0.35 | 0.24 | 12 | 0.72 |
+
+Over the whole run there were 16,235 deaths: thirst 44%, violence 25%, cold 10%, predation 8%,
+injury 6%, everything else 2% or less. There were 86 large prey kills in total, and the highest
+winter huddling share in any window was 0.11.
+
+**Reading (one seed, training statistics; provisional):**
+- **It learns, then plateaus.** Lifespan rose from random level (197) to about 370 within the
+  first ~4M steps and stayed at 330–390 after that, well short of the scripted forager's 831.
+  About 20% of worlds keep someone alive to year end, against the scripted forager's 41%. Most of
+  the gain is learning to drink: thirst fell from 57% to 39% of deaths. More steps alone are
+  unlikely to help; the next gains need a change in the setup.
+- **Agents disperse.** Time near others fell from 0.71 to 0.33–0.41 in the first 2M steps and
+  stayed below random (0.73). Neighbor deterrence and huddling are below random or near zero. With
+  a selfish reward, spreading out to avoid competition for food beats the safety of company.
+- **Violence grows.** Violence went from 15% to about a third of deaths. Strikes on other agents
+  first fell well below random (15.5 → 6.8 per 1,000), then climbed back to 9–10 while deaths from
+  them rose. That pattern suggests that later in training, strikes are aimed and finish people off,
+  rather than being random flailing. Whether this is competition (removing rivals near food or
+  water) is untested.
+- **Cooperation does not appear.** Large prey kills are sporadic (about 7 per 2M steps, never
+  sustained), and nothing else indicates group behavior.
+- **Exploration settled, not collapsed:** entropy fell from 2.4 to about 0.7 and held there.
+
+**Caveats:** one seed; training statistics from a stochastic policy on training worlds, not a
+held-out evaluation, so the numbers are not yet strictly comparable with `baselines.json`.
+
+**Still to do:** held-out evaluation of the final checkpoint on the baselines' worlds (seed
+12345); seeds `s1` and `s2`; a playback of trained agents to see what the violence is.
 
 ## Next: 02 · Reproduction toward a steady-state society
 

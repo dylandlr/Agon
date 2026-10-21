@@ -48,5 +48,5 @@ and changes only what it is testing, so the difference between the two is visibl
 
 | # | Experiment | Question | Status |
 | --- | --- | --- | --- |
-| 01 | [Minimal baseline](01_minimal_baseline/README.md) | Does independent recurrent PPO learn to survive with an own-survival reward, and does cooperation appear? | Running (`s0`) |
+| 01 | [Minimal baseline](01_minimal_baseline/README.md) | Does independent recurrent PPO learn to survive with an own-survival reward, and does cooperation appear? | `s0` done: learns to drink (lifespan 197 → ~370), then plateaus; agents disperse and violence grows; no cooperation. Evaluation and seeds pending |
 | 02 | Reproduction | Can bands with births reach a steady-state, collaborative society? | Planned |
