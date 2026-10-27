@@ -38,6 +38,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1]))
+EXP = HERE                  # experiment folder whose runs/ and results/ are read and written
 
 from lifesim import baselines as B  # noqa: E402
 from lifesim import checkpoint as ckpt  # noqa: E402
@@ -75,8 +76,8 @@ def make_policy(name, env_cfg, worlds):
             return extra, a, None, jnp.zeros((worlds, n))
         return act, (), None
 
-    args = json.load(open(HERE / "results" / name / "history.json"))["args"]
-    state = ckpt.load(HERE / "runs" / name / "checkpoint.pkl")
+    args = json.load(open(EXP / "results" / name / "history.json"))["args"]
+    state = ckpt.load(EXP / "runs" / name / "checkpoint.pkl")
     params, pop = state["runner"][0], state["pop"]
     cfg = minimal_ma_config(env_cfg, worlds, args["steps"], 1, args["seed"], args["encoder"],
                             args["gamma"], args["alpha"])
@@ -276,7 +277,11 @@ def main():
     ap.add_argument("--agents", type=int, default=8)
     ap.add_argument("--worlds", type=int, default=32)
     ap.add_argument("--seed", type=int, default=12345)
+    ap.add_argument("--exp-dir", default=None, help="experiment folder to read runs from and write results to "
+                    "(default: this one); baselines.json is always this folder's")
     args = ap.parse_args()
+    global EXP
+    EXP = Path(args.exp_dir).resolve() if args.exp_dir else HERE
     env_cfg = minimal_env_config(agents=args.agents)
     print(f"backend={jax.default_backend()} {args.agents} agents, {args.worlds} worlds, seed {args.seed}", flush=True)
     found = []
@@ -284,7 +289,7 @@ def main():
         r = analyze(name, env_cfg, args.worlds, args.seed)
         found.append(r)
         print(json.dumps(r), flush=True)
-    path = HERE / "results" / f"analysis_a{args.agents}.json"
+    path = EXP / "results" / f"analysis_a{args.agents}.json"
     json.dump({"code_version": code_version(), "agents": args.agents, "worlds": args.worlds, "seed": args.seed,
                "analyses": found}, open(path, "w"), indent=1)
     print("wrote", path)

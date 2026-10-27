@@ -32,6 +32,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[1]))
+EXP = HERE                  # experiment folder whose runs/ and results/ are read and written
 
 from lifesim import checkpoint as ckpt  # noqa: E402
 from lifesim import env as E  # noqa: E402
@@ -41,8 +42,8 @@ from train import minimal_env_config, minimal_ma_config  # noqa: E402
 
 
 def evaluate_run(run: str, mode: str, worlds: int, seed: int) -> dict:
-    args = json.load(open(HERE / "results" / run / "history.json"))["args"]
-    state = ckpt.load(HERE / "runs" / run / "checkpoint.pkl")
+    args = json.load(open(EXP / "results" / run / "history.json"))["args"]
+    state = ckpt.load(EXP / "runs" / run / "checkpoint.pkl")
     params, pop = state["runner"][0], state["pop"]
     env_cfg = minimal_env_config(args["agents"], args["grid"], args["scarcity"], args["gamma"])
     cfg = minimal_ma_config(env_cfg, worlds, args["steps"], 1, args["seed"], args["encoder"],
@@ -134,7 +135,11 @@ def main():
     ap.add_argument("--modes", nargs="+", default=["stochastic", "greedy"], choices=["stochastic", "greedy"])
     ap.add_argument("--worlds", type=int, default=None, help="default: as in results/baselines.json")
     ap.add_argument("--seed", type=int, default=None, help="default: as in results/baselines.json")
+    ap.add_argument("--exp-dir", default=None, help="experiment folder to read runs from and write results to "
+                    "(default: this one); baselines.json is always this folder's")
     args = ap.parse_args()
+    global EXP
+    EXP = Path(args.exp_dir).resolve() if args.exp_dir else HERE
     base = json.load(open(HERE / "results" / "baselines.json"))
     worlds, seed = args.worlds or base["worlds"], args.seed if args.seed is not None else base["seed"]
     print(f"backend={jax.default_backend()} {worlds} worlds, seed {seed} (first run compiles)", flush=True)
@@ -144,7 +149,7 @@ def main():
             r = evaluate_run(run, mode, worlds, seed)
             found.append(r)
             print(json.dumps(r), flush=True)
-    path = HERE / "results" / "eval.json"
+    path = EXP / "results" / "eval.json"
     json.dump({"code_version": code_version(), "worlds": worlds, "seed": seed, "evaluations": found},
               open(path, "w"), indent=1)
     print("wrote", path)

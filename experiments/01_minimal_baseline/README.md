@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Done: seeds `s0`–`s2` (20M agent-steps each), held-out evaluation, and diagnostics (one-agent control, behavior analysis, playback). Next: improve the baseline before 02 |
+| **Status** | Done: seeds `s0`–`s2` (20M agent-steps each), held-out evaluation, and diagnostics (one-agent control, behavior analysis, playback). Next: a stronger baseline ([02](../02_shared_baseline/README.md)) before reproduction (03) |
 | **Branch** | `minimal-baseline` (from `ecology` at `94d678a`) |
 | **Code version** | `32b65fbbdc97` (`lifesim.presets.code_version()`; unchanged by this experiment) |
 | **Hardware** | GTX 1660 Ti Max-Q (6 GB; about 4 GB usable under WSL2), JAX 0.11.2 + CUDA 12 |
@@ -105,7 +105,7 @@ with `--resume`.
 | Make the world easier first? | **No** | The random (206 ticks) to scripted (831 ticks) gap is wide enough to show learning; the shaping reward is dense; retuning the balance now would mean revalidating it later and would part ways with the world used in the partner's experiments. The difficulty dials (`--scarcity`, predators, disease) are the fallback if nothing is learned. | Claude, agreed |
 | Code location | `experiments/01_minimal_baseline/` | One self-contained folder; doesn't touch `code_version` | Preston + Claude |
 | Training length | 20M agent-steps | Phase 1 needed about 5M on one shared network; here each of the 8 networks gets one eighth of the data | Claude |
-| Reproduction (02) before or after a stronger baseline? | **After** | Three seeds plateau far below what a society needs; improve individual survival first | Preston |
+| Reproduction (now 03) before or after a stronger baseline? | **After** | Three seeds plateau far below what a society needs; improve individual survival first | Preston |
 | Shared network across agents | Open to it | Matches how the agents were meant to relate; the diagnostics point to it | Preston |
 | Easier world | Acceptable if needed | Must remain genuine survival, not trivial; difficulty can be raised again later | Preston |
 | One-agent control | 1 agent, 64 worlds, 10M agent-steps, seed 0 (`solo_s0`) | Same 64 streams per update as the 8-agent runs; 10M covers 4x the per-network experience of an 8-agent run, and its curve shows the matched point | Claude |
@@ -264,7 +264,7 @@ above. "Plateau" is the average over 2–20M agent-steps, and "end" is over the 
   lifespan 411–443) is also where violence fell to 18–22% of deaths and strikes to about 5 per
   1,000. Violence then returned to 30% and lifespan fell back to about 370. A less violent policy
   existed and was better for the agents on average, but independent learners did not hold on to it.
-  This is what a shared reward (01b) or kin incentives (02) would test.
+  This is what a shared reward (01b) or kin incentives (03) would test.
 - **Seed spread is modest:** `s1` and `s2` end slightly better than `s0` (27–31% of worlds with a
   survivor at year end, against 20%), so differences between conditions in later experiments need
   to exceed roughly ±5 percentage points on that measure to mean anything with three seeds.
@@ -379,7 +379,7 @@ camp, with independent learners locking in the winners early. It is not mainly a
 world too harsh: the same learner alone outlives the scripted forager. With one network per agent,
 the good policies that `s1`'s #4 and #7 found never reach the other six.
 
-## Next: a stronger baseline (before 02)
+## Next: a stronger baseline (before 03)
 
 Candidates, ranked by the diagnostics (to be decided):
 - **Shared network (MAPPO-style parameter sharing):** every agent uses the policy the best agents
@@ -391,9 +391,9 @@ Candidates, ranked by the diagnostics (to be decided):
 - **Conv encoder:** spatial input; one setting, about 30% slower.
 - **Easier world:** not needed for water; cold is the next limit (40% of solo deaths).
 
-## Later: 02 · Reproduction toward a steady-state society
+## Later: 03 · Reproduction toward a steady-state society
 
-Goal: collaborative bands that last across generations. Open design questions, decided when 02
+Goal: collaborative bands that last across generations. Open design questions, decided when 03
 starts:
 
 - **Births:** `with_reproduction`. `n_agents` becomes the number of slots, with fewer founders.
