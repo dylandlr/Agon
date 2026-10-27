@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Seeds `s0`, `s1`, `s2` done (20M agent-steps each). Held-out evaluation pending |
+| **Status** | Done: seeds `s0`, `s1`, `s2` (20M agent-steps each) and held-out evaluation |
 | **Branch** | `minimal-baseline` (from `ecology` at `94d678a`) |
 | **Code version** | `32b65fbbdc97` (`lifesim.presets.code_version()`; unchanged by this experiment) |
 | **Hardware** | GTX 1660 Ti Max-Q (6 GB; about 4 GB usable under WSL2), JAX 0.11.2 + CUDA 12 |
@@ -149,6 +149,7 @@ python experiments/01_minimal_baseline/train.py --baselines        # writes resu
 python experiments/01_minimal_baseline/train.py --run-name s0      # 20M agent-steps (~3.5 h on the 1660 Ti)
 python experiments/01_minimal_baseline/train.py --run-name s0 --resume --agent-steps 3e7   # extend
 tail -f experiments/01_minimal_baseline/runs/s0/train.log          # progress: one JSON line per 10 updates
+python experiments/01_minimal_baseline/evaluate.py                 # held-out evaluation of s0-s2 (~5 min)
 ```
 
 Seeds: `--seed 1 --run-name s1`, and so on. A run refuses to resume if the code version, agents,
@@ -162,6 +163,8 @@ grid, worlds, rollout length, encoder, alpha, scarcity or seed has changed.
 | `train.py` | yes | Config and training loop; `--baselines` for the reference policies |
 | `results/baselines.json` | yes | Random and scripted measures |
 | `results/<run>/history.json` | yes | Arguments and one row of measures per 10 updates (small) |
+| `evaluate.py` | yes | Held-out evaluation of final checkpoints on the baselines' worlds |
+| `results/eval.json` | yes | Held-out measures per run and mode, beside `baselines.json` |
 | `runs/<run>/checkpoint.pkl`, `train.log` | no | Network weights and optimizer state (large), raw log |
 
 ## Results
@@ -254,8 +257,53 @@ above. "Plateau" is the average over 2–20M agent-steps, and "end" is over the 
   survivor at year end, against 20%), so differences between conditions in later experiments need
   to exceed roughly ±5 percentage points on that measure to mean anything with three seeds.
 
-**Still to do:** held-out evaluation of the final checkpoints on the baselines' worlds (seed
-12345); a playback of trained agents to see who strikes whom, and why.
+### Held-out evaluation
+
+`evaluate.py` plays each run's final weights on the same 32 worlds as `baselines.json` (seed
+12345, never seen in training) for one-year episodes, and reports the same measures. Each run plays
+its own trained population; the baselines sample fresh individuals per world, so bodies differ
+slightly while terrain and starting positions match. Two modes: **stochastic** samples actions as
+in training; **greedy** takes each agent's most likely action. Results in `results/eval.json`.
+
+| Policy | Mean lifespan | Worlds with survivor at year end | Alive at year end | Violence share of deaths | Thirst share of deaths | Strikes on agents / 1k | Time near others | Deterred / 1k | Large prey kills |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Random | 206 | 0% (0/32) | 0% | 16% | 56% | 17.0 | 0.72 | 0.80 | 0 |
+| Scripted | 831 | 41% (13/32) | 18.4% | 0% | 46% | 0.0 | 0.94 | 1.29 | 0 |
+| `s0` stochastic | 276 | 9% (3/32) | 1.2% | 36% | 40% | 12.2 | 0.37 | 0.36 | 1 |
+| `s1` stochastic | 351 | 38% (12/32) | 4.7% | 24% | 50% | 6.1 | 0.31 | 0.26 | 0 |
+| `s2` stochastic | 337 | 19% (6/32) | 2.3% | 29% | 48% | 8.2 | 0.39 | 0.30 | 1 |
+| `s0` greedy | 187 | 0% | 0% | 18% | 74% | 9.3 | 0.76 | 0.52 | 0 |
+| `s1` greedy | 212 | 0% | 0% | 13% | 72% | 7.2 | 0.68 | 0.68 | 0 |
+| `s2` greedy | 206 | 3% (1/32) | 0.4% | 19% | 71% | 8.6 | 0.56 | 0.40 | 3 |
+
+Winter huddle share was 0.00–0.13. Each of the 21 trained worlds with a survivor at year end had
+exactly one. If agents died independently at these rates, seeing no world with two or more
+survivors has a probability of about 7%, so this hints at a last-one-standing pattern but does not
+show it; a playback or more evaluation worlds would settle it. (The scripted forager's 47
+survivors are spread over 13 worlds.)
+
+**Reading:**
+- **Training statistics hold on unseen worlds.** Stochastic lifespans (276–351) are 0–17% below
+  each run's end-of-training figure (331–372), and the same profile appears: agents disperse
+  (time near others 0.31–0.39 against random 0.72), and violence causes 24–36% of deaths, more than
+  random's 16%. No cooperation: about 0 huddling and 0–1 large prey kills in 32 years of play.
+- **Trained agents are clearly better than random but far from the scripted forager:** lifespan
+  1.3–1.7 times random's, against scripted's 4 times. `s1` nearly matches scripted on worlds with a
+  survivor at year end (38% against 41%), but with one survivor rather than several.
+- **Seed spread on held-out worlds is large:** 9% to 38% of worlds with a survivor at year end.
+  With 32 worlds the uncertainty on each is about ±8 percentage points, so most of that spread is
+  real differences between seeds. Comparisons in later experiments need three or more seeds.
+- **The policies depend on randomness.** Greedy play is no better than random: lifespan 187–212,
+  thirst 71–74% of deaths, and agents stay together (0.56–0.76), likely because deterministic
+  recurrent policies get stuck in loops (standing still, repeating moves) instead of travelling to
+  water. Stochastic play is the right measure here, and the learned behavior should be read as a
+  distribution of actions rather than a plan.
+- **Survival score per world-day is misleading here:** trained policies score 0.80–0.85, below
+  random's 1.25, because they leave lone survivors who keep a world open for many low-scoring ticks
+  while random worlds end early with everyone dying together. Lifespan and survivors are the
+  measures to read.
+
+**Still to do (optional):** a playback of trained agents to see who strikes whom, and why.
 
 ## Next: 02 · Reproduction toward a steady-state society
 
