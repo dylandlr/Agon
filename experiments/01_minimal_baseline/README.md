@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | `s0` done (20M agent-steps, 2026-10-20 20:42 → 2026-10-21 00:14). Held-out evaluation and more seeds pending |
+| **Status** | Seeds `s0`, `s1`, `s2` done (20M agent-steps each). Held-out evaluation pending |
 | **Branch** | `minimal-baseline` (from `ecology` at `94d678a`) |
 | **Code version** | `32b65fbbdc97` (`lifesim.presets.code_version()`; unchanged by this experiment) |
 | **Hardware** | GTX 1660 Ti Max-Q (6 GB; about 4 GB usable under WSL2), JAX 0.11.2 + CUDA 12 |
@@ -210,8 +210,52 @@ winter huddling share in any window was 0.11.
 **Caveats:** one seed; training statistics from a stochastic policy on training worlds, not a
 held-out evaluation, so the numbers are not yet strictly comparable with `baselines.json`.
 
-**Still to do:** held-out evaluation of the final checkpoint on the baselines' worlds (seed
-12345); seeds `s1` and `s2`; a playback of trained agents to see what the violence is.
+### Seeds `s0`–`s2` compared
+
+`s1` and `s2` are identical to `s0` except for `--seed` (recorded in each `history.json`). They ran
+back to back, at about 1,900 agent-steps/s (about 3 h each). All three were checked from their
+outputs: the log ends with the normal-exit line, the final update is 2441 of 2441 (19,996,672
+agent-steps), the history has 245 rows without gaps, and the checkpoint loads at update 2441 with
+finite values throughout.
+
+Lifespan is weighted by deaths in this table, so it can differ by a few ticks from the `s0` table
+above. "Plateau" is the average over 2–20M agent-steps, and "end" is over the last 4M.
+
+| Measure | `s0` | `s1` | `s2` | Random | Scripted |
+| --- | --- | --- | --- | --- | --- |
+| Mean lifespan, plateau / end | 355 / 331 | 379 / 368 | 387 / 372 | 206 | 831 |
+| Best 2M window lifespan | 378 | 401 | 443 | | |
+| Worlds with survivor at year end, end | 20% | 27% | 31% | 0% | 41% |
+| Alive at year end, end | 2.7% | 3.9% | 4.6% | 0% | 18% |
+| Thirst share of deaths, first 2M → end | 56% → 38% | 53% → 38% | 55% → 40% | | |
+| Violence share of deaths, first 2M → end | 15% → 33% | 17% → 30% | 14% → 29% | | |
+| Strikes on agents / 1k, first log → end | 15.5 → 9.8 | 14.1 → 7.3 | 17.0 → 7.1 | | |
+| Time near others, first log → plateau | 0.71 → 0.37 | 0.69 → 0.39 | 0.71 → 0.36 | 0.73 | 0.94 |
+| Deterred / 1k, plateau | 0.26 | 0.26 | 0.26 | 0.80 | |
+| Large prey kills, whole run | 86 | 79 | 56 | | 0 |
+| Highest winter huddle share in any log | 0.11 | 0.14 | 0.20 | | |
+| Entropy, end | 0.70 | 0.73 | 0.65 | | |
+| Deaths, whole run | 16,235 | 16,173 | 15,673 | | |
+
+**Reading (three seeds, training statistics):**
+- **The `s0` picture replicates.** Every seed learns to drink in the first 2–4M steps, then
+  plateaus at a lifespan of 330–440, about half the scripted forager's. Every seed disperses (time
+  near others 0.36–0.39 against random 0.73) within the first 2M steps, has no lasting huddling or
+  hunting, and ends with violence causing about 30% of deaths.
+- **Correction to `s0`'s reading:** the rise of strikes back to 9–10 per 1,000 was specific to
+  `s0`. In `s1` and `s2` strikes stayed near 7 while violence's share of deaths still doubled. The
+  robust finding is that strikes become *more lethal*, not more frequent.
+- **Violence and lifespan move against each other.** `s2`'s best stretch (10–16M agent-steps:
+  lifespan 411–443) is also where violence fell to 18–22% of deaths and strikes to about 5 per
+  1,000. Violence then returned to 30% and lifespan fell back to about 370. A less violent policy
+  existed and was better for the agents on average, but independent learners did not hold on to it.
+  This is what a shared reward (01b) or kin incentives (02) would test.
+- **Seed spread is modest:** `s1` and `s2` end slightly better than `s0` (27–31% of worlds with a
+  survivor at year end, against 20%), so differences between conditions in later experiments need
+  to exceed roughly ±5 percentage points on that measure to mean anything with three seeds.
+
+**Still to do:** held-out evaluation of the final checkpoints on the baselines' worlds (seed
+12345); a playback of trained agents to see who strikes whom, and why.
 
 ## Next: 02 · Reproduction toward a steady-state society
 
