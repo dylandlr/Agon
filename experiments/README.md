@@ -48,5 +48,5 @@ and changes only what it is testing, so the difference between the two is visibl
 
 | # | Experiment | Question | Status |
 | --- | --- | --- | --- |
-| 01 | [Minimal baseline](01_minimal_baseline/README.md) | Does independent recurrent PPO learn to survive with an own-survival reward, and does cooperation appear? | Done, 3 seeds + held-out evaluation: learns to drink, then plateaus (held-out lifespan 276–351; random 206, scripted 831); agents disperse, violence ~30% of deaths; no cooperation; greedy play no better than random |
+| 01 | [Minimal baseline](01_minimal_baseline/README.md) | Does independent recurrent PPO learn to survive with an own-survival reward, and does cooperation appear? | Done, 3 seeds + evaluation + diagnostics: plateaus at lifespan 276–351 (random 206, scripted 831) while one agent alone reaches ~1,000; agents fight over the water camp, a few networks win and most never learn; no cooperation. Next: shared network |
 | 02 | Reproduction | Can bands with births reach a steady-state, collaborative society? | Planned |

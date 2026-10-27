@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Done: seeds `s0`, `s1`, `s2` (20M agent-steps each) and held-out evaluation |
+| **Status** | Done: seeds `s0`–`s2` (20M agent-steps each), held-out evaluation, and diagnostics (one-agent control, behavior analysis, playback). Next: improve the baseline before 02 |
 | **Branch** | `minimal-baseline` (from `ecology` at `94d678a`) |
 | **Code version** | `32b65fbbdc97` (`lifesim.presets.code_version()`; unchanged by this experiment) |
 | **Hardware** | GTX 1660 Ti Max-Q (6 GB; about 4 GB usable under WSL2), JAX 0.11.2 + CUDA 12 |
@@ -105,6 +105,10 @@ with `--resume`.
 | Make the world easier first? | **No** | The random (206 ticks) to scripted (831 ticks) gap is wide enough to show learning; the shaping reward is dense; retuning the balance now would mean revalidating it later and would part ways with the world used in the partner's experiments. The difficulty dials (`--scarcity`, predators, disease) are the fallback if nothing is learned. | Claude, agreed |
 | Code location | `experiments/01_minimal_baseline/` | One self-contained folder; doesn't touch `code_version` | Preston + Claude |
 | Training length | 20M agent-steps | Phase 1 needed about 5M on one shared network; here each of the 8 networks gets one eighth of the data | Claude |
+| Reproduction (02) before or after a stronger baseline? | **After** | Three seeds plateau far below what a society needs; improve individual survival first | Preston |
+| Shared network across agents | Open to it | Matches how the agents were meant to relate; the diagnostics point to it | Preston |
+| Easier world | Acceptable if needed | Must remain genuine survival, not trivial; difficulty can be raised again later | Preston |
+| One-agent control | 1 agent, 64 worlds, 10M agent-steps, seed 0 (`solo_s0`) | Same 64 streams per update as the 8-agent runs; 10M covers 4x the per-network experience of an 8-agent run, and its curve shows the matched point | Claude |
 
 ## Reference policies
 
@@ -150,6 +154,10 @@ python experiments/01_minimal_baseline/train.py --run-name s0      # 20M agent-s
 python experiments/01_minimal_baseline/train.py --run-name s0 --resume --agent-steps 3e7   # extend
 tail -f experiments/01_minimal_baseline/runs/s0/train.log          # progress: one JSON line per 10 updates
 python experiments/01_minimal_baseline/evaluate.py                 # held-out evaluation of s0-s2 (~5 min)
+python experiments/01_minimal_baseline/train.py --agents 1 --worlds 64 --agent-steps 1e7 --run-name solo_s0   # one-agent control (~1.75 h)
+python experiments/01_minimal_baseline/analyze.py                  # behavior diagnostics, 8 agents (CPU, ~30 min)
+python experiments/01_minimal_baseline/analyze.py --agents 1 --worlds 256 --policies solo_s0 random scripted
+python experiments/01_minimal_baseline/playback.py --run s1 --days 8   # runs/s1/playback.html (open in a browser)
 ```
 
 Seeds: `--seed 1 --run-name s1`, and so on. A run refuses to resume if the code version, agents,
@@ -165,6 +173,10 @@ grid, worlds, rollout length, encoder, alpha, scarcity or seed has changed.
 | `results/<run>/history.json` | yes | Arguments and one row of measures per 10 updates (small) |
 | `evaluate.py` | yes | Held-out evaluation of final checkpoints on the baselines' worlds |
 | `results/eval.json` | yes | Held-out measures per run and mode, beside `baselines.json` |
+| `analyze.py` | yes | Behavior diagnostics: actions, per-agent survival, thirst deaths, strikes, map, critic |
+| `results/analysis_a8.json`, `analysis_a1.json` | yes | Diagnostics for 8 agents (s0-s2, random, scripted) and 1 agent (solo_s0, random, scripted) |
+| `playback.py` | yes | Wraps `scripts/export_playback.py` so it plays this experiment's world |
+| `runs/<run>/playback.html` | no | Recorded playback (about 5 MB) |
 | `runs/<run>/checkpoint.pkl`, `train.log` | no | Network weights and optimizer state (large), raw log |
 
 ## Results
@@ -303,9 +315,83 @@ survivors are spread over 13 worlds.)
   while random worlds end early with everyone dying together. Lifespan and survivors are the
   measures to read.
 
-**Still to do (optional):** a playback of trained agents to see who strikes whom, and why.
+### Diagnostics: why the plateau?
 
-## Next: 02 · Reproduction toward a steady-state society
+Three checks, all on the evaluation worlds (seed 12345): a one-agent control (`solo_s0`: the same
+world and learner with a single agent), a behavior analysis of every policy (`analyze.py`), and an
+8-day playback of `s1` (`playback.py`). The analysis runs on the CPU; tiny numerical differences
+from the GPU grow over a year, so its baseline numbers are a separate sample from `baselines.json`
+(scripted, 8 agents: 14% surviving the year here, 18% there; within 32-world noise).
+
+**One agent alone learns far more.** Training (`results/solo_s0/history.json`, 64 worlds of one
+agent, 10M agent-steps):
+
+| Agent-steps | 0–1M | 1–2M | 2–3M | 4–5M | 6–7M | 9–10M |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mean lifespan | 548 | 798 | 888 | 953 | 1,047 | 984 |
+| Alive at year end | 4% | 9% | 15% | 19% | 23% | 26% |
+| Thirst share of deaths | 29% | 13% | 14% | 18% | 14% | 12% |
+
+At 2.5M agent-steps, the experience each network gets in a whole 8-agent run, the solo agent lives
+about 850 ticks against the 8-agent runs' 330–370. Its main killer becomes cold (about 40%), then
+injury and predators.
+
+On the evaluation worlds (living ticks per death, which counts survivors too; 256 one-agent
+worlds and 32 eight-agent worlds, so the same number of lives):
+
+| Policy | Alone | In 8 |
+| --- | --- | --- |
+| Random | 226 | 190 |
+| Scripted | 570 | 1,171 |
+| Trained | 1,433 (`solo_s0`; 21% survive the year) | 294 / 442 / 385 (`s0`/`s1`/`s2`; 1–4% survive) |
+
+Being alone does not make the world easier (random is about the same), and company helps the
+scripted forager survive twice as long without any cooperation. **The world is survivable and
+rewards groups; the trained agents' plateau comes from the other agents.** The scripted forager is a
+weak ceiling: about 6% of its moves fail against obstacles, and its thirst deaths come 4–15 cells
+from water after several drinks, so its greedy navigation, not the world, limits it.
+
+**What the 8-agent populations do** (`results/analysis_a8.json`):
+- **Camp at the water.** Trained agents spend 61–66% of their time beside drinkable water (random
+  9%, scripted 31%), rest for 38–43% of actions and drink about 50 times per life. The solo agent
+  does the same more completely: 96% of its time at water, about 250 drinks per life.
+- **Thirst deaths are agents that left.** 59–83% never drank in their life and died 4–16+ cells
+  from water; about 25% had never seen water. Every agent starts within 7 cells of water (the camp
+  is placed by it).
+- **A few networks win, most never learn.** Living ticks per death by individual (network):
+  `s1` #4 and #7 about 940, but #5 171; `s2` #2 816, but #7 203; `s0` 161–434. Independent learners
+  that hold the water early keep it; the rest learn from worse experience.
+- **Strikes target the weaker, not the water.** Victims' health averages 0.62–0.63, strikers'
+  0.74–0.80; victims are no more often at water than anyone. Trained strikes kill twice as often as
+  random ones (9–10% against 5%). In `s0`, 7% of all actions are strikes at nothing.
+- **Playback (`s1`, 8 days):** agents start together at a camp beside water. Within the first 32
+  ticks, #7 kills #2 (six strikes in a row at 99% probability) and then #1, and #5 kills #0. Four
+  others wander to the map's edges and corners and die of thirst at ticks 173–213, about the life of
+  an agent that never drinks. #7 stays at its spot by the water for all 8 days, hunting animals.
+
+**Critic:** the value head explains 20–33% of the variance of the realized return in the 8-agent
+runs (correlation 0.47–0.58) and is too pessimistic (mean value −0.8 to −0.9 against returns of
+−0.4 to −0.6). Alone it explains 45% (correlation 0.68). Deaths at others' hands are hard to
+predict from a local view, so advantages are noisy.
+
+**Reading:** the plateau is mainly a multi-agent problem: violence and unequal access to the water
+camp, with independent learners locking in the winners early. It is not mainly a lack of data or a
+world too harsh: the same learner alone outlives the scripted forager. With one network per agent,
+the good policies that `s1`'s #4 and #7 found never reach the other six.
+
+## Next: a stronger baseline (before 02)
+
+Candidates, ranked by the diagnostics (to be decided):
+- **Shared network (MAPPO-style parameter sharing):** every agent uses the policy the best agents
+  find, with 8 times the data per update. Needs a learner change (in `lifesim/`, with the partner,
+  or approximated in this folder).
+- **Centralized critic** (the other half of MAPPO): a value function that sees more than the local
+  view, for the weak critic.
+- **No-violence ablation:** measures how much of the gap is killing, as opposed to access to water.
+- **Conv encoder:** spatial input; one setting, about 30% slower.
+- **Easier world:** not needed for water; cold is the next limit (40% of solo deaths).
+
+## Later: 02 · Reproduction toward a steady-state society
 
 Goal: collaborative bands that last across generations. Open design questions, decided when 02
 starts:
