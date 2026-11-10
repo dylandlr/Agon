@@ -20,6 +20,7 @@ import os
 os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
 
 import argparse
+import dataclasses
 import json
 import sys
 import time
@@ -46,6 +47,8 @@ def evaluate_run(run: str, mode: str, worlds: int, seed: int) -> dict:
     state = ckpt.load(EXP / "runs" / run / "checkpoint.pkl")
     params, pop = state["runner"][0], state["pop"]
     env_cfg = minimal_env_config(args["agents"], args["grid"], args["scarcity"], args["gamma"])
+    if args.get("harmless_strikes"):                                    # 02's ablation: played in its own world
+        env_cfg = dataclasses.replace(env_cfg, agent_strike_scale=0.0)
     cfg = minimal_ma_config(env_cfg, worlds, args["steps"], 1, args["seed"], args["encoder"],
                             args["gamma"], args["alpha"])
     net, _, _ = make_train(env_cfg, cfg)

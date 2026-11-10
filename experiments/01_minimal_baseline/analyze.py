@@ -26,6 +26,7 @@ os.environ.setdefault("JAX_PLATFORMS", "cpu")
 os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
 
 import argparse
+import dataclasses
 import json
 import sys
 import time
@@ -101,6 +102,9 @@ def make_policy(name, env_cfg, worlds):
 
 
 def analyze(name, env_cfg, worlds, seed):
+    hist_path = EXP / "results" / name / "history.json"
+    if hist_path.exists() and json.load(open(hist_path))["args"].get("harmless_strikes"):
+        env_cfg = dataclasses.replace(env_cfg, agent_strike_scale=0.0)          # 02's ablation: its own world
     n, T = env_cfg.n_agents, env_cfg.max_steps
     act, extra0, meta = make_policy(name, env_cfg, worlds)
     pop = meta["pop"] if meta else None

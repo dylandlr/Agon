@@ -10,6 +10,7 @@ each update is 16 local Adam steps per agent (4 epochs x 4 minibatches), then on
     python experiments/02_shared_baseline/train.py --agent-steps 1e7 --run-name s0
     python experiments/02_shared_baseline/train.py --agent-steps 2e7 --run-name s0 --resume   # extend
     python experiments/02_shared_baseline/train.py --share none --run-name check   # = experiment 01
+    python experiments/02_shared_baseline/train.py --harmless-strikes --run-name harmless_s0   # ablation
 
 Outputs: checkpoints in runs/<run-name>/ (git-ignored), history in results/<run-name>/.
 """
@@ -20,6 +21,7 @@ import os
 os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
 
 import argparse
+import dataclasses
 import importlib.util
 import json
 import sys
@@ -79,6 +81,8 @@ def main():
     ap.add_argument("--gamma", type=float, default=0.997)
     ap.add_argument("--alpha", type=float, default=0.0)
     ap.add_argument("--scarcity", type=float, default=1.0)
+    ap.add_argument("--harmless-strikes", action="store_true",
+                    help="ablation: strikes on agents do no damage (agent_strike_scale = 0); the action stays")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--log-every", type=int, default=10)
     ap.add_argument("--ckpt-every", type=int, default=50)
@@ -88,6 +92,9 @@ def main():
     args.code_version = code_version()
 
     env_cfg = exp01.minimal_env_config(args.agents, args.grid, args.scarcity, args.gamma)
+    if args.harmless_strikes:
+        env_cfg = dataclasses.replace(env_cfg, agent_strike_scale=0.0)
+    args.agent_strike_scale = env_cfg.agent_strike_scale
     total_ticks = int(args.agent_steps // (args.worlds * args.agents))
     cfg = exp01.minimal_ma_config(env_cfg, args.worlds, args.steps, total_ticks, args.seed, args.encoder,
                                   args.gamma, args.alpha)
@@ -103,8 +110,8 @@ def main():
     if args.resume and ck_path.exists():
         old = json.load(open(hist_path))["args"]
         for k in ("code_version", "share", "agents", "grid", "worlds", "steps", "encoder", "alpha", "scarcity",
-                  "seed"):
-            if old.get(k) != getattr(args, k):
+                  "harmless_strikes", "seed"):
+            if old.get(k, False if k == "harmless_strikes" else None) != getattr(args, k):
                 raise SystemExit(f"{args.run_name}: --{k} was {old.get(k)!r}, now {getattr(args, k)!r}; "
                                  "use a new --run-name")
         state = ckpt.load(ck_path)

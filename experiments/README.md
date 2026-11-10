@@ -49,5 +49,5 @@ and changes only what it is testing, so the difference between the two is visibl
 | # | Experiment | Question | Status |
 | --- | --- | --- | --- |
 | 01 | [Minimal baseline](01_minimal_baseline/README.md) | Does independent recurrent PPO learn to survive with an own-survival reward, and does cooperation appear? | Done, 3 seeds + evaluation + diagnostics: plateaus at lifespan 276–351 (random 206, scripted 831) while one agent alone reaches ~1,000; agents fight over the water camp, a few networks win and most never learn; no cooperation. Next: shared network |
-| 02 | [Shared baseline](02_shared_baseline/README.md) | Do selfish agents survive better with one shared policy (weights merged after every update)? | `s0` (10M) done: thirst deaths fixed, violence doubled, survival unchanged |
+| 02 | [Shared baseline](02_shared_baseline/README.md) | Do selfish agents survive better with one shared policy (weights merged after every update)? | Done, shared policy + 2 treatments × 2 seeds: sharing fixes the learner but violence caps survival (320–390 living ticks per death); group reward ends violence and brings huddling and gifts (776–1,261); harmless strikes ~2,300, above one agent alone (1,433) |
 | 03 | Reproduction | Can bands with births reach a steady-state, collaborative society? | Planned (after a stronger baseline) |
