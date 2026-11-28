@@ -7470,15 +7470,22 @@ class Component extends DCLogic {
       const ev = { hunt: 0, gather: 0, craft: 0, fish: 0, spearfish: 0 }; for (const q of s.agents) if (q.alive && !q.fac && q.work) for (const k in ev) ev[k] += q.work[k] || 0;
       const sum = (t) => { const o = []; if (t.schem.length) o.push('lets people make ' + t.schem.map((x) => x.split('.')[1]).join(', ')); if (t.machines.length) o.push('machines: ' + t.machines.join(', ')); if (t.moves && t.moves.length) o.push('moves: ' + t.moves.join(', ')); return (o.length ? o.join('; ') + '. ' : '') + t.text; };
       const kt = A.TECH.filter((t) => known.includes(t.key));
-      hudRows = [{ l: 'Known', r: kt.length + '/' + A.TECH.length, on: true }];
+      // Knowledge panel (UI Phase 2): fog of knowledge. Known techs render with their
+      // discovery tick (recovered from the chronicle ring); reachable ones render half-known
+      // with lived-evidence and understanding (paid/cost) fills; everything else does NOT
+      // render — the tree's shape is not leaked, so no totals and no locked-tech listing.
+      const discT = {}; for (const e2 of (s.events || [])) { const m2 = /^The colony now knows (.+?):/.exec(e2.text || ''); if (m2) { const tk2 = A.TECH.find((t) => t.label.toLowerCase() === m2[1]); if (tk2 && discT[tk2.key] === undefined) discT[tk2.key] = e2.t; } }
+      const payOn = !(window.AGON_P || {}).notechpay, tpr = (s.store || {}).techProg || {};
+      hudRows = [{ l: 'Known', r: String(kt.length), on: true }];
       if (!kt.length) hudRows.push({ l: 'Nothing yet: techs appear as colonists try things with what they hold.', wrap: true, r: '' });
-      for (const t of kt) { hudRows.push({ l: t.label, r: 'tier ' + t.tier }); hudRows.push({ l: sum(t), wrap: true, r: '' }); }
+      for (const t of kt) { const d2 = discT[t.key]; hudRows.push({ l: t.label, r: 'tier ' + t.tier + (d2 !== undefined ? ' · learned tick ' + d2 : '') }); hudRows.push({ l: sum(t), wrap: true, r: '' }); }
       if (emergent) {
-        const reach = A.TECH.filter((t) => !known.includes(t.key) && t.req.every((r) => known.includes(r))), far = A.TECH.length - kt.length - reach.length;
+        const reach = A.TECH.filter((t) => !known.includes(t.key) && t.req.every((r) => known.includes(r)));
         hudRows.push({ l: 'Within reach', r: String(reach.length), on: true });
-        for (const t of reach) { const h = A.lore.have(t.key, kn, ev); hudRows.push({ l: t.label, r: h.min ? h.have + '/' + h.min : '', b1: barO(h.min ? h.have / h.min : 0, '#d4c63c') }); hudRows.push({ l: 'Needs ' + (t.req.length ? t.req.map((r) => (A.techOf(r) || {}).label).join(' + ') : 'nothing else') + '. ' + t.text, wrap: true, r: '' }); }
-        hudRows.push({ l: 'Not yet in reach', r: String(far), on: true });
-        for (const t of A.TECH.filter((t) => !known.includes(t.key) && !t.req.every((r) => known.includes(r)))) hudRows.push({ l: t.label, r: 'needs ' + t.req.filter((r) => !known.includes(r)).map((r) => (A.techOf(r) || {}).label).join(', ').toLowerCase() });
+        for (const t of reach) { const h = A.lore.have(t.key, kn, ev); hudRows.push({ l: t.label, r: h.min ? h.have + '/' + h.min : '', b1: barO(h.min ? h.have / h.min : 0, '#d4c63c') });
+          if (payOn && t.tier >= 2) hudRows.push({ l: 'understanding', r: Math.round(tpr[t.key] || 0) + '/' + t.cost, b1: barO((tpr[t.key] || 0) / t.cost, '#d8a43b') });
+          hudRows.push({ l: 'Needs ' + (t.req.length ? t.req.map((r) => (A.techOf(r) || {}).label).join(' + ') : 'nothing else') + '. ' + t.text, wrap: true, r: '' }); }
+        hudRows.push({ l: 'Beyond these lies fog: no one has yet lived what would reveal it.', wrap: true, r: '' });
       }
     }
     const hudBtn = (k, label) => ({ label, on: hudTab === k, click: () => this.setState({ hudTab: hudTab === k ? '' : k }), style: 'pointer-events: auto; cursor: pointer; height: 28px; padding: 0 14px; border: 1px solid #1c110b; border-bottom: 0; border-radius: 4px 4px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: ' + (hudTab === k ? '#1c110b' : '#e9dcc8') + '; background: ' + (hudTab === k ? '#ffd23f' : 'rgba(35,24,15,0.95)') });

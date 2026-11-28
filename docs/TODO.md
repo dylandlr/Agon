@@ -2616,7 +2616,13 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - Era markers + colonist filter ship (render-only): serif ember Year N · Season
   dividers above each era block, and a third filter chip carrying the selected
   colonist's id — their whole life as a biography feed. Verified by screenshots.
-- Phase 2 remaining: Knowledge panel (fog-of-tech), Structures, Ecology study panels.
+- Knowledge panel ships (render-only, default-arm hash MATCH vs ab_crewf B): fog of
+  knowledge in the Tech tab — known techs with discovery ticks recovered from the
+  chronicle ring (early ones predate the 500-entry window and show tier only),
+  reachable frontier with lived-evidence bars plus an ember understanding (paid/cost)
+  bar on tier-2+, and NO listing or counting of unreached techs ('Beyond these lies
+  fog'). Carved-token art pass deferred to the Phase 3 visual-language round.
+- Phase 2 remaining: Structures, Ecology study panels; carved-token Knowledge art.
 
 ## r67 verdict — CREWF SHIPS; NEW REFERENCE ab_crewf.json arm B
 - Arm A (nocrewf) 24/24 byte-MATCH vs ab_t1free B; zero errors.
