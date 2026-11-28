@@ -2659,3 +2659,11 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - Probe hygiene: my probe's walls counter (s.world.walls) read 0 everywhere — wrong
   field; the panel's walls metric reads the real store. Use the panel JS as the source
   of truth for walls in future probes.
+
+
+## r68b verdict — crews form along warmth lines (measured, powered)
+- 24-world sweep via the dormant __CJ hook: n=280 join moments with a choice pool;
+  chosen-owner warmth 0.3405 vs random-colonist null 0.2959; one-sided permutation
+  p=0.0001. The six-world pilot (p=0.061) is superseded. Pair quality at join mean
+  1.68, 0% under 1.0 — the gate holds; friction arises only via later decay.
+  Caveat + remaining open question (dissolution speed) recorded in DESIGN-tech CREW.

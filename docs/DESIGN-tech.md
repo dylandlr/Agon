@@ -150,6 +150,14 @@ Mechanics (flag `nocrew`, 24-world panel, chained on the then-current reference)
 - **Emergence measures for the panel**: do crews form along warmth lines more than chance
   (permutation test on pair warmth at join moments)? do clash-pairs dissolve faster? wall
   throughput and survival deltas; McNemar as always.
+- **MEASURED (r68b, post-CREWF default):** 280 join moments across the 24 canonical
+  worlds; mean warmth toward the chosen owner 0.3405 vs 0.2959 under the random-colonist
+  null; one-sided permutation p = 0.0001 (10,000 draws). Crews form along warmth lines.
+  Pair quality at join: mean 1.68, zero pairs under 1.0 — the join gate holds, so friction
+  pairs arise only through later warmth decay, as designed. Caveat recorded honestly: the
+  warmth bias is the join gate binding in practice (crewQ rises with warmth), so this
+  verifies the system PRODUCES the social pattern in live worlds, not that joiners prefer
+  friends beyond the coded gate. Clash-pair dissolution speed remains unmeasured.
 
 ## Glossary DAG (shipped r62c, render-only)
 
