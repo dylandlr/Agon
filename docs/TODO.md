@@ -2613,5 +2613,7 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   All/Warnings filter chips, kept-count. 'L' key and the taskbar button unchanged.
 - Probe hygiene note corrected: there IS no store.techLog — the panel runner samples
   store.techs inside its tick loop; future probes do the same.
-- Phase 2 remaining: era markers (named year/season dividers), filter by colonist,
-  Knowledge panel (fog-of-tech), Structures, Ecology study panels.
+- Era markers + colonist filter ship (render-only): serif ember Year N · Season
+  dividers above each era block, and a third filter chip carrying the selected
+  colonist's id — their whole life as a biography feed. Verified by screenshots.
+- Phase 2 remaining: Knowledge panel (fog-of-tech), Structures, Ecology study panels.

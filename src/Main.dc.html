@@ -748,6 +748,7 @@ body.agon-paused *{animation-play-state:paused !important}
     <div style="display: flex; gap: 4px; align-items: center">
       <button onClick="{{chronAll}}" style="{{chronAllStyle}}">All</button>
       <button onClick="{{chronWarn}}" style="{{chronWarnStyle}}">Warnings</button>
+      <button onClick="{{chronSel}}" style="{{chronSelStyle}}">{{chronSelLabel}}</button>
       <span style="margin-left: auto; font-size: 10px; color: var(--ink-muted)">{{chronN}}</span>
     </div>
     <div style="max-height: 36vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px">
@@ -7735,15 +7736,24 @@ class Component extends DCLogic {
       log: s.log.slice().reverse().map((e) => ({ t: String(e.t).padStart(4, '0'), text: e.text, style: kc[e.kind] })),
       // Chronicle (UI Phase 2): the full event ring, deduped by (t, text) so rewind+replay
       // doesn't double entries, trimmed to the current tick, newest first, filterable.
-      chron: (() => { const seen = new Set(), out = [];
+      chron: (() => { const seen = new Set(), rows = [];
         const src = (s.events && s.events.length ? s.events : s.log) || [];
+        const selId = (s.agents[s.sel] || {}).id || '';
         for (const e of src) { if (e.t > s.tick) continue; const key2 = e.t + '|' + e.text; if (seen.has(key2)) continue; seen.add(key2);
           if (s.chronK === 'warn' && e.kind !== 'warn') continue;
-          out.push({ t: String(e.t).padStart(4, '0'), text: e.text, style: kc[e.kind] }); }
-        return out.reverse().slice(0, 200); })(),
+          if (s.chronK === 'sel' && !(selId && e.text.includes(selId))) continue;
+          rows.push({ t: String(e.t).padStart(4, '0'), text: e.text, style: kc[e.kind], tn: e.t }); }
+        rows.reverse();
+        // era markers: a serif divider above each year-season block (display is newest first)
+        const out = []; let lastEra = null;
+        for (const r2 of rows.slice(0, 200)) { const c2 = calOf(r2.tn), era = 'Year ' + c2.year + ' · ' + SEASONS[c2.season];
+          if (era !== lastEra) { lastEra = era; out.push({ t: '', text: era, style: 'flex: 1; font-family: var(--font-display); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--signal-yellow); border-bottom: 1px solid var(--border-strong); padding-top: 4px' }); }
+          out.push(r2); }
+        return out; })(),
       chronN: (s.events || s.log || []).length + ' kept',
-      chronAll: () => this.setState({ chronK: '' }), chronWarn: () => this.setState({ chronK: 'warn' }),
-      chronAllStyle: segBtn(!s.chronK), chronWarnStyle: segBtn(s.chronK === 'warn'),
+      chronSelLabel: (s.agents[s.sel] || {}).id || 'Selected',
+      chronAll: () => this.setState({ chronK: '' }), chronWarn: () => this.setState({ chronK: 'warn' }), chronSel: () => this.setState({ chronK: 'sel' }),
+      chronAllStyle: segBtn(!s.chronK), chronWarnStyle: segBtn(s.chronK === 'warn'), chronSelStyle: segBtn(s.chronK === 'sel'),
       sel: {
         llmLine: sel.llm ? ((s.llm || {}).mode === 'llm' ? '' : '(last model run) ') + 'goal ' + sel.llm.goal + (sel.llm.say ? ' · says "' + sel.llm.say + '"' : '') + (sel.llm.thought ? ' · "' + sel.llm.thought + '"' : '') + ' · ' + sel.llm.ms + ' ms' : ((s.llm || {}).mode === 'llm' ? 'Waiting for the first answer. Rules run until then.' : 'Rules engine. Switch to LLM agents to let a model decide.'),
         promptText: (() => { const lp = (this._lastPrompt || {})[sel.id]; return (lp ? lp.system : A.llmSystem(sel)) + (lp ? '\n\n--- latest observation sent ---\n' + lp.user : '\n\n(no observation sent yet)'); })(),
