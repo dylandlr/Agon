@@ -2617,3 +2617,19 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   dividers above each era block, and a third filter chip carrying the selected
   colonist's id — their whole life as a biography feed. Verified by screenshots.
 - Phase 2 remaining: Knowledge panel (fog-of-tech), Structures, Ecology study panels.
+
+## r67 verdict — CREWF SHIPS; NEW REFERENCE ab_crewf.json arm B
+- Arm A (nocrewf) 24/24 byte-MATCH vs ab_t1free B; zero errors.
+- Panel A vs B: spoiled -1.58* (less food rots under working crews — the only
+  significant metric, favorable); alive +0.71 ns; all else ns. Extinction discordants
+  1-1 (forest3 RESCUED 0->4 — the traced mechanism, fixed by physics not tuning;
+  forest21 flips dead), McNemar p=1.000.
+- forest21 attribution (watch data, not tuning): default 0, nocrewf >0, nocrew 13,
+  noeb1 5 — forest21 is broadly CREW-sensitive; CREWF neither causes nor cures it.
+  It replaces forest3 on the watch.
+- STACK LEDGER vs pre-stack ab_buildt2 B: alive +0.58 ns (first positive lean since
+  the stack began), techs +-0.00, walls -9.50* / built -10.33* (intended EB1a
+  plan-gating shape), spoiled -3.75 ns favorable. Extinction discordants 2-0 against:
+  alpine21 (tier-2 line: wells/leverage/metalwork never paid — candidate mechanism for
+  a future TECHPAY pacing round) and forest21 (CREW-marginal). WATCH CONTINUES on both.
+- Reference archived in docs/panels/ab_crewf.json. Chain: ...ab_eb1 -> ab_t1free -> ab_crewf.
