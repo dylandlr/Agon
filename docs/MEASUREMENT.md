@@ -432,15 +432,78 @@ Limits: weights at initialization, so a *trained* `feat_dense` could allocate it
 deliberately; a uniform-random action policy; and the gradient-share figures are exact per sample
 but an approximation when averaged over ticks (§5d D).
 
+### Which loss trains which part of the brain
+
+Measured 2026-11-28 by `scripts/probe_grad_shares.py 8 2 64`. The total loss is a weighted sum, so
+switching one weight off and differencing the gradients isolates that term. The learner's own
+"pending" store holds the raw per-brain gradient of one rollout, so every number comes out of
+`ppo_multi.make_train` with nothing reimplemented. 8 founders, 2 worlds, 64 ticks, the `society30`
+world, at initialisation, one seed.
+
+| loss term | trunk (encoder + GRU) | policy head | message head | value head |
+|---|---|---|---|---|
+| world model | **81.4%** | — | — | — |
+| value | 18.6% | — | — | 100% |
+| policy gradient | **0.01%** | 63.5% | 43.2% | — |
+| imitation | 0.0% | **36.5%** | **56.8%** | — |
+| entropy bonus | ~0 | ~0 | ~0 | — |
+
+Shares are of squared gradient norm, averaged over the eight brains. RMS norms on the trunk: world
+model 0.0998, value 0.0477, policy gradient 0.00125. `watched_fraction` was 0.082, so imitation
+reaches a third of the policy head's gradient from a twelfth of the steps. The cosine between the
+imitation and policy-gradient directions on trunk + policy head ranged from −0.19 to +0.46 across
+brains.
+
+Two things follow, and both are structural rather than a matter of tuning:
+
+- **The trunk is not trained by the policy.** `pol_out` is initialised at scale 0.01 (standard for
+  PPO), so almost no policy gradient reaches below it at the start. What shapes the encoder and the
+  memory is the world model, and four-fifths of that is `lat = (z_t − stop_gradient(h_{t+1}))²`:
+  predict your own next belief. A belief that does not vary satisfies it.
+- **Imitation is a first-order force on behaviour**, not a small auxiliary.
+
+Limits: initialisation, one seed, eight founders. The shares will move in training; which term can
+reach which part will not.
+
+### What imitation is given to copy
+
+Read from `lifesim/social.py:76-99`, not measured. `restrict_to_observer_view` keeps the
+demonstrator's window where the watcher could see it, keeps time and weather, and multiplies the
+rest of the body block by zero. That zeroes the demonstrator's food, water, energy and health (and
+everything else private). In this network's input, zero on those four is the coding for extreme need. The
+watcher's network is then trained to output the demonstrator's action on that input.
+
+No training run has ever had imitation off: `experiment.py validate` has eleven conditions and
+`--imitation 0` is not one of them. *Hypothesis, untested:* this is the mechanism behind "drinks
+2.9x more when full than when thirsty". `docs/tickets/T-07` tests it and states the prediction.
+
+### Where a tick's time goes, and how far a budget reaches
+
+`scripts/probe_tick_profile.py society30` (CPU, 64 slots, 2 worlds): one tick is 123.6 ms, of which
+the 64 networks' forward pass is 52%, the world step 40%, observation 8%; resetting a world costs
+3.1 ms. The budget arithmetic — 88% of slot compute spent on empty slots, 1.56M steps of own
+experience per brain at 1e8, 0.30 of a generation per 1e8 at 1-minute ticks — is in
+[`REVIEW.md`](REVIEW.md) §2.2.
+
+**The A/B proposed on Nov 23 was on the wrong config.** `experiment.py probe` is the 1-minute
+`society` preset. Everything in this section ran on `society30`. They share neither the world nor
+the learner path, and on `society` each brain gets at most one gradient step per rollout. The
+hazard-head comparison belongs on `stage1` (`docs/tickets/T-11`).
+
 ### The target is not empty, and the critic still does not fit it
 
 At the shipped λ the target already carries R² 0.27 of remaining lifetime, yet `value.
 explained_variance` is ~0 in training (−0.4334 at update 1 of a local CPU run). So some signal *is*
 delivered and the critic is not extracting it. That sharpens the root cause: the failure is not
 only in what credit assignment delivers, it is in the critic fitting a noisy target — sd 0.58 with
-roughly a quarter of it structured. Representational capacity stays ruled out (train R² 0.995), so
-what is left is optimization: one gradient step per sleep, weighted by consolidation, against a
-target whose signal-to-noise is about 1:3.
+roughly a quarter of it structured. Representational capacity stays ruled out (train R² 0.995).
+
+**Corrected 2026-11-28.** This paragraph used to end "what is left is optimization: one gradient
+step per sleep". That describes the learner's *pending* path, which is only taken at ticks shorter
+than 30 minutes. Every run this section is about was `society30`, on the *window* path, with 4
+epochs x 4 minibatches = 16 steps per rollout. So the sentence was wrong for the data it sat under.
+What the unfitted critic is caused by is open, and three candidates nobody had looked at are
+measured in the next two sections and in [`REVIEW.md`](REVIEW.md) §2.5–2.7.
 
 ### Still open
 
@@ -454,14 +517,18 @@ on a live run is still the number that quantifies it — read against the scale 
 The candidates are in **§5d**, and every one of the four has now been measured rather than argued:
 **C** (auxiliary prediction heads) is implemented, **A** (raise λ) and **D** (a critic input path
 away from the language dims) were both measured *against*, and **B** (lengthen the window) waited on
-A and so falls with it. Capacity was never among them. **So the list of local measurements that
-could advance the diagnosis is empty: what remains is a run.**
+A and so falls with it. Capacity was never among them. ~~So the list of local measurements that could advance the diagnosis is empty: what remains
+is a run.~~ **Wrong, and corrected 2026-11-28.** The four candidates were all about how signal
+reaches the critic. Two local measurements made since — which loss trains which part, and what
+imitation is fed — point at causes none of the four covered. The plan that follows from them is in
+[`DESIGN.md`](DESIGN.md).
 
 **C is now implemented and off by default** (`97e65aa`, `code_version` `cbb6f706e03f`): a supervised
 `dies within k ticks` head behind `--hazard-coef`, with the label shape chosen by measurement
 (held-out AUC 0.907 at k=48, and the only formulation a 176-tick window can build) rather than by
 argument. What stays open is whether it moves `value.explained_variance`, which only a GPU run at
-`--hazard-coef > 0` against an unflagged baseline can say.
+`--hazard-coef > 0` against an unflagged baseline can say. That run belongs on the `stage1`
+config, not on `experiment.py probe` (see "The A/B proposed on Nov 23" above).
 
 **D is refuted** by `scripts/probe_bottleneck.py` (above, and §5d D): the 8 reward scalars drive
 twice the gradient of all 532 language dims, the 924 → 64 projection *raises* held-out lifetime R²
@@ -1108,6 +1175,11 @@ rather than a preference: one baseline, one `--hazard-coef > 0`, separate `--roo
 `value.explained_variance` against the scale above. The two questions a trained checkpoint would
 settle that nothing local can — whether the hazard head moves EV, and whether hydration becomes
 learnable once drinking is state-determined — are the same run.
+
+**Superseded 2026-11-28.** The run described here is still wanted, but not first and not on the
+config named on Nov 23. [`DESIGN.md`](DESIGN.md) puts it at T-11, after imitation (T-07), the world
+model's hold on the trunk (T-08) and the critic's equipment (T-09) have each been measured alone on
+`stage1`.
 
 ---
 
