@@ -2602,3 +2602,16 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   too; the fix only kills the stall), wetland3 0 -> 4, tundra21 holds 4, alpine21 still 0
   (its gap is the unpaid tier-2 line — separate mechanism, still on watch).
 - 24-world panel running (ab_crewf.json): arm A nocrewf must hash-match ab_t1free B.
+
+## UI Phase 2 (part) — Chronicle panel (render + one inert state field)
+- s.events ring buffer ships: every log entry also lands in a bounded (500) top-level
+  history that NOTHING in the sim reads — verified by grep (only the setState write and
+  the Chronicle render touch s.events) and by hash (nocrewf vs ab_t1free B MATCH on
+  temperate21 + tundra21; the panel hash is agents+store only, s.events sits outside).
+- The Log panel becomes the CHRONICLE: full timeline, newest first, timestamped, deduped
+  by (t, text) so rewind+replay can't double entries, trimmed to the current tick,
+  All/Warnings filter chips, kept-count. 'L' key and the taskbar button unchanged.
+- Probe hygiene note corrected: there IS no store.techLog — the panel runner samples
+  store.techs inside its tick loop; future probes do the same.
+- Phase 2 remaining: era markers (named year/season dividers), filter by colonist,
+  Knowledge panel (fog-of-tech), Structures, Ecology study panels.
