@@ -2622,7 +2622,12 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   reachable frontier with lived-evidence bars plus an ember understanding (paid/cost)
   bar on tier-2+, and NO listing or counting of unreached techs ('Beyond these lies
   fog'). Carved-token art pass deferred to the Phase 3 visual-language round.
-- Phase 2 remaining: Structures, Ecology study panels; carved-token Knowledge art.
+- Structures panel v1 ships as the WORKS tab (render-only, default-arm hash MATCH):
+  walls standing, building practice (current wall material), live sites with owner and
+  progress bars, builder-credits leaderboard. Per-wall material + build ticks are not
+  recorded state — the deeper ledger (material breakdown, rooms detected, build
+  timeline) needs its own small state round.
+- Phase 2 remaining: Ecology study panel; carved-token Knowledge art (Phase 3).
 
 ## r67 verdict — CREWF SHIPS; NEW REFERENCE ab_crewf.json arm B
 - Arm A (nocrewf) 24/24 byte-MATCH vs ab_t1free B; zero errors.

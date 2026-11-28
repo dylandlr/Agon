@@ -7468,6 +7468,24 @@ class Component extends DCLogic {
       if (s.eco && (s.eco.away || s.eco.back)) hudRows.push({ l: 'Migrants away / returned', r: (s.eco.away || 0) + ' / ' + (s.eco.back || 0) });
       hudRows = hudRows.concat([{ l: 'Born / died (all kinds)', r: Object.values(bi).reduce((n, v) => n + v, 0) + ' / ' + Object.entries(di).reduce((n, [k, v]) => n + (k.endsWith('_eaten') ? 0 : v), 0) + ' (+' + Object.entries(di).reduce((n, [k, v]) => n + (k.endsWith('_eaten') ? v : 0), 0) + ' eaten)' }]);
     }
+    if (hudTab === 'works') {
+      // Structures panel v1 (UI Phase 2): the colony's built ledger — standing walls, live
+      // construction sites with owner and progress, and builder credits. Per-wall material
+      // and build ticks are not recorded state, so the deeper ledger waits for its own round.
+      const bp2 = (s.store || {}).bprog || {}, bo2 = (s.store || {}).bown || {};
+      const standing = ((s.store || {}).built || []).length;
+      hudRows = [{ l: 'Walls standing', r: String(standing), on: true }];
+      hudRows.push({ l: 'Building practice', r: ((s.store || {}).wallMat || 'wattle') + ' walls' });
+      const sites = Object.keys(bp2);
+      hudRows.push({ l: 'Under construction', r: String(sites.length), on: true });
+      for (const k2 of sites.slice(0, 8)) { const own3 = bo2[k2]; hudRows.push({ l: 'segment ' + k2 + (own3 ? ' · ' + own3 : ''), r: Math.round((bp2[k2] || 0) * 100) + '%', b1: barO(bp2[k2] || 0, '#d8a43b') }); }
+      if (!sites.length) hudRows.push({ l: 'No project underway.', wrap: true, r: '' });
+      const crd = s.agents.filter((a2) => !a2.fac && (a2.work || {}).build > 0).sort((p2, q2) => (q2.work.build || 0) - (p2.work.build || 0));
+      hudRows.push({ l: 'Builder credits', r: '', on: true });
+      const topB = (crd[0] || { work: { build: 1 } }).work.build || 1;
+      for (const a2 of crd.slice(0, 10)) hudRows.push({ l: a2.id + (a2.alive ? '' : ' †'), r: String(a2.work.build), b1: barO(a2.work.build / topB, '#7fa06a') });
+      if (!crd.length) hudRows.push({ l: 'No one has built anything yet.', wrap: true, r: '' });
+    }
     if (hudTab === 'tech') {
       // discovered technology: what the colony knows (and what it lets people do), what is within reach and how far along it is, and what is still out of sight
       const emergent = s.disc === 'emergent', stT = (s.store || {}).techs || [], known = emergent ? stT : A.TECH.map((t) => t.key), kn = (s.store || {}).know || {};
@@ -7515,7 +7533,7 @@ class Component extends DCLogic {
       alerts: hudAlerts.slice(0, 7).map((q) => ({ text: q.text, style: q.style, click: () => { if (q.idx >= 0) { this._jp = { idx: q.idx, t0: Date.now() }; this.setState({ sel: q.idx, follow: true, zoom: Math.max(this.state.zoom || 1, 2.4) }); } } })),
       vitalsClick: () => this.setState({ hudTab: 'colony' }),
       res: resList.map((q) => ({ label: q.l, num: String(q.v), spark: q.sp, numStyle: 'min-width: 34px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: ' + (q.warn ? '#ff9a8a' : '#e9dcc8'), dot: 'display: inline-block; width: 8px; height: 8px; border: 1px solid #1c110b; background: ' + q.c })),
-      tabs: [hudBtn('colony', 'Colony'), hudBtn('stock', 'Stock'), hudBtn('goals', 'Goals'), hudBtn('events', 'Events'), hudBtn('wild', 'Wildlife'), hudBtn('tech', 'Tech')],
+      tabs: [hudBtn('colony', 'Colony'), hudBtn('stock', 'Stock'), hudBtn('works', 'Works'), hudBtn('goals', 'Goals'), hudBtn('events', 'Events'), hudBtn('wild', 'Wildlife'), hudBtn('tech', 'Tech')],
       open: !!hudTab, title: { colony: 'Colony', stock: 'Stockpile', goals: 'Goals', events: 'Events', wild: 'Wildlife', tech: 'Technology' }[hudTab] || '',
       rows: hudRows.map((q) => ({ ...q, rowStyle: rowSt + (q.on ? '; background: rgba(255,210,63,0.18)' : '') + (q.pick ? '; cursor: pointer' : '') + (q.done ? '; opacity: 0.6' : ''), pick: q.pick || (() => {}), hasB: !!q.b1, hasB4: !!q.b4, lStyle: q.wrap ? 'flex: 1; min-width: 0; white-space: normal; color: #b8a890; font-size: 11px; line-height: 15px; padding-bottom: 3px' : 'flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap', b1: q.b1 || barO(0, '#000'), b2: q.b2 || barO(0, '#000'), b3: q.b3 || barO(0, '#000'), b4: q.b4 || barO(0, '#000') })),
       empty: hudRows.length === 0,
