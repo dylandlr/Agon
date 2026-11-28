@@ -6382,6 +6382,10 @@ class Component extends DCLogic {
             if (own2) {
               // crewing on someone else's wall: the pair's quality decides whether this helps
               const q2 = crewQ(own2) || 0.7;
+              // dormant measurement hook (r68b): a probe that sets window.__CJ records each NEW
+              // pairing with the joiner's warmth toward the chosen owner and toward everyone
+              // else alive (the choice pool), for the crews-form-along-warmth permutation test.
+              if (window.__CJ) { const pk = a.id + '>' + own2.id + '@' + near.k; window.__CJ.seen = window.__CJ.seen || {}; if (!window.__CJ.seen[pk]) { window.__CJ.seen[pk] = 1; window.__CJ.push({ t: tick, j: a.id, o: own2.id, w: +relW(a, own2).toFixed(3), q: +q2.toFixed(2), ws: agents.filter((z) => z.alive && !z.fac && z.id !== a.id && z.id !== own2.id).map((z) => +relW(a, z).toFixed(3)) }); } }
               const ownerHere = cheb(own2, { x: near.x, y: near.y }) <= 1 && own2.act === 'build';
               bp[near.k] = Math.max(0, bp[near.k] + (CREWF ? (ownerHere ? q2 - 1 : q2 * 0.5) : (q2 - 1)) / (BUILDTICKS[store.wallMat || 'wattle'] || 6));
               if (q2 < 0.95 && tick % 40 === 17) { // friction: they work against each other, and both feel it
