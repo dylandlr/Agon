@@ -28,7 +28,8 @@ should run until it passes.
 
    The untrained reference is the same config run with `--lr 0` for 10 updates (a new kind item
    `untrained`): the probe on a network that never learns.
-2. Kind `g0` in `experiment.py`: `stage1` with every default chosen in T-07 to T-11, 3 seeds,
+2. Kind `g0` in `experiment.py`: `stage1` with every default chosen in T-07 to T-11, 5 seeds
+   (three screen a single change; a gate needs five, `DESIGN.md` D-10),
    2e6 slot-steps, 4 worlds, plus the `untrained` item.
 3. The script exits non-zero when any criterion fails and prints which, with the numbers.
 4. `experiment.py g1` refuses to start unless `gate_G0.json` exists in the root with

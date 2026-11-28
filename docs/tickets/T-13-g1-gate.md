@@ -32,10 +32,14 @@ per-individual brains can get there on 12.5M steps each.
    |---|---|
    | survives | policy agent-years minus `reflex_cold` agent-years, interval above 0 |
    | better than chance | policy minus random, interval above 0 |
-   | drinks for the right reason | `drink_when_thirsty` rate minus drink-when-full rate, interval above 0 |
+   | drinks for the right reason | (`drink_when_thirsty` − `drink_when_full`) for the policy minus the same difference for the untrained network, interval above 0. The untrained network already shows +0.022, because "full" ticks include many with no water in reach (review §2.9a) |
    | eats for the right reason | same for eating |
    | avoids predators | `flee_from_predator` rate minus random's, interval above 0 |
-   | lives long enough | mean life in the last fifth of training ≥ 480 days in at least 4 of 5 seeds |
+   | lives long enough | share of founders alive at day 480 in 600-day evaluation rollouts (3 per seed) ≥ 0.5 in at least 4 of 5 seeds. Not `mean_age_at_death`, which counts only those who died (E-7). This is adult survival standing in for "a newborn can reach fertility"; G2 measures that directly |
+
+   Five seeds decide the gate. If it passes, run seeds 5–9 before the numbers are written up
+   (`DESIGN.md` D-10). `decision_check.py` needs a 600-day option and an `alive_at_day` output
+   for the last row; add `--alive-at 480`.
 
 5. Write the six rows, with numbers, into `MEASUREMENT.md` §0 as "G1".
 

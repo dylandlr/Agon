@@ -1,9 +1,9 @@
-# T-07  Find out what copying neighbours does to behaviour, and switch it off for stage 1
+# T-07  Find out what copying neighbours and the pull toward old habits do to behaviour
 
 | | |
 |---|---|
 | Stage | G0 |
-| Fixes | L-1, L-9 (part), E-4 |
+| Fixes | L-1, L-9 (part), E-4, E-6 |
 | Depends on | T-01, T-02, T-04 |
 | Changes `code_version` | yes (`lifesim/social.py`, `lifesim/ppo_multi.py`) |
 | Size | medium |
@@ -17,8 +17,16 @@ exhausted, dying". So each copied example teaches a response to extreme need tha
 with need. At initialisation this supplies 36.5% of the policy head's gradient while a neighbour is
 visible in 8.2% of steps, and it has never been switched off in a training run.
 
-The trained policy drinks 2.9x more when full than when thirsty. This is the first mechanism found
-that predicts that particular symptom. It is a hypothesis until this ticket runs.
+One trained policy drinks 2.9x more when full than when thirsty, and this mechanism would predict
+that. It is a hypothesis until this ticket runs.
+
+**The evidence moved on 2026-11-28 (review §2.9a).** Four trained policies have a decision check.
+Thirsty-minus-full drinking is −0.152, −0.004, +0.003 and +0.107, against +0.022 for an untrained
+network. All four had copying on. So copying is not enough to invert drinking, and the failure to
+explain is "no reliable dependence on need". The +0.107 is the run with the retention loss off
+(`--retention-coef 0`): the only ablation on record with a result in the right direction. It is one
+training seed, and one of its three evaluation rollouts carries most of it. That is weak, and it is
+still stronger than anything on record for copying. So this ticket crosses the two.
 
 ## Outcome
 
@@ -46,12 +54,19 @@ A measured answer, and a stage 1 default with no copying.
    | `imit_off` | `--imitation 0` |
    | `imit_own` | `--imitation-hidden own` |
    | `imit_mean` | `--imitation-hidden mean` |
+   | `noret` | `--retention-coef 0` |
+   | `imit_off_noret` | `--imitation 0 --retention-coef 0` |
 
-   Add them as kind `g0_imitation` in `experiment.py` (`items()` returns the four names x seeds
+   The first, second, fifth and sixth form a two-by-two: copying on or off, retention on or off.
+   Sleep learning stays as the preset has it for all six, because the retention loss only exists
+   under it; say which setting that is in the table's caption.
+   Add them as kind `g0_imitation` in `experiment.py` (`items()` returns the six names x seeds
    0, 1, 2).
 4. Tabulate with `ablation_table.py --baseline imit_default --metrics probe.thirst_dP
-   probe.hunger_dP probe.cold_dP entropy value.explained_variance watched_fraction imitation_loss
-   mean_age_at_death`.
+   probe.hunger_dP probe.cold_dP probe.entropy value.survival_ev watched_fraction_live
+   imitation_loss sleep_memory.retention_kl survival_score_per_world_day`. Not `entropy`,
+   `watched_fraction` or `mean_age_at_death`: the first two count absent brains as zero and the
+   third counts only the dead (review §2.9b, c; E-7).
 5. Record the table in `MEASUREMENT.md` §0 under "What copying neighbours does", whichever way it
    comes out.
 6. Set `stage1`'s preset to `imitation=0.0` regardless of the result. Stage 1 asks whether one
@@ -69,11 +84,16 @@ A measured answer, and a stage 1 default with no copying.
 
 ## Done when
 
-- The four-condition table is in `MEASUREMENT.md`.
-- The prediction is checked and written down either way: **if the hypothesis is right,
-  `probe.thirst_dP` and `probe.hunger_dP` are higher under `imit_off` than under `imit_default`,
-  with the paired interval excluding zero.** If they are not, L-1 stays a defect in the code but is
-  struck as a cause of the over-drinking, and the review is corrected.
+- The six-condition table is in `MEASUREMENT.md`.
+- Two predictions are checked and written down either way.
+  - **Copying:** if it is a cause, `probe.thirst_dP` and `probe.hunger_dP` are higher under
+    `imit_off` than under `imit_default`, with the paired interval excluding zero. If not, L-1
+    stays a defect in the code and is struck as a cause.
+  - **Retention:** if the November result was real, they are higher under `noret` than under
+    `imit_default`, and under `imit_off_noret` than under `imit_off`. If not, the +0.107 was one
+    rollout's luck and is recorded as that.
+- Three seeds make this a screen (`DESIGN.md` D-10). Whichever factor moves the probe gets two more
+  seeds before it changes a default. Stage 1 runs without copying either way (step 6).
 
 ## If it goes wrong
 

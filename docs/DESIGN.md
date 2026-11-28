@@ -6,7 +6,8 @@ This is the plan that answers [`REVIEW.md`](REVIEW.md). Work items are in
 ## 0. The short version
 
 The world works: scripted agents survive in it and fill it. The learning does not: trained agents
-live 114 days, drink more when full than when thirsty, and no child has ever grown up.
+live 114 days, do not reliably drink more when thirsty than when full, and no child has ever grown
+up. (One run drinks 2.9x more when full. Three others are flat or slightly right; review §2.9a.)
 
 The review found that this is not one fault. Three separate things each prevent learning, and until
 today none of them had been looked at:
@@ -120,10 +121,18 @@ Each decision names what it settles, the evidence, what was rejected, and what w
 - **Why.** The copied examples carry zeros for the neighbour's needs, which the network reads as
   extreme need (L-1, review §2.6). Imitation supplies a third of the policy head's gradient when a
   neighbour is visible 8% of the time. It has never been ablated.
+- **What the evidence now says (review §2.9a).** Three trained runs with imitation on do not show
+  inverted drinking, so this defect is not sufficient to cause it. The one ablation with the right
+  sign is retention off (one seed, one rollout of three carrying the result). T-07 therefore crosses
+  imitation with retention instead of testing imitation alone.
 - **How.** Stage 1 runs with `--imitation 0`. T-07 measures the damage (default against off against
-  a corrected input) with the need-dependence probe. For stage 3 the watcher is given what it could
-  actually perceive, with hidden values marked as hidden rather than zero; `social` against
-  `solitary` is then the experimental factor, as `culture` already intends (T-20).
+  a corrected input, each with retention on and off) with the need-dependence probe. For stage 3 the
+  first option is no cloning at all: an auxiliary loss that predicts what a visible neighbour does
+  next, with the `social_learning` gene as its weight, leaving it to survival reward whether the
+  agent uses what it sees. Two published results point that way (Ndousse et al. 2021; Cultural
+  General Intelligence Team 2023; relayed, not re-read by me). A corrected cloning input is the
+  alternative. `social` against `solitary` is the experimental factor, as `culture` already
+  intends (T-20).
 - **Rejected.** Leaving it on and hoping a better critic outvotes it.
 - **Overturned if** T-07 shows no difference in need-dependence between on and off.
 - **Status.** The input defect is confirmed in code. Its effect on behaviour is a hypothesis until
@@ -154,6 +163,10 @@ Each decision names what it settles, the evidence, what was rejected, and what w
 - **How.** Running normalisation of returns; value clipping off; the eight needs wired straight
   into the value head; minibatches that mix all worlds; the hazard head on (L-11). Each is a flag,
   introduced one at a time against the same seeds (T-09, T-11).
+- **Added from the literature check.** Observation normalisation and recomputing advantages on each
+  pass, both recommended by Andrychowicz et al. 2021 on continuous control. Observations here are
+  already within about [−1, 2] with small spreads (review §2.9f), so normalising would magnify
+  inputs, not tame them. Both go in as conditions, expected to help by the paper and unproven here.
 - **Status.** Each is common practice; none has been measured here.
 - **How it is judged, and why not on explained variance alone (L-15).** The reward's shaping term
   makes the critic's target contain `−W`, current well-being with the sign flipped. A critic can
@@ -173,6 +186,13 @@ Each decision names what it settles, the evidence, what was rejected, and what w
   stage 1 matrix. It becomes the default again if it does not cost survival at equal compute.
 - **Status.** Its cost is unmeasured. A `caveman_no_sleep_learning` condition is defined; if it ran in November it has not
   been read (T-03); T-10 runs the same question on `stage1`.
+- **From the literature check.** No published reinforcement-learning result supports weighting
+  updates by simulated sleep; the nearest work is on forgetting in supervised learning (relayed).
+  The retention loss is the one November ablation with a result in the right direction when removed
+  (review §2.9a), so it moves to the front of G0 inside T-07. One objection in the report does not
+  apply: deaths are not muted, because a life that ends in the window is learned in full.
+- **A defect found on the way (L-16).** The entropy floor cuts the bonus above its target. T-10
+  makes it one-sided before any floor condition is run.
 
 ### D-8  The discount stays at 0.997 for stage 1 and is tested, not assumed, afterwards.
 
@@ -189,8 +209,15 @@ because founders are unrelated and nobody is born.
 
 ### D-10  Every claim is a comparison across seeds.
 
-- Five seeds per condition for anything reported. Three for screening.
+- Three seeds screen. Five decide a gate. Ten before a result is written up as a finding.
+  Agarwal et al. 2021 report that bootstrap intervals are good "for as few as N=10 runs" and
+  under-cover at three; five is not reported. Their figures pool runs across many tasks and this
+  project has one, so even ten is the floor, not a guarantee. In practice: a gate that passes at
+  five seeds gets five more before its number goes into the thesis; one that fails does not.
+- A three-seed "interval excludes zero" is provisional and is never the last word on a default.
 - Report the interquartile mean with a bootstrap 95% interval over seeds.
+- Survival is reported as the share alive at a fixed day in evaluation rollouts, or agent-years
+  over a fixed horizon. `mean_age_at_death` is not used: it counts only those who died (E-7).
 - Gates are written as "exceeds control X with the interval excluding zero", never as a bare number.
 - Each run records its full argument set; the harness refuses to resume a run whose arguments
   differ in any way (C-7).
@@ -219,8 +246,8 @@ baseline.
 
 | gate | config | budget | passes when (all, across 5 seeds unless stated) |
 |---|---|---|---|
-| **G0** learner works | `stage1`, 8 slots, 4 worlds | ≤ 2e6 slot-steps, 3 seeds, local GPU | need-dependence probe (thirst and hunger) above the untrained network's, interval excluding zero; `value.survival_ev` (the critic's fit with well-being added back, L-15) above 0 for the last fifth of updates; policy entropy on the probe's waking observations above 1.0 nat (the log's own `entropy` counts absent brains as zero and cannot be used, L-9) |
-| **G1** individuals survive | `stage1`, 8 slots, 16–32 worlds | 1e8 slot-steps per seed | survival in agent-years above `reflex_cold`'s; drink-when-thirsty rate above drink-when-full; flee rate above random's; mean life ≥ 480 days (the least that makes replacement possible, review §2.3) |
+| **G0** learner works | `stage1`, 8 slots, 4 worlds | ≤ 2e6 slot-steps; 3 seeds per screening condition, 5 for the gate run; local GPU | need-dependence probe (thirst and hunger) above the untrained network's, interval excluding zero; `value.survival_ev` (the critic's fit with well-being added back, L-15) above 0 for the last fifth of updates; policy entropy on the probe's waking observations above 1.0 nat (the log's own `entropy` counts absent brains as zero and cannot be used, L-9) |
+| **G1** individuals survive | `stage1`, 8 slots, 16–32 worlds | 1e8 slot-steps per seed | survival in agent-years above `reflex_cold`'s; thirsty-minus-full drinking above the untrained network's (which is already +0.022, review §2.9a); flee rate above random's; at least half the founders alive at day 480 in 600-day evaluation rollouts (the least that makes replacement possible, review §2.3; not `mean_age_at_death`, E-7) |
 | **G2** band persists | 5 continuous worlds, 16 founders, `--learn --inherit innate`, 3,000 days | — | in at least 3 of 5 worlds a child born there reaches fertility; population at day 1,200 at least the founder count |
 | **G3** society measured | continuous worlds, 5 replicates per arm | — | each behaviour reported with its control and interval (§4); no pass/fail — this is the result |
 
@@ -256,6 +283,7 @@ If a gate fails, the response is to find out why at that stage. It is never to m
 |---|---|---|---|
 | G0 | 8 slots x 4 worlds, 2e6 slot-steps | minutes on a GPU | — |
 | G1 | 8 slots x 32 worlds, 1e8 slot-steps | about 4.7 h on an A100 **if** speed per lane matches the 64x4 run (5,900 slot-steps/s) — unmeasured for this shape | about 24 A100-hours |
+| G1, seeds 5–9 | the same, run only if the gate passes at five (D-10) | the same | about 24 more |
 | stage 1 matrix | 6 conditions x 3 seeds at 3e7 | ~1.4 h each on the same assumption | ~25 A100-hours |
 | G2 | 5 continuous worlds x 3,000 days | unmeasured | — |
 
@@ -315,4 +343,6 @@ about the kin reward, say so.
 | 12.5M steps per brain is enough to pass G1 | **not confirmed** — G1 |
 | stage 1 fits and runs at useful speed on 12 GB | **not confirmed** — T-05 |
 | newborns survive with an adult-trained brain | **not confirmed** — G2 |
-| each decision against the published literature | **not folded in.** A literature check of D-2 to D-10 was started on 2026-11-28. Its report goes to Dyl directly and had not reached this document when it was last edited |
+| each decision against the published literature | folded in (review §2.9). Supported: 8 slots and a shared-brain comparison (L-4), innate inheritance (D-3), the critic changes as things to test, replacing cloning with prediction of others, more seeds. No support found for sleep-weighted updates or the retention loss. I verified two of the papers myself (Andrychowicz 2021, Agarwal 2021) and Wiewiora 2003; the rest are relayed from the report, which marks several of its own citations as from memory |
+| the defining symptom is inverted drinking | **overturned** — one run of four; the failure is no reliable need-dependence (review §2.9a) |
+| removing the retention loss restores need-dependence | **not confirmed** — one training seed, one rollout of three carrying it; T-07 |

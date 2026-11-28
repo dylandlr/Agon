@@ -169,7 +169,8 @@ From `decision_check.json` in the same run. Each rule is `times_taken / opportun
 | alive share at end | 0.208 | 0.292 | 0.500 |
 
 The trained policy is **2.9x more likely to drink when full than when thirsty** (0.234 vs 0.082):
-its drinking is anti-correlated with need. It flees predators **less than random** and gets away
+its drinking is anti-correlated with need. **This is one run of four** (`caveman_dangerous_predators`
+at f5550); see "Four trained policies, not one" below before building on it. It flees predators **less than random** and gets away
 from them 2.5x worse than random. Training made lookahead behaviour actively worse.
 
 **The mechanism.** With `V(s)` constant at about -1.4 (measured: 0.2% movement across the full cold
@@ -494,6 +495,57 @@ experience per brain at 1e8, 0.30 of a generation per 1e8 at 1-minute ticks — 
 the learner path, and on `society` each brain gets at most one gradient step per rollout. The
 hazard-head comparison belongs on `stage1` (`docs/tickets/T-11`).
 
+### Four trained policies, not one: what the decision checks say together
+
+Read from Drive on 2026-11-28 (`decision_check_caveman.json`, `…_no_retention.json`,
+`…_entropy_floor.json`, three 8-agent evaluation rollouts each), with the f5550 row from above.
+Rates are `times taken / opportunities`.
+
+| trained policy (code) | drink thirsty | drink full | difference | per rollout | alive at end |
+|---|---|---|---|---|---|
+| `caveman_dangerous_predators` (f5550) | 0.082 | 0.234 | −0.152 | not split | 0.50 |
+| `caveman` (37813) | 0.100 (n=633) | 0.104 (n=4415) | −0.004 | −0.044, +0.032, −0.018 | 17 of 24 |
+| `caveman_entropy_floor` (f4498) | 0.119 (n=823) | 0.116 (n=3132) | +0.003 | −0.082, +0.034, +0.053 | 10 of 24 |
+| `caveman_no_retention` (37813) | 0.150 (n=481) | 0.043 (n=4884) | +0.107 | +0.032, +0.149, +0.027 | 20 of 24 |
+| untrained | 0.066 (n=879) | 0.044 (n=1588) | +0.022 | +0.037, +0.008, +0.014 | 8 of 24 |
+| random | 0.061 (n=725) | 0.059 (n=1348) | +0.002 | +0.090, +0.056, −0.001 | 3 of 24 |
+
+- **The failure is "no reliable dependence on need", not "inverted".** Inversion is one run.
+- **Compare against untrained, not against zero.** The untrained network shows +0.022: "full" ticks
+  include many with no water in reach, so the rate carries an availability effect. The fixed-set
+  probe (`docs/tickets/T-04`) does not.
+- **Retention off is the only run above the untrained figure, and it is thin**: one training seed,
+  and one rollout (386 of the 481 thirsty ticks) carries the pooled +0.107. A lead, not a result.
+  `docs/tickets/T-07` tests it crossed with copying.
+- All four had copying on, so copying with zeroed needs is not enough to invert drinking.
+- The same files show the trained `caveman` and `no_retention` policies ending with 17 and 20 of 24
+  alive against 8 untrained and 3 random. Trained policies do survive better than untrained ones
+  here; what they lack is behaviour tied to need.
+- The 22 November ablation batch (`intel_d23dd987b2ec`) is reported to have run out of memory before
+  logging a row (two logs read by the research pass, three more identical in size). Not re-read by
+  me. If so, heritable sharing, staged conditions and the higher entropy floor have never run.
+
+### Two more log fields that count absent brains as zero, and a floor that is not a floor
+
+- **`entropy_coef`.** With the floor off each brain's value is exactly `ent_coef` or exactly 0, and
+  the log is a plain mean over brains. Measured (8 founders, 2 worlds, 14 updates): logged value x 8
+  / 0.005 = 8, 8, 8, 7, 5, 4.5, 4.5, 3, 5.5, 5, 5, 4.5, 3.5, 6.5. Whole and half brains, with two
+  minibatches. A logged 0.0003 to 0.0005 in a 64-slot run is not a coefficient ten times too small.
+  It means 6% to 10% of brains had a learned step. Entropy per learning brain was 1.3 to 2.9 nats
+  while the logged `entropy` fell to 0.50.
+- **`watched_fraction`** is `(demo_w > 0).mean()` over every slot and step, empty ones included. A
+  logged 0.02 in a 64-slot run with ten alive is about 0.13 among the living, which is what the
+  8-founder runs show directly (0.04 to 0.47).
+- **`--entropy-target` cuts the bonus above the target** (`ppo_multi.py`:
+  `ent_coef * exp(clip(gain * (target − ent), −4, boost_max))`, gain 10). At 0.4 nats over the
+  target the bonus is 1.8% of its setting. A floor at 1.5 removes the bonus whenever entropy is
+  above 1.9. Any run with a floor set below the true entropy tested "almost no entropy bonus".
+  `docs/tickets/T-10` adds a one-sided option.
+- **Observations are already within about [−1, 2].** 1,600 observations, one world, random actions:
+  window inputs in [−0.44, 2.0], the rest in [−1.15, 1.26]; no input with a standard deviation or
+  mean above 1; median spread 0.08 and 0.14; 3,220 of 7,744 window inputs and 819 of 924 others
+  constant in the sample. Observation normalisation here would magnify, not tame.
+
 ### The first 80 updates under three loss settings, and two reading errors they exposed
 
 `scripts/probe_trunk_health.py`: the real learner on `society30` with 8 founders, 2 worlds, 64-tick
@@ -781,13 +833,16 @@ command line including `code_version`, `seed`, `preset`. One row per `--log-ever
 - **Optimisation health**: `per_output.{action,how,said,written}.{clip_fraction, approx_kl}`.
   Clip fraction far above ~0.2 or a large KL means steps are too big.
 - **Entropy control**: `entropy`, `entropy_coef` (the bonus *actually applied* — at the
-  `--entropy-boost-max` ceiling and still falling means the floor cannot hold).
+  `--entropy-boost-max` ceiling and still falling means the floor cannot hold). **Both are means
+  over all brains with absent brains as zero**, so neither can be compared with its setting until
+  divided by the share of brains that learned something (§0).
 - **Sleep/consolidation**: `learned_share`, `sleep_memory.{waiting_share, retention_kl,
   long_term_filled}`.
 - **World model**: `world_model.{own_state_error, belief_error, reward_error, trust_in_ideas}`.
   `trust_in_ideas` starts at 0 and is learned; if it stays ~0 the imagination rollouts are being
   ignored.
-- **Social learning**: `imitation_loss`, `watched_fraction`.
+- **Social learning**: `imitation_loss`, `watched_fraction` (over every slot and step, empty ones
+  included: divide by the share of slots alive before reading it; §0).
 - **Behaviour rates** (per 1000 agent-ticks alive): `skills_per_1000` (`seek_water`, `seek_food`,
   `flee`, `seek_shelter` — the four macros that collapse navigation into one action),
   `per_1000_agent_ticks` (`strikes_on_agents`, `gifts`, `touches`, `messages`),

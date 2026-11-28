@@ -58,13 +58,13 @@ flowchart TB
 | [T-04](T-04-need-dependence-probe.md) | Every log says whether behaviour depends on need; entropy and critic fit that can be trusted | foundation | D-11, L-9, L-15 | M | no |
 | [T-05](T-05-preflight.md) | Know whether a run fits and how long it takes | foundation | C-3 | S | to fill the table |
 | [T-06](T-06-hygiene.md) | Fast tests, append-only log, docs that match | foundation | C-5, C-6, E-5 | S | no |
-| [T-07](T-07-imitation.md) | What copying neighbours does; off for stage 1 | G0 | L-1, L-9, E-4 | M | yes |
+| [T-07](T-07-imitation.md) | What copying and the retention loss each do; copying off for stage 1 | G0 | L-1, L-9, E-4, E-6 | M | yes |
 | [T-08](T-08-world-model.md) | What the world model does to the brain, measured; imagination skipped | G0 | L-2, L-10, C-2 | M | yes |
 | [T-09](T-09-critic.md) | Standard equipment for the critic, judged on survival fit | G0 | L-5, L-6, L-15 | M | yes |
-| [T-10](T-10-sleep-retention-entropy.md) | Cost of sleep-weighting, retention, low entropy | G0 | L-9 | S | yes |
+| [T-10](T-10-sleep-retention-entropy.md) | Cost of sleep-weighting; an entropy floor that is a floor | G0 | L-9, L-16 | S | yes |
 | [T-11](T-11-hazard-head.md) | The hazard head, on the right config | G0 | L-11 | S | yes |
 | [T-12](T-12-g0-gate.md) | **Gate G0** | G0 | — | S | yes |
-| [T-13](T-13-g1-gate.md) | **Gate G1** — RQ1 | G1 | O-3 | M | yes, ~24 A100-h |
+| [T-13](T-13-g1-gate.md) | **Gate G1** — RQ1 | G1 | O-3, E-7 | M | yes, ~24 A100-h, as much again before write-up |
 | [T-14](T-14-core-experiment.md) | The course experiment — RQC | after G1 | — | M | yes |
 | [T-15](T-15-horizon.md) | Does a longer horizon buy winter behaviour | after G1 | O-1 | S | yes |
 | [T-16](T-16-inheritance.md) | Generations only where an individual is one individual | G2 | L-7, L-8 | M | no |

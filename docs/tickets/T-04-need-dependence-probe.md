@@ -61,7 +61,11 @@ absent brains, and a critic-fit figure that does not reward learning the shaping
    `total_loss` takes `ents.mean()` over all brains. Return each brain's `w.sum()` alongside, and
    log `entropy_live = Σ_brains ent_i·[w_i > 0] / max(Σ_brains [w_i > 0], 1)` and
    `brains_learning` (that count). Leave `entropy` as it is so old and new runs stay comparable.
-   The same applies to `entropy_coef`; log `entropy_coef_live` the same way.
+   The same applies to `entropy_coef`; log `entropy_coef_live` the same way. Measured on
+   2026-11-28: logged `entropy_coef` x 8 / 0.005 took only whole and half values (8, 7, 5, 4.5, 3
+   …), which is the count of brains with something to learn from (review §2.9b).
+   `watched_fraction` is `(demo_w > 0).mean()` over every slot and step; also log
+   `watched_fraction_live`, the same count divided by valid agent-steps.
 7. **The critic's fit with the shaping term taken out** (`lifesim/ppo_multi.py`).
    - Add `phi` to `Transition`: `jnp.where(alive_before, E.wellbeing(<the state before the
      step>), 0.0)`, the same `W(before)` that `_survival_reward` subtracts.

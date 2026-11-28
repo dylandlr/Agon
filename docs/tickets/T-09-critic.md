@@ -31,7 +31,7 @@ happens, the flag has made the number better and the learner worse. If `survival
 
 ## Outcome
 
-Four flags, each measured alone against the same seeds, and the ones that help the critic learn about survival switched on.
+Six flags, each measured alone against the same seeds, and the ones that help the critic learn about survival switched on.
 
 ## Steps
 
@@ -46,6 +46,16 @@ Four flags, each measured alone against the same seeds, and the ones that help t
    `h` before `val_hidden`. Only the value head — the policy keeps reading `h`, so this cannot leak
    into behaviour except through better advantages. Flag `--value-skip`. `hazard_of` gets the same
    input under the same flag.
+4a. **Observation normalisation** (literature check). `MAConfig.obs_norm: bool = False`: a running
+   mean and variance per input, per brain, updated once per rollout from valid steps, applied
+   before the encoder, clipped to ±5. Flag `--obs-norm`. Andrychowicz et al. 2021 say "always use"
+   it, on five MuJoCo tasks. Here inputs already lie within about [−1, 2] with small spreads and
+   about half never vary (review §2.9f), so this magnifies small inputs. Give constant inputs a
+   variance floor of 1e-2 so they are not blown up. Expected to help by the paper; unproven here.
+4b. **Advantages recomputed on each pass.** `MAConfig.recompute_adv: bool = False`: at the start of
+   each of the 4 epochs, run the critic over the rollout again and rebuild `adv` and `targets`
+   with `gae`. Flag `--recompute-adv`. Same source, same caveat. Costs one extra forward pass per
+   epoch; report `agent_sps`.
 4. **Minibatches.** `--minibatches K` (today fixed at `min(4, worlds)`). With 16+ worlds, 4
    minibatches already mix 4+ worlds each; the flag exists so the 4-world case can be run as one
    batch.
@@ -57,7 +67,9 @@ Four flags, each measured alone against the same seeds, and the ones that help t
    | `critic_norm` | `--value-norm` |
    | `critic_noclip` | `--no-value-clip` |
    | `critic_skip` | `--value-skip` |
-   | `critic_all` | all three |
+   | `critic_obsnorm` | `--obs-norm` |
+   | `critic_readv` | `--recompute-adv` |
+   | `critic_all` | every flag that passed step 7 alone |
 
    Kind `g0_critic`.
 6. Tabulate `value.survival_ev`, `value.explained_variance`, `value.rmse`, `value.target_sd`,
@@ -80,6 +92,6 @@ Four flags, each measured alone against the same seeds, and the ones that help t
 
 ## Done when
 
-The five-condition table is in `MEASUREMENT.md` with a one-line verdict per flag, read against the
+The seven-condition table is in `MEASUREMENT.md` with a one-line verdict per flag, read against the
 scale in §5d (the target carries R² 0.27 of remaining lifetime, so explained variance near 1 is not
 the bar; clearly and durably above 0 is). The verdict is given on `value.survival_ev`.

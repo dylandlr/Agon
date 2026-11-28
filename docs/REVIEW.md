@@ -229,6 +229,10 @@ and none of them is `--imitation 0`.
 (`MEASUREMENT.md` §0). It is a specific mechanism that predicts the specific symptom, and it is
 untested. Ticket T-07 tests it.
 
+**Weakened the same day (§2.9a).** That symptom is one run of four. The baseline run is flat, and a
+run with imitation on and retention off drinks more when thirsty. So the input defect is real and
+is not enough, by itself, to invert drinking. T-07 now tests imitation and retention together.
+
 ### 2.7 What the first updates do to the trunk — *measured, small scale* (`scripts/probe_trunk_health.py`)
 
 The real learner on the `society30` world: 8 founders, 2 worlds, 64-tick rollouts, seed 0, CPU, 25
@@ -322,6 +326,92 @@ What this changed in the design:
 - `train_phase2.py --memory-report` compiles one update and prints XLA's own memory estimate without
   running anything. It has been in the trainer all along.
 
+### 2.9 What the literature check and the November logs add — *checked where I could*
+
+A research pass read the published work behind decisions D-2 to D-10 and went through the run logs
+on Drive. It is a secondary source. Below, **mine** means I opened the file or ran the code today;
+**report** means I am relaying it and have not checked it.
+
+**(a) The headline symptom was one run of four** — *mine: three `decision_check_*.json` files read
+from Drive today, plus the one already in `MEASUREMENT.md`*.
+
+| trained policy (code version) | drinks when thirsty | drinks when full | difference | per evaluation rollout | alive at end |
+|---|---|---|---|---|---|
+| `caveman_dangerous_predators` (f5550) | 0.082 | 0.234 | **−0.152** | not split | 0.50 |
+| `caveman` (37813) | 0.100 | 0.104 | −0.004 | −0.044, +0.032, −0.018 | 17 of 24 |
+| `caveman_entropy_floor` (f4498) | 0.119 | 0.116 | +0.003 | −0.082, +0.034, +0.053 | 10 of 24 |
+| `caveman_no_retention` (37813) | 0.150 | 0.043 | **+0.107** | +0.032, +0.149, +0.027 | 20 of 24 |
+| untrained network | 0.066 | 0.044 | +0.022 | +0.037, +0.008, +0.014 | 8 of 24 |
+| random actions | 0.061 | 0.059 | +0.002 | +0.090, +0.056, −0.001 | 3 of 24 |
+
+- "Drinks 2.9 times more when full" is the first row only. The baseline `caveman` is flat. The
+  accurate statement of the failure is **no reliable dependence on need**, not an inverted one.
+- An untrained network already shows +0.022, because "full" ticks include many with no water in
+  reach. So these rates carry an availability effect. The probe in T-04 does not: it shows the same
+  observation with only the need changed.
+- `caveman_no_retention` is the only trained policy clearly above the untrained figure. The pooled
+  +0.107 comes mostly from one rollout of three (386 of its 481 thirsty ticks); the other two sit
+  at the untrained level. One training seed. It is a lead, and the best one on record.
+- All four had imitation switched on. So imitation with zeroed needs does not by itself invert
+  drinking, and the hypothesis in §2.6 is weaker than I wrote it.
+
+**(b) The "entropy coefficient ten times too low" is the head count again** — *mine, measured*
+(`scripts/probe_log_headcount.py`). The
+report found `entropy_coef` logged at 0.0003 to 0.0005 against a setting of 0.005 and suspected the
+code that adapts it. With the floor off there is no adapting: each brain's value is exactly 0.005
+or, with no learned step, exactly 0, and the log averages over all brains. In 14 updates with 8
+founders and 2 worlds, the logged value times 8 / 0.005 came out as 8, 8, 8, 7, 5, 4.5, 4.5, 3, 5.5,
+5, 5, 4.5, 3.5, 6.5: whole and half brains, as it must with two minibatches. Entropy per learning
+brain was 1.3 to 2.9 nats throughout while the log fell to 0.50. A logged 0.00034 in a 64-slot run
+means about 7% of brains had anything to learn from in that window.
+
+**(c) `watched_fraction` is diluted the same way** — *code*. It is `(demo_w > 0).mean()` over every
+slot and step, empty slots included. The report's "imitation touches 1% to 4% of steps" is that
+diluted figure. With all eight slots filled it read 0.082 in the gradient probe (§2.5) and ranged
+from 0.04 to 0.47 across updates in the §2.7 runs (mean 0.13 over the last 20 of the defaults run).
+
+**(d) The entropy floor also takes the bonus away** — *code*, finding L-16. With a target set, the
+coefficient is `ent_coef × exp(clip(10 × (target − entropy), −4, 4))` per step. Above the target the
+exponent is negative, down to `e⁻⁴`: the bonus is cut to 1.8% of its setting whenever entropy is 0.4
+nats or more above the target. The report says the November floor runs used a target of 0.4. That
+figure was chosen against a log that under-read. In my 8-founder runs entropy per learning brain was
+1.3 to 2.9. If the November runs were anywhere near that, their "entropy floor" removed nearly all
+of the entropy bonus and tested no floor at all.
+
+**(e) Three things in the report I checked and do not accept.**
+
+- "Sleep weighting gives the steps before a death almost no weight, because the dead never sleep."
+  `consolidation_weights` gives a life that ends in death inside the window full weight.
+- "Imitation is too rare to matter." See (c).
+- "Accept the critic when explained variance passes 0.5." Under this reward that can be met by
+  learning well-being alone (L-15).
+
+**(f) Observations are already in a narrow range** — *mine, measured* (same script): 1,600 observations from one
+world under random actions. The window part lies in [−0.44, 2.0] and the rest in [−1.15, 1.26]. No
+input has a standard deviation or a mean above 1. Typical spread is small (median 0.08 and 0.14),
+and 3,220 of 7,744 window inputs and 819 of 924 others did not vary at all in the sample. So
+observation normalisation would not tame large numbers here. It would magnify small ones.
+
+**(g) What the published work says, and where it lands.**
+
+| point | source | checked by | lands in |
+|---|---|---|---|
+| "Always use observation normalization and check if value function normalization improves performance." No value-loss clipping. A wide value network sharing no layers with the policy. Recompute advantages once per pass over the data. | [Andrychowicz et al. 2021](https://arxiv.org/abs/2006.05990), five MuJoCo control tasks | me (part of the page) | T-09 gains two conditions. It is continuous control with small networks, so it is a reason to test, not a result for this learner. |
+| Percentile bootstrap intervals are good "for as few as N=10 runs"; "with 3 runs, bootstrap CIs underestimate the true 95% CIs". Five is not reported. | [Agarwal et al. 2021](https://arxiv.org/abs/2108.13264) | me (part of the page) | D-10: three seeds screen, five decide a gate, ten before a result is written up. |
+| Independent learners placed beside experts did not learn from them until an auxiliary loss predicting the next state was added. Imitation-trained agents transferred poorly. | Ndousse et al. 2021 | report | T-20 step 3 becomes the first option, not the fallback. |
+| Cultural transmission learned from environment reward alone, given memory, an expert who sometimes leaves, and an attention loss on the other agent's position. | Cultural General Intelligence Team 2023 | report | T-20, same. |
+| Cloning an action that depends on state the cloner cannot see makes it latch onto the wrong cause. | de Haan et al. 2019 | report | supports L-1 as a defect; says nothing on how large the effect is here. |
+| Controllers learned within a lifetime, weights not inherited, and learning still sped up across generations. | Gupta et al. 2021 | report | agrees with D-3 (`--inherit innate`). |
+| One shared PPO network needed on the order of 1e8 to 1e9 steps for basic survival skills in a Crafter-like world. | Matthews et al. 2024 (Craftax) | report | supports L-4. Stage 1 gives each brain 1.25e7. |
+| Mean age at death counts only those who died, so it is biased. | report's own reading of the logs | me (by definition of the field) | finding E-7; the G1 criterion that used it is replaced. |
+
+**(h) The November ablations** — *report*. The 22 November batch (`intel_d23dd987b2ec`) ran out of
+memory in `jit_update` asking for 9.21 GiB before logging a row. Two logs were read and three more
+are the same size to the byte. That batch held the heritable-sharing, staged-conditions and higher
+entropy-floor conditions, so none of those has ever run. The runs that did finish are one seed each
+across three code versions. This answers most of E-3; T-03 still has to parse the three history
+files too large for the report to read.
+
 ---
 
 ## 3. Findings
@@ -333,7 +423,7 @@ Severity: **A** blocks the research goal; **B** distorts results or wastes most 
 
 | id | sev | evidence | finding | ticket |
 |---|---|---|---|---|
-| L-1 | A | code + measured | Imitation feeds the demonstrator's needs as zero, which the network reads as extreme need, and supplies 36.5% of the policy head's gradient at 8% visibility. Never ablated in training. | T-07, T-20 |
+| L-1 | B | code + measured | Imitation feeds the demonstrator's needs as zero, which the network reads as extreme need, and supplies 36.5% of the policy head's gradient at 8% visibility. Never ablated in training. Lowered from A: three other trained runs with imitation on do not show the inverted drinking this was proposed to explain (§2.9a). | T-07, T-20 |
 | L-2 | B | measured | The trunk is trained 81% by the world model's self-prediction and 0.01% by the policy. Whether that harms it is not shown. The proposed mechanism (a belief that does not vary is the easiest to predict) got no support in §2.7: with the loss off the trunk used fewer dimensions, not more, and carried the needs no better. Lowered from A. | T-08 |
 | L-3 | A | code + arithmetic | Any preset with ticks under 30 minutes takes the "pending" path: at most one gradient step per rollout, none without sleep or a death in the window. 1,356 steps in a 1e8 run. | T-23 |
 | L-4 | A | arithmetic + prior | 1.5M steps of own experience per 405k-weight brain; 88% of compute spent on empty slots. | T-01, T-22 |
@@ -341,13 +431,14 @@ Severity: **A** blocks the research goal; **B** distorts results or wastes most 
 | L-6 | B | arithmetic | With 4 worlds a minibatch is one 128-step stretch per brain, and advantages are normalised inside it. Noise is rescaled to unit size 16 times per rollout. | T-09 |
 | L-7 | A | code | Brains belong to slots. A newborn in a never-used slot starts with random weights; otherwise it takes over a dead stranger's. Selection acts on 27 genes and never on behaviour. | T-16 |
 | L-8 | B | code | The learner reads learning rate, discount and imitation weight from the slot's founder genes, not from the individual now living there. Children's learning genes are ignored. | T-16 |
-| L-9 | B | prior, corrected | The October audit read policy entropy as collapsing to 0.07 nats of 4.4. `experiment.py` now records that this was a logging error ("a collapse to 0.07 nats that never was; the true entropy is ~1 to 2 nats"). The logged figure is still hard to read: it averages over learned steps, which include sleeping agents with one or two actions allowed. In today's probe it fell 2.9 → 0.5 in eight updates while entropy on a fixed set of waking observations stayed at 2.82. The cause is now known (§2.7 item 3): a brain with no learned step in the window is averaged in as zero, so the figure tracks how many agents are alive (correlation 0.94 to 0.96). So whether policies stop exploring is unknown, and the logged number cannot be a gate. Separately, a retention loss pulls each policy toward its own past and imitation pulls it toward its neighbours; neither effect has been read. | T-04, T-07, T-10 |
+| L-9 | B | prior, corrected | The October audit read policy entropy as collapsing to 0.07 nats of 4.4. `experiment.py` now records that this was a logging error ("a collapse to 0.07 nats that never was; the true entropy is ~1 to 2 nats"). The logged figure is still hard to read: it averages over learned steps, which include sleeping agents with one or two actions allowed. In today's probe it fell 2.9 → 0.5 in eight updates while entropy on a fixed set of waking observations stayed at 2.82. The cause is now known (§2.7 item 3): a brain with no learned step in the window is averaged in as zero, so the figure tracks how many agents are alive (correlation 0.94 to 0.96). `entropy_coef` and `watched_fraction` are averaged the same way and under-read for the same reason (§2.9b, c). So whether policies stop exploring is unknown, and the logged number cannot be a gate. Separately, a retention loss pulls each policy toward its own past and imitation pulls it toward its neighbours; neither effect has been read. | T-04, T-07, T-10 |
 | L-10 | B | code + measured | The world model runs 36 imagined steps inside every forward pass, for every slot, every tick, while its weight on decisions is ~0. | T-08 |
 | L-11 | C | code | `--hazard-coef` exists and is tested but has never run at scale. | T-11 |
 | L-12 | B | measured | Sleep weighting decides what share of each step is learned. In the gradient probe it was 29% at initialisation (`learned_share` 0.287). That is a further cut to a learner already short of data, and its cost has never been compared with plain PPO on the same seeds. | T-10 |
 | L-13 | A | code | "One individual living B parallel lives" is only true of founders. After the first birth a slot holds different people in different replica worlds, born to different parents, sharing one brain. Training with births has no coherent notion of an individual. | T-16 |
 | L-14 | B | code | Founders start aged 18 to 35, and in a continuous world a newborn inherits a parent's brain. So no brain is ever trained on the life it is then asked to live: adult brains have never been children, and the slot brains that were trained on childhood are never inherited. | T-18, T-19 |
 | L-15 | B | arithmetic + measured | Explained variance, the metric three tickets and gate G0 were to be judged on, rewards the critic for learning `−W` (current well-being with the sign flipped), which says nothing about survival. And a critic that has learned `−W` cancels the shaping signal in the policy's advantages (§2.7 item 4). So "improve the critic's fit" and "keep the dense signal" pull against each other, and the logged number cannot tell them apart. In the §2.7 runs the critic had fitted 1% to 4% of it, so the signal was still reaching the policy. | T-04, T-09, T-12 |
+| L-16 | B | code | The entropy "floor" is two-sided. Above the target it cuts the bonus, to 1.8% of its setting at 0.4 nats over. The November floor runs reportedly set the target at 0.4, against a log that under-read; if real entropy was near the 1.3 to 2.9 measured here, those runs removed the entropy bonus. `validate` now sets 1.5 and 2.0, which still cut the bonus whenever entropy is above 1.9 or 2.4 (§2.9d). | T-10 |
 
 ### 3.2 Objective and world
 
@@ -378,9 +469,11 @@ Severity: **A** blocks the research goal; **B** distorts results or wastes most 
 |---|---|---|---|---|
 | E-1 | A | prior | Every diagnosis rests on one seed per condition, with no interval. | T-03 |
 | E-2 | A | code | `experiment.py probe` runs the `society` preset: 1-minute ticks, the pending path. Everything diagnosed in `MEASUREMENT.md` ran on `society30` and the window path. They share neither the world nor the learner. | T-01 |
-| E-3 | B | code + prior | `validate` defines eleven conditions (entropy floors, no retention, shared trunk, no world model, no sleep learning, blank slate, staged conditions, heritable sharing). Which of them finished in November is not recorded in the repo, and none has been tabulated. | T-03 |
+| E-3 | B | code + prior + report | `validate` defines eleven conditions (entropy floors, no retention, shared trunk, no world model, no sleep learning, blank slate, staged conditions, heritable sharing). Per the Drive audit (§2.9h) the 22 November batch crashed out of memory before logging anything, and the runs that finished are one seed each across three code versions. Four decision checks exist and are tabulated in §2.9a. | T-03 |
 | E-4 | B | prior | No ablation has ever switched imitation off, and the world-model ablation has not been read. | T-07, T-08 |
 | E-5 | C | code | `README.md` still opens with "Phase 1 implementation" and says reproduction does not exist. | T-06 |
+| E-6 | A | measured (Drive) | The symptom the diagnosis was built around, "drinks 2.9x more when full", is one run of four. Across the four trained policies with a decision check, the difference between drinking when thirsty and when full is −0.152, −0.004, +0.003 and +0.107, against +0.022 untrained. The failure is no reliable need-dependence. A mechanism proposed to explain inversion explains one run. | T-07, T-12 |
+| E-7 | B | code | `mean_age_at_death` averages over agents who died in the window and ignores those still alive, so it rises through a run for reasons that have nothing to do with surviving better. Gate G1's "lives long enough" was written on it. | T-13 |
 
 ---
 

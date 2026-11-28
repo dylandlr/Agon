@@ -15,6 +15,13 @@ no retention, no world model, no sleep learning, shared trunk and more. Whicheve
 in November, nobody has tabulated them. Three of this design's decisions (D-5, D-7 and the entropy question) may
 already be answered in those files.
 
+**Part of the reading is done (review §2.9, 2026-11-28).** Known now: the 22 November batch
+(`intel_d23dd987b2ec`) ran out of memory before logging a row, so heritable sharing, staged
+conditions and the higher entropy floor have never run. The runs that finished are one seed each
+across three code versions (f5550, f4498, 37813). Four decision checks exist and are tabulated.
+Left for this ticket: the three `history.json` files too large to read through Drive (`caveman` and
+`caveman_no_retention` at 37813, `caveman` at f4498), parsed locally.
+
 ## Outcome
 
 `scripts/ablation_table.py`, a written protocol, and a table of the November runs in
@@ -38,7 +45,11 @@ already be answered in those files.
    - default metrics: `entropy`, `mean_age_at_death`, `survival_score_per_world_day`,
      `value.explained_variance`, `imitation_loss`, `watched_fraction`, `learned_share`,
      `world_model.trust_in_ideas`, `per_output.action.approx_kl`, `agent_sps`.
-3. `docs/PROTOCOL.md`: seeds (5 to report, 3 to screen), the statistic (IQM, 95% bootstrap over
+   - four of those mislead in old runs and the table must say so in its header: `entropy`,
+     `entropy_coef` and `watched_fraction` count absent brains as zero, so divide by the share of
+     slots alive before comparing runs; `mean_age_at_death` counts only the dead. For runs made
+     after T-04, use `entropy_live`, `watched_fraction_live` and `value.survival_ev` instead.
+3. `docs/PROTOCOL.md`: seeds (3 to screen, 5 to decide a gate, 10 before a result is written up; `DESIGN.md` D-10), the statistic (IQM, 95% bootstrap over
    seeds), what a gate sentence must look like ("exceeds control X, interval excluding zero"), and
    the rule that a single-seed number is labelled as one wherever it appears.
 4. Run it on the November root. The files are on Drive under folder

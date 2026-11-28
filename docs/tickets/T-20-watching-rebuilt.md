@@ -16,6 +16,11 @@ better one into the stage 3 design, with its control.
 
 ## Steps
 
+0. **Order of preference, set by the literature check (review §2.9g).** Build step 3 first. Two
+   published results found that agents learn from others when given a loss that predicts them and a
+   reason to care, and that agents trained by imitation transfer poorly (Ndousse et al. 2021;
+   Cultural General Intelligence Team 2023; relayed from the research report, not re-read). Steps 1
+   and 2 are the comparison arm, kept only if T-07 found a cloning input that does no harm.
 1. Take the `--imitation-hidden` setting that T-07 found least harmful to the need-dependence probe
    (`own` or `mean`). If neither was better than `off`, do not use policy cloning at all and go to
    step 3.
@@ -25,8 +30,10 @@ better one into the stage 3 design, with its control.
    full.
 3. Alternative, if cloning cannot be made safe: an auxiliary head that predicts a visible
    neighbour's next act from the watcher's own observation, with weight `social_learning`. It trains
-   the trunk to attend to others and leaves it to the policy to use what it sees. (Whether the
-   literature supports this over cloning is in the research report; read it before choosing.)
+   the trunk to attend to others and leaves it to the policy to use what it sees. Set the loss to
+   zero when no one is in view, and do not predict or clone message tokens. The `social_learning`
+   gene then sets how much of the brain is spent on modelling others, and survival reward decides
+   whether that is used.
 4. The control stays what `culture` already defines: `solitary` (`--imitation 0`) against `social`,
    same map, same founders, different histories, 5 replicates each.
 
