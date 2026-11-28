@@ -7,6 +7,7 @@
 | Depends on | — |
 | Changes `code_version` | no |
 | Size | medium |
+| Status | **steps 1–3 done 2026-11-28** (`scripts/_stats.py`, `scripts/ablation_table.py`, `docs/PROTOCOL.md`, 18 tests). Steps 4–5 open: the November `history.json` files are too large to read through the Drive connector, so the table has to be made where the files are (command in step 4). |
 
 ## Why
 
