@@ -9,7 +9,10 @@ and four things are read:
   needs_r2   held-out linear R^2 of the 8 need scalars from h         (does the trunk still carry them)
   v_sd       sd of V across the batch                                 (0 = constant critic)
   thirst_dP  P(drink or seek_water | water=0.1) - P(same | water=0.9) (>0 = acts on thirst)
-  thirst_dV  V(water=0.9) - V(water=0.1)                              (>0 = values water)
+  thirst_dV  V(water=0.9) - V(water=0.1)
+             NOT ">0 = values water". The shaping term puts -W(state) into the critic's target, and
+             water 0.1 -> 0.9 raises W by 0.24 at the shipped config, so shaping alone asks for
+             -0.24. Read thirst_dV + 0.24 (docs/REVIEW.md 2.7 item 4, tests/test_shaping_cancels.py).
 """
 import sys, json, time
 from pathlib import Path

@@ -460,6 +460,9 @@ Two things follow, and both are structural rather than a matter of tuning:
   PPO), so almost no policy gradient reaches below it at the start. What shapes the encoder and the
   memory is the world model, and four-fifths of that is `lat = (z_t − stop_gradient(h_{t+1}))²`:
   predict your own next belief. A belief that does not vary satisfies it.
+  **That last sentence is a mechanism nobody has observed.** In the small test below, switching
+  this loss off did not make the trunk use more dimensions or carry the needs better. The share is
+  measured; the harm is not.
 - **Imitation is a first-order force on behaviour**, not a small auxiliary.
 
 Limits: initialisation, one seed, eight founders. The shares will move in training; which term can
@@ -479,7 +482,8 @@ No training run has ever had imitation off: `experiment.py validate` has eleven 
 
 ### Where a tick's time goes, and how far a budget reaches
 
-`scripts/probe_tick_profile.py society30` (CPU, 64 slots, 2 worlds): one tick is 123.6 ms, of which
+`scripts/probe_tick_profile.py society30` (CPU, 64 slots, 2 worlds; a second run gave 110.1 ms split
+48 / 39 / 13, so read these to about a tenth): one tick is 123.6 ms, of which
 the 64 networks' forward pass is 52%, the world step 40%, observation 8%; resetting a world costs
 3.1 ms. The budget arithmetic — 88% of slot compute spent on empty slots, 1.56M steps of own
 experience per brain at 1e8, 0.30 of a generation per 1e8 at 1-minute ticks — is in
@@ -489,6 +493,67 @@ experience per brain at 1e8, 0.30 of a generation per 1e8 at 1-minute ticks — 
 `society` preset. Everything in this section ran on `society30`. They share neither the world nor
 the learner path, and on `society` each brain gets at most one gradient step per rollout. The
 hazard-head comparison belongs on `stage1` (`docs/tickets/T-11`).
+
+### The first 80 updates under three loss settings, and two reading errors they exposed
+
+`scripts/probe_trunk_health.py`: the real learner on `society30` with 8 founders, 2 worlds, 64-tick
+rollouts, seed 0, CPU, 25 minutes per condition (about 80 updates, 650 gradient steps and 4,200 to
+5,700 own ticks per brain). Every fourth update each brain reads the same 256 real observations with
+its memory reset. One seed per condition. Full table and reading: [`REVIEW.md`](REVIEW.md) §2.7.
+
+| on the fixed observations | start | defaults | world-model loss off | imitation off |
+|---|---|---|---|---|
+| dimensions the memory state uses, of 128 | 5.76 | 2.97 | 1.89 | 2.45 |
+| needs read back from it, held-out R² | 0.807 | 0.729 | 0.756 | 0.817 |
+| chance of drinking, thirsty minus full | 0.0000 | −0.0001 | 0.0000 | −0.0001 |
+| critic output, full minus thirsty | +0.0008 | −0.0027 | −0.0043 | −0.0085 |
+| policy entropy, nats | 2.820 | 2.795 | 2.761 | 2.794 |
+
+- **Nothing here tests need-dependence.** The policy had barely moved in any condition. The
+  imitation hypothesis is as untested as before.
+- **No support for "self-prediction flattens the trunk".** With that loss off the trunk used fewer
+  dimensions and carried the needs no better.
+
+**Reading error 1: the logged `entropy` counts absent brains as zero.** `agent_loss` returns each
+brain's entropy as a mean over the steps it learned from; a brain with none (dead all window, or
+alive with nothing yet slept on) returns 0. `total_loss` then takes `ents.mean()` over every brain.
+In these runs the logged figure correlated with agent-steps alive at 0.94 to 0.96: 1.8 to 2.9 nats
+with all eight alive, 0.08 to 0.19 with an eighth alive, while entropy on the fixed observations
+stayed at 2.76 to 2.82. **In a 64-slot run with eight to twenty alive the log under-reports policy
+entropy by roughly the empty share.** Do not read `entropy` without dividing by the share of brains
+that learned something, and do not gate on it. `docs/tickets/T-04` adds a figure averaged over those
+brains only.
+
+**Reading error 2: under this reward a correct critic scores a well-watered state *lower*.** The
+shaping term is `γ·W(after) − W(before)`, which telescopes, so the return from a state is the
+survival return minus `W(state)` (this is the `− Φ₀` in the identity above). Raising water from 0.1
+to 0.9 raises `W` by 0.24, so shaping alone asks the critic for a change of −0.24. Any probe of
+"does the critic value water" must add `W` back before reading the sign. The probe above did not, and
+its docstring said the opposite; it is corrected. Read that way, the critic had learned 1% to 4% of
+the −0.24 after 650 steps. This fits §5d-E: `W` is the main state-dependent content of the target,
+and the critic is slow to pick up even that.
+
+**What follows from it: explained variance rewards the wrong thing, and a better critic can remove
+the shaping signal.** Write `u = V + W`. Every TD error under the shaped reward with critic `V`
+equals the TD error under the *unshaped* reward with critic `u`
+([Wiewiora 2003](https://www.jair.org/index.php/jair/article/view/10338)).
+`tests/test_shaping_cancels.py` checks this on `ppo_multi.gae` with deaths and cut-offs in the
+data. So:
+
+- A critic that has learned `−W` and nothing about survival scores high on
+  `value.explained_variance` (0.93 in the test, at the measured death rate of about 2 per 1,000
+  agent-steps). The part that matters is
+  `survival_ev = 1 − Var(target − V) / Var(target + W)`, which is 0 for that critic.
+- With that critic the advantages are exactly those of the unshaped reward. The dense "that felt
+  better" signal reaches the policy only while the critic has **not** fitted `W`.
+
+`W` is a simple function of the needs the agent sees, so it is the first thing an improved critic
+will learn. That makes "raise explained variance" an unsafe goal by itself: it can be met in the way
+that takes the signal away. **Until `value.survival_ev` is logged (`docs/tickets/T-04`), do not use
+`value.explained_variance` to accept a change to the critic.** This also qualifies the 0.5
+"healthy" threshold in §4: about a quarter of the target's variance is `W` (§5d-E, R² 0.236).
+Whether the cancellation shows up in training is a prediction in `docs/tickets/T-09`, not a
+result.
 
 ### The target is not empty, and the critic still does not fit it
 
@@ -698,9 +763,9 @@ command line including `code_version`, `seed`, `preset`. One row per `--log-ever
 | Field | Meaning | What to look for |
 |---|---|---|
 | `mean_age_at_death` | mean lifetime in **ticks** of agents who died this window | the headline. Compare against the table in §3. Plateau = the objective has saturated |
-| `value.explained_variance` | 1 − Var(target−V)/Var(target), on-policy, pre-update | **the credit-assignment discriminator.** >0.5 healthy; ~0 the critic predicts nothing; <0 worse than the mean |
+| `value.explained_variance` | 1 − Var(target−V)/Var(target), on-policy, pre-update | **the credit-assignment discriminator, with one trap.** ~0 the critic predicts nothing; <0 worse than the mean. A high value can come from learning the shaping term `−W` alone, which says nothing about survival (§0, reading error 2) |
 | `deaths` | count by cause, this window (`E.CAUSE_NAMES`, cause 0 omitted) | thirst/starvation dominant = the within-horizon needs loop is not learned |
-| `entropy` | mean policy entropy over learned steps | max is ln(84) = 4.43 nats. →0 exploration died; stuck at 4.4 the policy never committed |
+| `entropy` | mean over **all** brains of each brain's entropy over its learned steps; a brain with no learned step counts as 0 | max is ln(84) = 4.43 nats. **Scales with the share of brains alive and learning** (§0, reading error 1), so a low value is not evidence that exploration died. Stuck at 4.4: the policy never committed |
 | `survival_score_per_world_day` | `0.01·alive_ticks − 1·deaths` per world-day | mode-independent; the only score comparable across reward modes and `alpha` |
 
 ### Everything else
@@ -755,6 +820,12 @@ learned_share = 0.0   sleep_memory.waiting_share = 1.0
 yet. **Always read `learned_share` and `sleep_memory.waiting_share` before believing any of those
 fields.** If `learned_share` is 0, they carry no information. Discard early rows until
 `learned_share` rises, or run with `--no-sleep-learning` when you want the metrics unweighted.
+
+**The same zero stays in the figure for the whole run.** After the first sleep the fields are no
+longer all zero, but `entropy` and `entropy_coef` are still a plain mean over every brain, and each
+brain with no learned step in the window still contributes 0. With 64 slots and a dozen agents
+alive, most of the mean is zeros. Measured: correlation 0.94 to 0.96 between logged `entropy` and
+agent-steps alive (§0, "reading error 1").
 
 `value.explained_variance`, `value.rmse` and `value.target_sd` are **not** affected: they are
 masked by `traj.valid` (steps actually lived), not by `w`. They are meaningful from the first row,
@@ -827,7 +898,7 @@ the table below applies.
 | `mean_age_at_death` plateaus at 1k–2k ticks | objective saturation (§3): nothing left to pay for | raise `c_d` relative to `c_a/(1−γ)`, or raise `γ` (`--gamma`, or `--trait-gamma` to let the `patience` gene ∈ [0.95, 0.999] carry it) |
 | `value.explained_variance` ≈ 0 and flat | the critic carries nothing; delayed behaviour is unlearnable | the critic's input path: the 8 reward-relevant scalars reach it only via `924 → 64` `feat_dense`, sharing that bottleneck with 532 heard/read dims |
 | `deaths` dominated by thirst/starvation | the needs loop fails *inside* the GAE window — worse than saturation | check `skills_per_1000.seek_water` / `seek_food`: near zero means the macros are not being fired at all |
-| `entropy` → 0 early | exploration collapsed | `--entropy-target` (the floor; off by default at 0) |
+| `entropy` → 0 early | **first** rule out the head count: divide by the share of brains alive and learning (§0, reading error 1). Only if it is still low: exploration collapsed | `--entropy-target` (the floor; off by default at 0) |
 | `entropy` pinned at ~4.4 | no commitment; policy is ~uniform over 84 actions | look at `value.explained_variance` and `per_output.action.approx_kl` before touching entropy |
 | `cold_deaths.sheltered_*` ≫ `open_*` | shelter is found but insufficient | an environment-calibration question, not a learning one |
 | high `clip_fraction`, large `approx_kl` | steps too large | `--lr`, or `--no-agent-lr` to remove per-agent `lr_scale` |

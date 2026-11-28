@@ -1,4 +1,4 @@
-# T-08  The world model stops steering what the brain notices until it earns it
+# T-08  Measure what the world model does to the brain; skip imagination while it has no effect
 
 | | |
 |---|---|
@@ -13,14 +13,21 @@
 The encoder and memory get 81% of their gradient from one loss: predict your own next belief
 (`lat = (z[:-1] − stop_gradient(h[1:]))²`, `ppo_multi.py`). The policy contributes 0.01%. A belief
 that does not change from tick to tick is perfectly predictable, so the cheapest way to satisfy
-that loss is to stop noticing things. Separately, every decision runs the model forward for 6
+that loss would be to stop noticing things.
+
+**That mechanism has one small test against it.** In review §2.7 (8 founders, 2 worlds, one seed,
+80 updates) the trunk used *fewer* dimensions with this loss off (1.89 against 2.97) and carried the
+needs no better (R² 0.756 against 0.729). So this ticket is a measurement with no expected winner,
+and `full` stays the default unless something beats it.
+
+Separately, every decision runs the model forward for 6
 actions x 6 ticks, and the weight that lets those imagined futures affect the decision ("trust") has
 stayed near zero in every run.
 
 ## Outcome
 
 A switch for what the world model may shape, an imagination loop that is skipped while it has no
-effect, and a measured default.
+effect, and a default that changes only if the measurement says so.
 
 ## Steps
 
@@ -55,12 +62,16 @@ effect, and a measured default.
    | `wm_off` | `--no-world-model` |
 
    Kind `g0_world_model` in `experiment.py`.
-7. Tabulate `probe.h_var`, `probe.h_rank`, `probe.v_sd`, `probe.thirst_dP`,
-   `value.explained_variance`, `agent_sps`, `world_model.idea_spread`.
+7. Tabulate `probe.h_var`, `probe.h_rank`, `probe.needs_r2`, `probe.v_sd`, `probe.thirst_dP`,
+   `value.survival_ev`, `value.explained_variance`, `agent_sps`, `world_model.idea_spread`.
+   Read `h_rank` together with `h_var` and `needs_r2`: it is a participation ratio, so one direction
+   growing lowers it without anything being lost (review §2.7 item 2).
 8. Choose the default by this rule and write the rule and the result in `MEASUREMENT.md`: the
-   option with the highest `value.explained_variance` in the last fifth of updates whose interval
-   over `wm_full` excludes zero; if none does, `wm_grounded` (cheapest change that removes the
-   known pressure) and say that the data did not separate them.
+   option with the highest `value.survival_ev` in the last fifth of updates whose interval over
+   `wm_full` excludes zero **and** whose `probe.thirst_dP` is not lower than `wm_full`'s. If none
+   qualifies, the default stays `full` and the table says the data did not separate them.
+   `--no-imagination` is decided separately, on `agent_sps` alone: adopt it for stage 1 if
+   `wm_full_noimag` is faster than `wm_full` and its probe readings are within the seed interval.
 
 ## Tests  (extend `tests/test_world_model.py`)
 

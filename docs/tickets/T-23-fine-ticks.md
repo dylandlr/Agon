@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Stage | debt — moves up if you choose so (`DESIGN.md` §7.4) |
+| Stage | debt — moves up if you choose so (`DESIGN.md` §7, still open) |
 | Fixes | L-3 |
 | Depends on | T-12 passed |
 | Changes `code_version` | yes |

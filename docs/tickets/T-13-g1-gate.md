@@ -51,5 +51,6 @@ Read it by which rows fail (`DESIGN.md` §8):
   measure the scripted band's mean life on the same seeds before changing anything;
 - "drinks for the right reason" fails with G0 passed → the probe and the behaviour disagree; the
   probe set is unrepresentative, fix T-04 before anything else;
-- survival no better than `reflex_cold` → data per brain is the remaining suspect. This is where
-  decision 7.1 (species prior) is taken, with the numbers in hand.
+- survival no better than `reflex_cold` → data per brain is the remaining suspect. T-26 step A
+  already says whether a shared brain does better on the same seeds. If it does, run T-26 step B and
+  take the species-prior decision (`DESIGN.md` §7, answered "maybe") with those numbers in hand.

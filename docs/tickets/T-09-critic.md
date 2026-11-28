@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Stage | G0 |
-| Fixes | L-5, L-6 |
-| Depends on | T-07, T-08 (so they are not confounded with it) |
+| Fixes | L-5, L-6, L-15 |
+| Depends on | T-04 (`value.survival_ev`), T-07, T-08 (so they are not confounded with it) |
 | Changes `code_version` | yes (`lifesim/policy.py`, `lifesim/ppo_multi.py`) |
 | Size | medium |
 
@@ -15,9 +15,23 @@ update, sees the world only through the memory state, and is trained on minibatc
 128-step stretch. Eight need values predict remaining lifetime at R² 0.709 by themselves; a random
 trunk manages 0.110. Its explained variance in training is about zero.
 
+**Read this before judging any flag (L-15).** The reward's shaping term puts `−W` (current
+well-being, sign flipped) into the critic's target. Two things follow, both pinned in
+`tests/test_shaping_cancels.py`:
+
+- explained variance goes up when the critic learns `−W`, which says nothing about survival;
+- once it has learned `−W`, the shaping term is cancelled out of the advantages, and the policy
+  stops hearing that drinking when thirsty felt better.
+
+`--value-skip` hands the critic the needs directly, and `W` is a simple function of the needs.
+**Prediction:** `critic_skip` raises `value.explained_variance` more than any other flag, raises
+`value.survival_ev` much less, and `probe.thirst_dP` does not improve or falls. If that is what
+happens, the flag has made the number better and the learner worse. If `survival_ev` and
+`thirst_dP` both rise, the prediction is wrong and the flag is good.
+
 ## Outcome
 
-Four flags, each measured alone against the same seeds, and the ones that help switched on.
+Four flags, each measured alone against the same seeds, and the ones that help the critic learn about survival switched on.
 
 ## Steps
 
@@ -46,10 +60,13 @@ Four flags, each measured alone against the same seeds, and the ones that help s
    | `critic_all` | all three |
 
    Kind `g0_critic`.
-6. Tabulate `value.explained_variance`, `value.rmse`, `value.target_sd`, `probe.thirst_dV`,
-   `probe.cold_dV`, `probe.thirst_dP`, `mean_age_at_death`.
-7. Switch on each flag whose explained-variance gain over `critic_base` has an interval excluding
-   zero. Record the rest as measured and not adopted.
+6. Tabulate `value.survival_ev`, `value.explained_variance`, `value.rmse`, `value.target_sd`,
+   `probe.thirst_dU`, `probe.cold_dU`, `probe.thirst_dP`, `mean_age_at_death`.
+7. Switch on each flag whose `value.survival_ev` gain over `critic_base` has an interval excluding
+   zero **and** whose `probe.thirst_dP` and `mean_age_at_death` are not below `critic_base`'s with
+   an interval excluding zero. Record the rest as measured and not adopted. A gain in
+   `value.explained_variance` alone adopts nothing.
+8. Write the outcome of the prediction above into `MEASUREMENT.md`, whichever way it went.
 
 ## Tests  (`tests/test_critic_flags.py`, new)
 
@@ -65,4 +82,4 @@ Four flags, each measured alone against the same seeds, and the ones that help s
 
 The five-condition table is in `MEASUREMENT.md` with a one-line verdict per flag, read against the
 scale in §5d (the target carries R² 0.27 of remaining lifetime, so explained variance near 1 is not
-the bar; clearly and durably above 0 is).
+the bar; clearly and durably above 0 is). The verdict is given on `value.survival_ev`.

@@ -16,7 +16,8 @@ today none of them had been looked at:
 2. **What a brain copies from its neighbours is mislabelled.** Every copied example arrives tagged
    "you are starving and dying", because the neighbour's hidden needs are filled in with zeros.
 3. **The part of the brain that sees and remembers is not trained by the agent's own choices.** It
-   is trained to predict itself, which it can do best by not noticing anything.
+   is trained to predict itself. Whether that harms it is not shown: a small test (review §2.7)
+   found no benefit from switching the self-prediction off.
 
 The plan is to stop running the full society before a single agent can keep itself alive. It has
 four stages. Each has a gate that must pass before the next begins, and every gate is a number
@@ -46,8 +47,12 @@ luck.
 | RQ3 | Which social behaviours appear without being rewarded, and do they survive their controls? | G3 | grouping, sharing, kin care, learning by watching, communication, rank — each against a named control |
 | RQC | (CSCE 642) How does sharing reward across a group change survival and cooperation? | after G1 | the existing `core` design: alpha {0, 0.5, 1} x food {1.0, 0.4} |
 
-**Kept as given.** Survival is the only reward. Every individual has its own brain; no weights are
-tied between living agents. No language models in the loop.
+**Kept as given.** Survival is the only reward. On the main line every individual has its own
+brain and no weights are tied between living agents. No language models in the loop.
+
+**Changed on 2026-11-28 (your answer).** A shared brain is no longer ruled out. It is a test-bed
+condition (T-26), run beside the main line on the same seeds, and it moves to the main line only if
+it is measured to work where own brains do not.
 
 **Not in the research version.** 1-minute ticks, the 250x250 map, caves, minerals and metals,
 taming, staged injuries, combat by body part, narration. They stay in the code and in the showcase
@@ -79,12 +84,16 @@ Each decision names what it settles, the evidence, what was rejected, and what w
   different people in different replica worlds, so "one individual, B parallel lives" is only true
   of founders (review L-13).
 - **How.** `stage1`: 8 slots, 8 founders, reproduction off, 25-year clock, 16–32 worlds.
-- **Rejected.** A network pooled across agents. You ruled it out, and the first thing to try is the
-  eightfold gain that costs nothing.
-- **Fallback, and it is your call (§7).** If G1 fails at 12.5M steps per brain, the next option is a
+- **Not the main line, now a condition (your answer, 2026-11-28).** A brain shared across agents
+  was ruled out and is now a test-bed condition (T-26): shared trunk with own heads, and fully
+  shared, against own brains on the same seeds. It is also the cleanest test of L-4, because a
+  shared brain gets eight times the experience per weight with nothing else changed.
+- **Fallback: "maybe" (your answer).** If G1 fails at 12.5M steps per brain, the next option is a
   *species prior*: one network trained on pooled experience, copied once into every founder, after
-  which every individual's weights are its own. That is instinct, not a shared brain — but it is
-  close enough to what you rejected that I will not adopt it without you.
+  which every individual's weights are its own. It is not adopted and not ruled out. T-26 decides
+  whether it is worth building: if the shared arms survive and own brains do not, data per brain is
+  the limit and the species prior is the way to keep individual brains. If the shared arms fail too,
+  pooling is not the answer and the species prior is dropped.
 - **Status.** The 8x is arithmetic. Whether 12.5M steps is enough is what G1 measures. For scale:
   Phase 1's single pooled network reached 81% alive at tick 500 after 5M steps, on a much smaller
   observation.
@@ -120,19 +129,22 @@ Each decision names what it settles, the evidence, what was rejected, and what w
 - **Status.** The input defect is confirmed in code. Its effect on behaviour is a hypothesis until
   T-07.
 
-### D-5  The world model stops steering the trunk until it earns it.
+### D-5  What the world model may shape is measured before it is changed; imagination is off in stage 1.
 
 - **Why.** 81% of the trunk's gradient comes from the world model predicting the agent's own next
-  belief, 0.01% from the policy (L-2). A belief that never changes is perfectly predictable. The
-  imagination loop also costs 36 dynamics evaluations per decision while its weight stays at zero
-  (L-10).
+  belief, 0.01% from the policy (L-2). I proposed that the trunk satisfies that loss by going flat.
+  The small test in review §2.7 did not support it: with the loss off, the trunk used fewer
+  dimensions and carried the needs no better. So the share is a fact and the harm is a question.
+  Separately, the imagination loop costs 36 dynamics evaluations per decision while its weight stays
+  at zero (L-10). That is a cost argument and does not depend on the first one.
 - **How.** A switch for what the world model is allowed to shape: `full` (today), `grounded` (reward
   and own-needs predictions shape the trunk; self-prediction trains only the dynamics network) or
-  `none`. Imagination becomes a build-time switch and is off in stage 1. T-08 picks the default by
-  measurement.
-- **Overturned if** the trunk carries need information just as well with the model at `full`.
-- **Status.** Gradient shares are measured. The effect on what the trunk learns is measured in
-  review §2.7 at small scale and needs T-08 at run scale.
+  `none`. Imagination becomes a build-time switch and is off in stage 1. The default stays `full`
+  unless T-08 measures a gain from changing it.
+- **Overturned if** T-08 at run scale shows `grounded` or `none` beating `full` on the survival
+  part of the critic's fit or on need-dependence.
+- **Status.** Gradient shares are measured. At small scale (review §2.7, one seed, 80 updates)
+  `full` was no worse than `none`. Run scale is T-08.
 
 ### D-6  The critic gets the standard equipment.
 
@@ -142,8 +154,15 @@ Each decision names what it settles, the evidence, what was rejected, and what w
 - **How.** Running normalisation of returns; value clipping off; the eight needs wired straight
   into the value head; minibatches that mix all worlds; the hazard head on (L-11). Each is a flag,
   introduced one at a time against the same seeds (T-09, T-11).
-- **Status.** Each is common practice; none has been measured here. Judged on explained variance
-  and the need-dependence probe.
+- **Status.** Each is common practice; none has been measured here.
+- **How it is judged, and why not on explained variance alone (L-15).** The reward's shaping term
+  makes the critic's target contain `−W`, current well-being with the sign flipped. A critic can
+  score well by learning only that, and once it has, the shaping signal is cancelled out of the
+  policy's advantages. Wiring the needs straight into the value head is the change most likely to do
+  exactly this, since `W` is a simple function of the needs. So each piece is judged on
+  `value.survival_ev` (the fit with `W` added back to both sides), on the need-dependence probe and
+  on survival. A piece that raises logged explained variance and lowers either of the last two is
+  rejected.
 
 ### D-7  Sleep learning is an experimental factor, not the default, until G1 passes.
 
@@ -185,6 +204,11 @@ act moves (thirst → drink or seek water; hunger → eat or seek food; cold →
 much the value moves. It answers "does behaviour depend on need?" in seconds, where a decision
 check needs a finished run (T-04). It is the instrument for G0.
 
+Two readings in the log were found to mislead (review §2.7) and are replaced alongside it. Policy
+entropy is averaged over the brains that learned something, because the existing figure counts
+every absent brain as zero. The critic's fit is also reported with well-being added back
+(`value.survival_ev`), because the existing figure rewards learning `−W`.
+
 ### D-12  Nothing new is switched on until the stage before it has passed.
 
 Caves, staged injuries, grounded language, writing, archetypes and the rest each widen the input or
@@ -195,7 +219,7 @@ baseline.
 
 | gate | config | budget | passes when (all, across 5 seeds unless stated) |
 |---|---|---|---|
-| **G0** learner works | `stage1`, 8 slots, 4 worlds | ≤ 2e6 slot-steps, 3 seeds, local GPU | need-dependence probe (thirst and hunger) above the untrained network's, interval excluding zero; value explained variance above 0 for the last fifth of updates; policy entropy on the probe's waking observations above 1.0 nat (the log's own `entropy` mixes in sleeping agents and cannot be used, L-9) |
+| **G0** learner works | `stage1`, 8 slots, 4 worlds | ≤ 2e6 slot-steps, 3 seeds, local GPU | need-dependence probe (thirst and hunger) above the untrained network's, interval excluding zero; `value.survival_ev` (the critic's fit with well-being added back, L-15) above 0 for the last fifth of updates; policy entropy on the probe's waking observations above 1.0 nat (the log's own `entropy` counts absent brains as zero and cannot be used, L-9) |
 | **G1** individuals survive | `stage1`, 8 slots, 16–32 worlds | 1e8 slot-steps per seed | survival in agent-years above `reflex_cold`'s; drink-when-thirsty rate above drink-when-full; flee rate above random's; mean life ≥ 480 days (the least that makes replacement possible, review §2.3) |
 | **G2** band persists | 5 continuous worlds, 16 founders, `--learn --inherit innate`, 3,000 days | — | in at least 3 of 5 worlds a child born there reaches fertility; population at day 1,200 at least the founder count |
 | **G3** society measured | continuous worlds, 5 replicates per arm | — | each behaviour reported with its control and interval (§4); no pass/fail — this is the result |
@@ -241,20 +265,32 @@ No number in this table is a promise until it has.
 
 ## 7. Decisions that are yours
 
-1. **Species prior as the fallback for G1** (D-2). One pooled network, copied into every founder
-   once, individual from then on. Yes, no, or only if G1 fails?
-2. **The kin reward** (D-9). Keep it all-knowing, make it depend on what the agent perceives like
-   every other feeling about others, or drop it and leave kin care to the `kin_care` gene?
-3. **Sleep learning** (D-7). I have made it a tested condition and not the default. If it is central
-   to what you want to show, say so and it becomes a research question of its own with its own gate.
-4. **1-minute ticks** (D-1). I have set them aside for research runs. If the showcase matters for the
-   course deadline, T-23 moves up.
+**Answered on 2026-11-28.**
+
+| question | your answer | what it changed |
+|---|---|---|
+| Species prior as the fallback if G1 fails (D-2): one pooled network copied into every founder once, individual from then on | "maybe" | Stays a fallback, neither adopted nor ruled out. T-26's result says whether to build it. |
+| A shared brain | "sounds fun"; a test-bed condition unless it can be made to work | Added as T-26. Own brains stay the main line and the research claim (RQ1 is about an agent with its own brain). If a shared arm passes a gate that own brains fail, that comes back to you before anything moves. |
+| Sleep learning (D-7) | a test-bed condition unless it can be made to work | No change: it was already a tested condition (T-10) and not the default. |
+
+I took your second and third answers to be about the shared brain. The third fits sleep learning
+equally well, and the outcome is the same under either reading. If you meant the second as an answer
+about the kin reward, say so.
+
+**Still open.**
+
+1. **The kin reward** (D-9). Agents are paid for relatives' survival even when they cannot see
+   them. Keep it all-knowing, make it depend on what the agent perceives like every other feeling
+   about others, or drop it and leave kin care to the `kin_care` gene? Until you choose, T-17
+   builds the switch and today's behaviour stays the default.
+2. **1-minute ticks** (D-1). Set aside for research runs. If the showcase matters for the course
+   deadline, T-23 moves up.
 
 ## 8. Risks
 
 | risk | sign | response |
 |---|---|---|
-| 12.5M steps per brain is still too few | G1 fails with G0 passing | decision 7.1; or halve the brain's input (drop language and mind map in stage 1) |
+| 12.5M steps per brain is still too few | G1 fails with G0 passing | T-26 says whether pooling experience helps; if it does, the species prior (§7, "maybe"); or halve the brain's input (drop language and mind map in stage 1) |
 | fixing imitation and the world model does not restore need-dependence | G0 fails | the probe localises it: trunk carries needs but policy ignores them → policy side; trunk does not carry them → representation side |
 | newborns cannot cope with an adult's brain | G2 fails on infant deaths | mixed-age founders in stage 1 (T-19) |
 | every fix helps a little and none is decisive | stage 1 matrix shows small, overlapping effects | more seeds on the two largest; do not stack unmeasured changes |
@@ -269,11 +305,14 @@ No number in this table is a promise until it has.
 | imitation feeds needs as zero | confirmed (code) |
 | imitation is 36.5% of the policy head's gradient at 8% visibility | confirmed at initialisation, one seed |
 | world model is 81% of the trunk's gradient | confirmed at initialisation, one seed |
-| what those two do to the trunk and to need-dependence over the first updates | review §2.7 |
+| what those two do to the trunk and to need-dependence over the first updates | measured at small scale, one seed (review §2.7): no effect on need-dependence in 80 updates in any condition, so the imitation question is untouched; self-prediction off did **not** help the trunk |
+| the logged `entropy` counts absent brains as zero | confirmed (code, and correlation 0.94 to 0.96 with agents alive) |
+| a critic that fits `−W` cancels the shaping signal, and explained variance rewards it | confirmed (algebra; `tests/test_shaping_cancels.py` on the learner's own `gae`) |
+| that cancellation will happen in training once the critic improves | **not confirmed** — T-09 states it as a prediction |
 | switching imitation off restores need-dependent behaviour | **not confirmed** — T-07 |
-| re-routing the world model lets the trunk carry needs | **not confirmed** at run scale — T-08 |
+| re-routing the world model lets the trunk carry needs | **not supported** at small scale; open at run scale — T-08 |
 | the critic changes raise explained variance | **not confirmed** — T-09 |
 | 12.5M steps per brain is enough to pass G1 | **not confirmed** — G1 |
 | stage 1 fits and runs at useful speed on 12 GB | **not confirmed** — T-05 |
 | newborns survive with an adult-trained brain | **not confirmed** — G2 |
-| each decision against the published literature | **in progress** — a literature check of D-2 to D-10 was started on 2026-11-28; its findings will be folded in here |
+| each decision against the published literature | **not folded in.** A literature check of D-2 to D-10 was started on 2026-11-28. Its report goes to Dyl directly and had not reached this document when it was last edited |

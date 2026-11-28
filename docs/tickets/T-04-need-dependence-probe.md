@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | Stage | foundation (the instrument for G0) |
-| Fixes | D-11 |
+| Fixes | D-11, L-9, L-15 |
 | Depends on | T-01 |
-| Changes `code_version` | yes (`scripts/train_phase2.py`) |
+| Changes `code_version` | yes (`scripts/train_phase2.py`, `lifesim/ppo_multi.py`) |
 | Size | medium |
 
 ## Why
@@ -17,7 +17,8 @@ the same question in seconds, during training, is what makes one-change-at-a-tim
 
 ## Outcome
 
-A `probe` block in every logged row of `history.json`.
+A `probe` block in every logged row of `history.json`, an entropy figure that does not count
+absent brains, and a critic-fit figure that does not reward learning the shaping term.
 
 ## Steps
 
@@ -36,18 +37,40 @@ A `probe` block in every logged row of `history.json`.
    killed), with reset memory, returns for each need:
    - `dP`: mean over the set of `P(matching acts | need low) − P(matching acts | need high)`;
    - `dV`: mean of `V(need satisfied) − V(need unmet)`;
+   - `dU`: `dV` plus the change in well-being between the two settings, computed with
+     `env.wellbeing` on the same two need values (for thirst 0.1 → 0.9 at the shipped config this
+     adds 0.24). **`dU` is the one to read.** The shaping term puts `−W` into the critic's target,
+     so a correct critic has *negative* `dV` for a need that only affects well-being, and `dV`
+     above zero does not mean "values water" (review §2.7 item 4);
    and for the set as given: `h_var` (mean variance of the memory state), `h_rank` (participation
-   ratio), `v_sd`, and `entropy` (of the action distribution, over waking observations only — the
+   ratio), `needs_r2` (held-out linear R² of the eight need values from the memory state, computed
+   in NumPy outside the jitted function as `probe_trunk_health.r2_heldout` does), `v_sd`, and `entropy` (of the action distribution, over waking observations only — the
    log's existing `entropy` averages in sleeping agents with one or two actions allowed and reads
    near zero for that reason alone).
 4. Add `--probe-every` (default 10, 0 = off). On those updates add to the row:
    ```json
    "probe": {"thirst_dP": .., "hunger_dP": .., "cold_dP": .., "thirst_dV": .., "hunger_dV": ..,
-             "cold_dV": .., "h_var": .., "h_rank": .., "v_sd": .., "entropy": ..}
+             "cold_dV": .., "thirst_dU": .., "hunger_dU": .., "cold_dU": ..,
+             "h_var": .., "h_rank": .., "needs_r2": .., "v_sd": .., "entropy": ..}
    ```
    each the mean over brains, plus `"thirst_dP_min"` (the worst brain).
 5. `MEASUREMENT.md` §4: document the block. Positive `dP` means the agent is more likely to do the
    thing when it needs it. The untrained value is about 0.
+6. **Entropy over the brains that learned something** (`lifesim/ppo_multi.py`). `agent_loss`
+   returns `(ent * w).sum() / wsum`, which is 0 for a brain with no learned step in the window, and
+   `total_loss` takes `ents.mean()` over all brains. Return each brain's `w.sum()` alongside, and
+   log `entropy_live = Σ_brains ent_i·[w_i > 0] / max(Σ_brains [w_i > 0], 1)` and
+   `brains_learning` (that count). Leave `entropy` as it is so old and new runs stay comparable.
+   The same applies to `entropy_coef`; log `entropy_coef_live` the same way.
+7. **The critic's fit with the shaping term taken out** (`lifesim/ppo_multi.py`).
+   - Add `phi` to `Transition`: `jnp.where(alive_before, E.wellbeing(<the state before the
+     step>), 0.0)`, the same `W(before)` that `_survival_reward` subtracts.
+   - Move the explained-variance arithmetic into a module-level function
+     `explained_variances(value, target, phi, valid) -> (ev, survival_ev)` with
+     `survival_ev = 1 − mean((target − value)²) / var(target + phi)` over valid steps.
+   - Log `value.survival_ev` next to `value.explained_variance`.
+   The residual is the same in both; only the denominator differs. `tests/test_shaping_cancels.py`
+   already pins the algebra on `gae`.
 
 ## Tests  (`tests/test_probe_block.py`, new)
 
@@ -55,6 +78,12 @@ A `probe` block in every logged row of `history.json`.
 - A hand-built policy whose drink logit is `−10·water` gives `thirst_dP > 0.5`; one with `+10·water`
   gives `< −0.5`; a constant policy gives exactly 0.
 - With `--probe-every 0` the row has no `probe` key (old and new runs stay comparable).
+- `dU`: a hand-built critic `V = −W(obs)` gives `thirst_dV ≈ −0.24` and `thirst_dU ≈ 0`; one with
+  `V = 0` gives `thirst_dV = 0` and `thirst_dU ≈ +0.24`.
+- `entropy_live`: with two of eight brains given all-zero learning weight, `entropy_live` equals
+  the mean of the other six and `entropy` equals three-quarters of it; `brains_learning == 6`.
+- `explained_variances`: `value = −phi`, `target = −phi + small noise` gives `ev > 0.9` and
+  `survival_ev < 0.1`; `value = target` gives both equal to 1.
 - The probe changes neither `params` nor the rollout: two runs with the same seed, one with the
   probe and one without, produce identical `entropy` and `survival_score_per_world_day` for three
   updates.

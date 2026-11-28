@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Stage | G2 preparation — needs your decision (`DESIGN.md` §7.2) |
+| Stage | G2 preparation — needs your decision (`DESIGN.md` §7, still open) |
 | Fixes | O-2 |
 | Depends on | — |
 | Changes `code_version` | yes (`lifesim/env.py`, `lifesim/config.py`) |

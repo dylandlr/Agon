@@ -174,6 +174,10 @@ band does survive and fill the world, so the world allows it; the learned behavi
 | building observations | 9.4 | 8% |
 | resetting a world | 3.1 per world | negligible |
 
+A second run, from the repo copy of the script, gave 110.1 ms a tick split 48% / 39% / 13%. CPU
+timings on this two-core machine move by about a tenth between runs. The split is the finding: the
+networks and the world step are of the same size, and observation is small.
+
 The networks run for all 64 slots every tick whether or not anyone is in them, and each forward pass
 includes the world model imagining 6 actions for 6 ticks — 36 extra dynamics evaluations — while its
 weight on the decision ("trust") has stayed at about zero in every run on record.
@@ -183,7 +187,8 @@ weight on the decision ("trust") has stayed at about zero in every run on record
 The total loss is a weighted sum, so switching one weight off and differencing the gradients
 isolates that term exactly. The learner's own "pending" store holds the raw per-brain gradient, so
 this uses the real loss with nothing reimplemented. 8 founders, 2 worlds, 64 ticks, `society30`
-world, at initialisation, one seed.
+world, at initialisation, one seed. Re-run from the repo copy of the script on 2026-11-28: every
+share below reproduced to the digit.
 
 Share of each part's gradient (by squared norm):
 
@@ -224,14 +229,90 @@ and none of them is `--imitation 0`.
 (`MEASUREMENT.md` §0). It is a specific mechanism that predicts the specific symptom, and it is
 untested. Ticket T-07 tests it.
 
-### 2.7 What the first updates do to the trunk — *measured* (`scripts/probe_trunk_health.py`)
+### 2.7 What the first updates do to the trunk — *measured, small scale* (`scripts/probe_trunk_health.py`)
 
-*Running as this is committed; the table goes here in the next commit.* The experiment trains the
-real learner on the `society30` world (8 founders, 2 worlds, 64-tick rollouts, same seed) under
-three conditions — today's defaults, world-model loss off, imitation off — for 25 minutes each, and
-every few updates shows each brain a fixed set of real observations to read: how much its memory
-state varies, how many dimensions it uses, whether the eight needs can still be read from it, how
-much the value varies, and whether the chance of drinking moves when thirst is changed.
+The real learner on the `society30` world: 8 founders, 2 worlds, 64-tick rollouts, seed 0, CPU, 25
+minutes per condition. Three conditions: today's defaults, world-model loss off (`wm_coef=0`),
+imitation off (`imitation_coef=0`). Each got about 80 updates, which is about 650 gradient steps and
+4,200 to 5,700 ticks of own experience per brain. Every fourth update each brain is shown the same
+256 real observations with its memory reset.
+
+**This is one seed per condition and the first few minutes of learning. It tests no ticket.** It is
+here because it changed the design in three places, listed at the end.
+
+| reading on the fixed observations | start | defaults | world-model loss off | imitation off |
+|---|---|---|---|---|
+| variance of the memory state (`h_var`) | 0.00009 | 0.00020 | 0.00186 | 0.00051 |
+| dimensions the memory state uses, of 128 (`h_rank`) | 5.76 | 2.97 | 1.89 | 2.45 |
+| the eight needs read back from it, held-out R² (median) | 0.807 | 0.729 | 0.756 | 0.817 |
+| spread of the critic's output (`v_sd`) | 0.005 | 0.046 | 0.058 | 0.053 |
+| chance of drinking or seeking water, thirsty minus full (`thirst_dP`) | 0.0000 | −0.0001 | 0.0000 | −0.0001 |
+| critic's output, full minus thirsty (`thirst_dV`) | +0.0008 | −0.0027 | −0.0043 | −0.0085 |
+| policy entropy, nats | 2.820 | 2.795 | 2.761 | 2.794 |
+
+"Start" is the untrained network. The other columns are the mean of the last six readings.
+
+1. **It says nothing about need-dependence, in either direction.** The chance of drinking moved by
+   0.0001 when thirst was changed, and entropy on the fixed set moved by 0.03 to 0.06 nats. The
+   policy had barely changed in any condition. The imitation hypothesis of §2.6 is exactly as
+   untested as before, and T-07 still has to run at G0 scale.
+2. **Switching the world-model loss off did not help the trunk.** The memory state used fewer
+   dimensions over time in all three conditions, and fewest with that loss off (1.89 against 2.97).
+   The needs could be read back equally well either way (0.756 against 0.729). So the mechanism this
+   review proposed under L-2 — the trunk satisfies self-prediction by going flat — has no support
+   here. The 81% gradient share stands as measured. What it does to learning is unknown.
+   - A caution on `h_rank`. It is a participation ratio, so one direction growing large lowers it
+     even if nothing is lost. With the loss off the variance grew twentyfold while the needs stayed
+     readable, which fits one direction growing. `h_rank` falling is not, by itself, a collapse.
+3. **The logged `entropy` is mostly a head count** — *code + measured*. `agent_loss` returns each
+   brain's entropy averaged over the steps it learned from. A brain that was dead for the whole
+   window, or alive with nothing yet slept on, has none and returns 0. `total_loss` then takes a plain mean over all brains
+   (`ppo_multi.py`, `ents.mean()`), zeros included. Across the three runs the logged figure
+   correlates with the number of agent-steps alive at 0.94 to 0.96. It read 1.8 to 2.9 nats in
+   windows where all eight agents were alive in both worlds, and 0.08 to 0.19 in windows where
+   an eighth of the agent-steps were. On the fixed observations the same policies sat at 2.76 to
+   2.82 throughout. In a 64-slot run with eight to twenty alive, the log under-reports by the empty
+   share. This is the mechanism behind L-9.
+4. **The sign of `thirst_dV` was mislabelled in the probe.** I had written "above zero means the
+   critic values water". That is wrong under this reward. The shaping term pays
+   `γ·W(after) − W(before)`, so the return from a state contains `−W(state)`, and the correct
+   critic output is the survival value *minus* current well-being. (Exactly so when the agent's
+   discount equals `shaping_gamma`, 0.997; with `trait_gamma` on, patience genes move it slightly.)
+   Going from water 0.1 to 0.9 raises well-being by 0.24
+   (`wellbeing_scale 0.5 × need_weight 0.6 × (0.99 − 0.19)`), so shaping alone asks for
+   `thirst_dV = −0.24` before any survival effect. The critic moved −0.003 to −0.009: the right
+   direction, and 1% to 4% of that size. The quantity to read is `thirst_dV + 0.24`. The critic was
+   furthest along with imitation off; one seed.
+   - **This reaches further than the probe** — *arithmetic, checked numerically*. Write
+     `u = V + W`. Every one-step error under the shaped reward with critic `V` equals the one-step
+     error under the unshaped reward with critic `u`. `tests/test_shaping_cancels.py` pins this on
+     the learner's own `gae`, with deaths and cut-offs in the data. Two things follow.
+     - Logged explained variance counts fitting `−W` as success. A critic that knows `−W` and
+       nothing about survival scores above 0.8 on the logged figure in the test (0.93 at the
+       death rate these runs showed) and exactly 0 on the survival part
+       (`1 − Var(target − V) / Var(target + W)`).
+     - Once the critic has fitted `−W`, shaping is gone from the advantages. The policy no longer
+       hears that drinking when thirsty felt better. That signal exists only while the critic has
+       *not* absorbed `W`. `W` is a simple function of what the agent sees, so it is likely to be
+       the first thing an improved critic learns. That last step is a prediction (T-09).
+     This is the known equivalence between potential shaping and value initialisation
+     ([Wiewiora 2003](https://www.jair.org/index.php/jair/article/view/10338)). It is finding L-15.
+5. **Explained variance cannot be read at this size.** It swung between +0.98 and −12 in windows
+   where an eighth of the agent-steps were alive. Medians over the last 40 updates were 0.80, 0.83 and 0.79.
+6. **Deaths.** Mean life was about 9 days (414 to 448 ticks) in both halves of the defaults run and
+   the world-model-off run. With imitation off it was 7.4 days in the first half (69 deaths) and
+   11.7 in the second (35 deaths). That is the only condition where it moved, and it is one seed with
+   a few dozen deaths per half. It is not a result.
+
+What this changed in the design:
+
+- **D-5** no longer assumes the self-prediction loss is harmful. T-08 keeps `full` unless a measured
+  gain says otherwise.
+- **T-04** logs entropy over the brains that learned something, reports `dV` with well-being added
+  back, and adds `value.survival_ev`.
+- **Gate G0, T-08 and T-09** judge the critic on `value.survival_ev`, not on logged explained
+  variance. T-09 states the prediction that wiring needs straight into the critic raises the logged
+  figure while taking the shaping signal away from the policy.
 
 ### 2.8 Memory — *prior and code*
 
@@ -253,19 +334,20 @@ Severity: **A** blocks the research goal; **B** distorts results or wastes most 
 | id | sev | evidence | finding | ticket |
 |---|---|---|---|---|
 | L-1 | A | code + measured | Imitation feeds the demonstrator's needs as zero, which the network reads as extreme need, and supplies 36.5% of the policy head's gradient at 8% visibility. Never ablated in training. | T-07, T-20 |
-| L-2 | A | measured | The trunk is trained 81% by the world model's self-prediction and 0.01% by the policy. Self-prediction of one's own next belief is satisfied by a belief that does not vary. | T-08 |
+| L-2 | B | measured | The trunk is trained 81% by the world model's self-prediction and 0.01% by the policy. Whether that harms it is not shown. The proposed mechanism (a belief that does not vary is the easiest to predict) got no support in §2.7: with the loss off the trunk used fewer dimensions, not more, and carried the needs no better. Lowered from A. | T-08 |
 | L-3 | A | code + arithmetic | Any preset with ticks under 30 minutes takes the "pending" path: at most one gradient step per rollout, none without sleep or a death in the window. 1,356 steps in a 1e8 run. | T-23 |
 | L-4 | A | arithmetic + prior | 1.5M steps of own experience per 405k-weight brain; 88% of compute spent on empty slots. | T-01, T-22 |
 | L-5 | B | code | The critic has no return normalisation, clips its own change at 0.2 raw units per update, and reads only the memory state. Prior: the 8 needs predict remaining lifetime at R² 0.709, a random trunk at 0.110. | T-09 |
 | L-6 | B | arithmetic | With 4 worlds a minibatch is one 128-step stretch per brain, and advantages are normalised inside it. Noise is rescaled to unit size 16 times per rollout. | T-09 |
 | L-7 | A | code | Brains belong to slots. A newborn in a never-used slot starts with random weights; otherwise it takes over a dead stranger's. Selection acts on 27 genes and never on behaviour. | T-16 |
 | L-8 | B | code | The learner reads learning rate, discount and imitation weight from the slot's founder genes, not from the individual now living there. Children's learning genes are ignored. | T-16 |
-| L-9 | B | prior, corrected | The October audit read policy entropy as collapsing to 0.07 nats of 4.4. `experiment.py` now records that this was a logging error ("a collapse to 0.07 nats that never was; the true entropy is ~1 to 2 nats"). The logged figure is still hard to read: it averages over learned steps, which include sleeping agents with one or two actions allowed. In today's probe it fell 2.9 → 0.5 in eight updates while entropy on a fixed set of waking observations stayed at 2.82. So whether policies stop exploring is unknown, and the logged number cannot be a gate. Separately, a retention loss pulls each policy toward its own past and imitation pulls it toward its neighbours; neither effect has been read. | T-04, T-07, T-10 |
+| L-9 | B | prior, corrected | The October audit read policy entropy as collapsing to 0.07 nats of 4.4. `experiment.py` now records that this was a logging error ("a collapse to 0.07 nats that never was; the true entropy is ~1 to 2 nats"). The logged figure is still hard to read: it averages over learned steps, which include sleeping agents with one or two actions allowed. In today's probe it fell 2.9 → 0.5 in eight updates while entropy on a fixed set of waking observations stayed at 2.82. The cause is now known (§2.7 item 3): a brain with no learned step in the window is averaged in as zero, so the figure tracks how many agents are alive (correlation 0.94 to 0.96). So whether policies stop exploring is unknown, and the logged number cannot be a gate. Separately, a retention loss pulls each policy toward its own past and imitation pulls it toward its neighbours; neither effect has been read. | T-04, T-07, T-10 |
 | L-10 | B | code + measured | The world model runs 36 imagined steps inside every forward pass, for every slot, every tick, while its weight on decisions is ~0. | T-08 |
 | L-11 | C | code | `--hazard-coef` exists and is tested but has never run at scale. | T-11 |
 | L-12 | B | measured | Sleep weighting decides what share of each step is learned. In the gradient probe it was 29% at initialisation (`learned_share` 0.287). That is a further cut to a learner already short of data, and its cost has never been compared with plain PPO on the same seeds. | T-10 |
 | L-13 | A | code | "One individual living B parallel lives" is only true of founders. After the first birth a slot holds different people in different replica worlds, born to different parents, sharing one brain. Training with births has no coherent notion of an individual. | T-16 |
 | L-14 | B | code | Founders start aged 18 to 35, and in a continuous world a newborn inherits a parent's brain. So no brain is ever trained on the life it is then asked to live: adult brains have never been children, and the slot brains that were trained on childhood are never inherited. | T-18, T-19 |
+| L-15 | B | arithmetic + measured | Explained variance, the metric three tickets and gate G0 were to be judged on, rewards the critic for learning `−W` (current well-being with the sign flipped), which says nothing about survival. And a critic that has learned `−W` cancels the shaping signal in the policy's advantages (§2.7 item 4). So "improve the critic's fit" and "keep the dense signal" pull against each other, and the logged number cannot tell them apart. In the §2.7 runs the critic had fitted 1% to 4% of it, so the signal was still reaching the policy. | T-04, T-09, T-12 |
 
 ### 3.2 Objective and world
 

@@ -21,10 +21,12 @@ flowchart TB
     T09 --> T11[T-11 hazard head]
     T10 --> T12{{T-12 GATE G0}}
     T11 --> T12
+    T12 -. pass or fail .-> T26A[T-26 step A: shared brain, test bed]
   end
   subgraph G1s["G1 — individuals survive"]
     T13{{T-13 GATE G1}} --> T14[T-14 course experiment]
     T13 --> T15[T-15 horizon]
+    T13 -. if step A separates .-> T26B[T-26 step B: shared brain at G1 scale]
   end
   subgraph G2s["G2 — the band persists"]
     T16[T-16 inheritance] --> T18{{T-18 GATE G2}}
@@ -53,12 +55,12 @@ flowchart TB
 | [T-01](T-01-research-presets.md) | Research presets; the wrong tick length is refused | foundation | O-4, E-2, L-4, C-1 | S | no |
 | [T-02](T-02-run-identity.md) | A run resumes only under the command that started it | foundation | C-7 | S | no |
 | [T-03](T-03-evidence-tooling.md) | Runs → table with intervals; read November's ablations | foundation | E-1, E-3 | M | no (needs Drive) |
-| [T-04](T-04-need-dependence-probe.md) | Every log says whether behaviour depends on need | foundation | D-11 | M | no |
+| [T-04](T-04-need-dependence-probe.md) | Every log says whether behaviour depends on need; entropy and critic fit that can be trusted | foundation | D-11, L-9, L-15 | M | no |
 | [T-05](T-05-preflight.md) | Know whether a run fits and how long it takes | foundation | C-3 | S | to fill the table |
 | [T-06](T-06-hygiene.md) | Fast tests, append-only log, docs that match | foundation | C-5, C-6, E-5 | S | no |
 | [T-07](T-07-imitation.md) | What copying neighbours does; off for stage 1 | G0 | L-1, L-9, E-4 | M | yes |
-| [T-08](T-08-world-model.md) | The world model stops steering the trunk | G0 | L-2, L-10, C-2 | M | yes |
-| [T-09](T-09-critic.md) | Standard equipment for the critic | G0 | L-5, L-6 | M | yes |
+| [T-08](T-08-world-model.md) | What the world model does to the brain, measured; imagination skipped | G0 | L-2, L-10, C-2 | M | yes |
+| [T-09](T-09-critic.md) | Standard equipment for the critic, judged on survival fit | G0 | L-5, L-6, L-15 | M | yes |
 | [T-10](T-10-sleep-retention-entropy.md) | Cost of sleep-weighting, retention, low entropy | G0 | L-9 | S | yes |
 | [T-11](T-11-hazard-head.md) | The hazard head, on the right config | G0 | L-11 | S | yes |
 | [T-12](T-12-g0-gate.md) | **Gate G0** | G0 | — | S | yes |
@@ -75,6 +77,7 @@ flowchart TB
 | [T-23](T-23-fine-ticks.md) | Learner at 1-minute ticks | debt | L-3 | M | yes |
 | [T-24](T-24-split-step.md) | Split the 1,700-line step | debt | C-4 | L | no |
 | [T-25](T-25-unused-genes.md) | Every gene does something or goes | debt | O-5 | S | no |
+| [T-26](T-26-shared-brain.md) | A shared brain beside own brains — **test bed, your answer of 2026-11-28** | G0 and G1 | L-4 | S + runs | yes |
 
 ## What each ticket contains
 
