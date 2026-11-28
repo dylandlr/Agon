@@ -2639,3 +2639,18 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   alpine21 (tier-2 line: wells/leverage/metalwork never paid — candidate mechanism for
   a future TECHPAY pacing round) and forest21 (CREW-marginal). WATCH CONTINUES on both.
 - Reference archived in docs/panels/ab_crewf.json. Chain: ...ab_eb1 -> ab_t1free -> ab_crewf.
+
+## r68 — alpine21 diagnosis: FROZEN, not thirsty; NO FIX (watch continues)
+- Instrumented run: all 12 deaths at t1782-2136 with temp -0.84..-1.0, mal~0, several
+  fully hydrated — the band froze entering winter 1. The r66b "wells too late ->
+  thirst" lead is DEAD. Tech was fine: 8 known before the wave (shelter + carpentry
+  included); metalwork mid-payment (38.5/52) was erased by knowledge loss in the wave.
+- Default vs pre-stack arms both collapse through the same winter (12->0 vs 13->2):
+  alpine21 was always a near-wipe; the stack's marginal cost is ~2 survivors of tail
+  luck with no single lever. Fixing it would mean tuning global warmth physics to one
+  seed — declined per the no-seed-tuning rule. alpine21 stays on the watch as a
+  legitimately brutal world; revisit only if a warmth-economy round (clothing/bedding/
+  hearth) is motivated by MULTIPLE worlds.
+- Probe hygiene: my probe's walls counter (s.world.walls) read 0 everywhere — wrong
+  field; the panel's walls metric reads the real store. Use the panel JS as the source
+  of truth for walls in future probes.
