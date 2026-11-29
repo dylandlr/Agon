@@ -7471,8 +7471,15 @@ class Component extends DCLogic {
         const ksT = ks.filter((k) => SPX[k].tr === tr).sort((x, y) => (cnt[y] || 0) - (cnt[x] || 0));
         if (!ksT.length) continue;
         hudRows.push({ l: TN[tr], r: String(per[tr]), on: true });
-        for (const k of ksT) { const prev = last.length > 6 ? last[last.length - 7].c[k] || 0 : (cnt[k] || 0), now = cnt[k] || 0; hudRows.push({ l: '\u00a0\u00a0' + ANKm[k], r: now + (now > prev ? ' ↑' : now < prev ? ' ↓' : ''), b1: barO(now / Math.max(mx, 1), tr >= 2 ? '#e08a78' : '#7fbf8e') }); }
+        for (const k of ksT) { const prev = last.length > 6 ? last[last.length - 7].c[k] || 0 : (cnt[k] || 0), now = cnt[k] || 0; hudRows.push({ l: '\u00a0\u00a0' + ANKm[k], r: spark(k) + ' ' + now + (now > prev ? ' ↑' : now < prev ? ' ↓' : ''), b1: barO(now / Math.max(mx, 1), tr >= 2 ? '#e08a78' : '#7fbf8e') }); }
       }
+      // ecology study rows (UI Phase 2): soil state and hunting pressure. A kind is 'dwindling'
+      // when its deaths (eaten included) run past three times its births AND its count sits
+      // below where it stood six samples ago — the observer's overhunting warning.
+      const sNv = Object.values((s.eco && s.eco.soilN) || {}).filter((v) => typeof v === 'number'), sOv = Object.values((s.eco && s.eco.soilO) || {}).filter((v) => typeof v === 'number');
+      if (sNv.length) hudRows.push({ l: 'Soil (nutrients / organics)', r: Math.round(sNv.reduce((a2, v) => a2 + v, 0) / sNv.length * 100) + '% / ' + (sOv.length ? Math.round(sOv.reduce((a2, v) => a2 + v, 0) / sOv.length * 100) + '%' : '-') });
+      const dwind = Object.keys(ANKm).filter((k) => { const d2 = (di[k] || 0) + (di[k + '_eaten'] || 0), b2 = bi[k] || 0, pv = last.length > 6 ? last[last.length - 7].c[k] || 0 : 0; return d2 > 3 * b2 && d2 >= 4 && (cnt[k] || 0) < pv; });
+      if (dwind.length) hudRows.push({ l: 'Dwindling (deaths far outrun births)', r: dwind.map((k) => ANKm[k]).join(', '), on: true });
       if (s.eco && s.eco.fish) { const fk = Object.keys(s.eco.fish).filter((k) => s.eco.fish[k] >= 0.5 && SEA[k]).sort((x, y) => s.eco.fish[y] - s.eco.fish[x]); if (fk.length) { hudRows.push({ l: 'Lakes and rivers', r: String(Math.round(fk.reduce((t, k) => t + s.eco.fish[k], 0))), on: true }); for (const k of fk) hudRows.push({ l: '\u00a0\u00a0' + SEA[k].n, r: s.eco.fish[k].toFixed(1), b1: barO(Math.min(1, s.eco.fish[k] / 12), SEA[k].role && /hunter|predator/i.test(SEA[k].role) ? '#e08a78' : '#7fb0df') }); } }
       if (s.eco && s.eco.mar && this.E.seaN > 0) { const K0 = this.E.mar0(), M = s.eco.mar, mk = Object.keys(MAR).filter((k) => K0[k] > 0).sort((x, y) => M[y] / K0[y] - M[x] / K0[x]); hudRows.push({ l: 'Open sea (plankton ' + Math.round((M._phy + M._zoo) * 50) + '%, weed ' + Math.round(Math.max(M._kelp, M._grass, M._coral) * 100) + '%)', r: String(mk.length), on: true }); for (const k of mk) hudRows.push({ l: '\u00a0\u00a0' + MAR[k].n, r: Math.round(M[k] / K0[k] * 100) + '%', b1: barO(Math.min(1, M[k] / K0[k]), MAR[k].tl === 'top' || MAR[k].tl === 'meso' ? '#e08a78' : '#7fb0df') }); }
       if (gk.length > 1) hudRows.push({ l: 'Boldest / shyest herd', r: nm(gk[0]) + ' ' + gn[gk[0]][0].toFixed(2) + ' / ' + nm(gk[gk.length - 1]) + ' ' + gn[gk[gk.length - 1]][0].toFixed(2) });

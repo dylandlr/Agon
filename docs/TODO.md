@@ -2627,7 +2627,12 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   progress bars, builder-credits leaderboard. Per-wall material + build ticks are not
   recorded state — the deeper ledger (material breakdown, rooms detected, build
   timeline) needs its own small state round.
-- Phase 2 remaining: Ecology study panel; carved-token Knowledge art (Phase 3).
+- Ecology rows ship in the Wildlife tab (render-only, default-arm hash MATCH vs
+  ab_births B): per-kind population sparklines (the spark fn existed since r5x but was
+  never rendered — dead code now wired in), a soil nutrients/organics row, and a
+  'Dwindling' overhunting warning (deaths > 3x births AND falling count). UI PHASE 2
+  COMPLETE. Remaining UI: carved-token Knowledge art + visual-language pass (Phase 3).
+
 
 ## r67 verdict — CREWF SHIPS; NEW REFERENCE ab_crewf.json arm B
 - Arm A (nocrewf) 24/24 byte-MATCH vs ab_t1free B; zero errors.
