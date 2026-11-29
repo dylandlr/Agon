@@ -6609,6 +6609,37 @@ class Component extends DCLogic {
       }
       if (RIVALS.length && tick % 10 === 0) { rel.hist.push([tick, +rel.score.toFixed(1), ours.length, theirs.length]); if (rel.hist.length > 600) rel.hist.shift(); }
     }
+    // r71 TEACH (Dyl's call at the loss-census decision gate; flag noteach): knowledge
+    // spreads along the social arc BEFORE death waves can take it. By the fire and at work,
+    // a colonist who knows a way shows it to a warm companion: the learner gains the lore
+    // pattern (not the tech — understanding still needs the colony's lived evidence and,
+    // for tier 2+, its paid insight), the pool gains a little insight, and the pair warms a
+    // touch. The r71a census found 47 losses across 24 worlds, clustered at death waves,
+    // with single carriers the failure mode; teaching is prevention, not resurrection.
+    const TEACH = !(window.AGON_P || {}).noteach;
+    if (TEACH && tick % 5 === 3) {
+      const live2 = agents.filter((q) => q.alive && !q.fac && q.act !== 'sleep' && !q.dn && q.sat > 0.25 && q.hyd > 0.25);
+      let taught = false;
+      for (let i2 = 0; i2 < live2.length && !taught; i2++) for (let j2 = i2 + 1; j2 < live2.length && !taught; j2++) {
+        const p2 = live2[i2], q2 = live2[j2];
+        if (Math.max(Math.abs(p2.x - q2.x), Math.abs(p2.y - q2.y)) > 2) continue;
+        const w2 = Math.max((p2.relc || {})[q2.id] || 0, (q2.relc || {})[p2.id] || 0);
+        if (w2 < 0.15) continue;                          // acquaintance, not a stranger
+        if (r() >= 0.02) continue;                        // a teachable moment, now and then
+        const pair = r() < 0.5 ? [[p2, q2], [q2, p2]] : [[q2, p2], [p2, q2]];
+        for (const [tch, lrn] of pair) {
+          const miss = Object.keys(tch.know || {}).filter((k2) => !(lrn.know || {})[k2]);
+          if (!miss.length) continue;
+          const sg2 = miss[Math.floor(r() * miss.length)];
+          (lrn.know = lrn.know || {})[sg2] = tick; tch.bub = 'talk'; tch.bubT = 2; lrn.bub = 'craft'; lrn.bubT = 2;
+          if (TECHPAY) store.insight = (store.insight || 0) + 0.25;
+          (tch.relc = tch.relc || {})[lrn.id] = Math.min(3, (tch.relc[lrn.id] || 0) + 0.01);
+          (lrn.relc = lrn.relc || {})[tch.id] = Math.min(3, (lrn.relc[tch.id] || 0) + 0.01);
+          if (r() < 0.2) log.push({ t: tick, text: tch.id + ' shows ' + lrn.id + ' the way of ' + A.lore.label(sg2).toLowerCase(), kind: 'info' });
+          taught = true; break;                           // one lesson per cadence tick keeps the pace human
+        }
+      }
+    }
     // optional births (sandbox toggle): an adult pair that is fed and close together may have a child; the child recombines their genes and can carry mutations
     if (s.births && tick % 20 === 0 && agents.filter((a) => a.alive && !a.fac).length < 24) {
       const ok = (a) => a.alive && a.build !== 'child' && a.sat > 0.5 && a.hyd > 0.4 && !((a.birthT || 0) > tick);

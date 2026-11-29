@@ -2737,3 +2737,15 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   seven techs lost in one wave, one recovered. Full table in loss24.json (scratchpad)
   and DESIGN-tech loss section. Recommendation to Dyl: keep death-loss, skip rust,
   build TEACHING with the social arc. Gate open — his call.
+
+## r71 — TEACH (Dyl's gate call: teaching only, no rust; panel in flight)
+- Mechanism (flag noteach): every 5th tick, at most ONE lesson colony-wide — a warm
+  (relW >= 0.15), adjacent, awake, un-starving pair; teacher direction r()-flipped; the
+  learner gains one lore pattern the teacher carries (the tech still needs lived
+  evidence + tier-2 payment), insight +0.25, both warm +0.01, 20% of lessons make a
+  log line ("X shows Y the way of ...").
+- Smoke: noteach 2/2 byte-MATCH vs ab_births B. Spots vs the r71a census on the same
+  worlds: tundra3 7 losses -> 1 (alive 5->11), alpine3 5 -> 1 (15 alive), temperate21
+  1 -> 0; tundra21 6 -> 6 but alive 6->10. Carriers-per-pattern 3.6-12.
+- Panel runner now counts lost/regained per arm (pre-registered criteria: losses DOWN
+  paired A->B; alive/techs not significantly down; extinct/24 not worse).
