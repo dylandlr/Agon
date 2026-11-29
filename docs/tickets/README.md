@@ -82,6 +82,13 @@ flowchart TB
 | [T-27](T-27-critic-check.md) | **done** — A check on the critic that the critic did not write | G0 | L-15, L-17 | S | no |
 | [T-26](T-26-shared-brain.md) | A shared brain beside own brains — **test bed, your answer of 2026-11-28** | G0 and G1 | L-4 | S + runs | yes |
 
+## The first experiment to run
+
+[`../G0_SCREEN.md`](../G0_SCREEN.md): the arms of T-07, T-08, T-10, T-11 and T-26 that today's flags
+can express, merged into one experiment against one shared baseline, with the untrained reference
+T-12 needs. `python scripts/experiment.py g0 --root <folder>`. The arms that need new learner code
+are the second screen, built once this one has said where to look.
+
 ## What each ticket contains
 
 **Why** (the finding and its evidence), **Outcome**, **Steps** (files, functions, flags), **Tests**,

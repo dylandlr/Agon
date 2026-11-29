@@ -260,6 +260,11 @@ baseline.
 
 If a gate fails, the response is to find out why at that stage. It is never to move on.
 
+**G0 starts with one merged screen** ([`G0_SCREEN.md`](G0_SCREEN.md)): nine arms and an untrained
+reference on `stage1`, each one change from a shared baseline, three seeds. It replaces running
+T-07, T-08, T-10, T-11 and T-26 one after another, each with its own baseline. What it finds
+decides which new learner code is worth building for the second screen.
+
 ## 4. What is measured at G3, and against what
 
 | behaviour | measure (already in `scripts/`) | control |

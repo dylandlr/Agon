@@ -8,6 +8,11 @@
 | Changes `code_version` | yes (`lifesim/policy.py`, `lifesim/ppo_multi.py`) |
 | Size | medium |
 
+> **Part of this ticket runs first as an arm of the merged screen**, [`../G0_SCREEN.md`](../G0_SCREEN.md)
+> (`experiment.py g0`): whatever the existing flags can express, against one shared baseline. The
+> comparison written below, with its own baseline and order, is superseded for those arms. The
+> steps that need new code are the second screen.
+
 ## Why
 
 The encoder and memory get 81% of their gradient from one loss: predict your own next belief

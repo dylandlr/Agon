@@ -33,6 +33,10 @@ gate      Did the validated caveman agents persist in their continuous world (bi
           born there reaching fertile age)? core, archetypes,
           inheritance and stress refuse to start until it passes (--skip-gate to override), so
           hours are not spent on agents that cannot persist.
+g0        The first screen of the research plan (docs/G0_SCREEN.md): does anything make behaviour
+          depend on need? Nine arms and an untrained reference on the stage1 preset, each a single
+          change from one shared baseline, 3 seeds, 2e6 slot-steps each, no continuous world. Needs
+          no --preset. Read it with scripts/ablation_table.py --kind g0 --baseline base.
 showcase  (was `probe`; the old name still works.) NOT a research experiment: the world as it now
           stands, on the 250 x 250 "society" preset (1-minute ticks),
           excretion off, sleep-consolidated learning on: the full run, the same without sleep
@@ -84,6 +88,41 @@ STRESS = [("famine", "famine:40:10:0.2"), ("plague", "plague:40:10:10"), ("preda
 PLACED_SEEDS = (21, 22)
 
 
+# The first G0 screen, merged from tickets T-07, T-08, T-10, T-11, T-26 and the gate's untrained
+# reference. Every arm is the stage1 preset with the flags shown: one change from `base`, or two
+# where the interaction is the question. Only what today's flags can express is here; the arms that
+# need new learner code are listed in docs/G0_SCREEN.md as the second screen.
+G0_SEEDS = (0, 1, 2)
+G0_ARMS = [
+    ("base", []),                                               # the preset as it is
+    ("imit_off", ["--imitation", "0"]),                         # T-07: no copying of neighbours
+    ("noret", ["--retention-coef", "0"]),                       # T-07: no pull toward old habits
+    ("imit_off_noret", ["--imitation", "0", "--retention-coef", "0"]),
+    ("plain", ["--no-sleep-learning"]),                         # T-10: plain PPO (this also removes retention)
+    ("plain_imit_off", ["--no-sleep-learning", "--imitation", "0"]),   # the design's proposed stage 1 default
+    ("wm_off", ["--no-world-model"]),                           # T-08
+    ("shared_trunk", ["--share-trunk"]),                        # T-26: 8x the experience for seeing and remembering
+    ("haz_0.5", ["--hazard-coef", "0.5"]),                      # T-11
+    # What the probe and the critic check read on a network that never learns. Ten updates suffice.
+    ("untrained", ["--lr", "0", "--ticks", str(10 * 128), "--probe-every", "1"]),
+]
+# What a kind runs with unless told otherwise. Every other kind keeps the defaults it always had.
+KIND_DEFAULTS = {"g0": dict(preset="stage1", worlds=4, agent_steps=2e6, days=0)}
+_OLD_DEFAULTS = dict(preset="society", worlds=64, agent_steps=1e8, days=1200)
+
+
+def kind_defaults(kind):
+    return {**_OLD_DEFAULTS, **KIND_DEFAULTS.get(kind, {})}
+
+
+def apply_kind_defaults(args):
+    """Fill in whatever was not typed from the kind's defaults. What was typed always wins."""
+    for k, v in kind_defaults(args.kind).items():
+        if getattr(args, k, None) is None:
+            setattr(args, k, v)
+    return args
+
+
 def which(args, default):
     from lifesim import archetypes as arch
     w = getattr(args, "which", None) or default
@@ -115,6 +154,9 @@ def items(kind, args=None):
         return [(f"{cond}_r{r}", ["--seed", str(31 + r), "--map-seed", "21", "--inherit", "innate"]
                  + (["--imitation", "0"] if cond == "solitary" else []))
                 for cond in ("social", "solitary") for r in range(reps)]
+    if kind == "g0":
+        return [(f"{arm}_s{seed}", ["--seed", str(seed), "--probe-every", "5", *flags])   # an arm's own flags win
+                for arm, flags in G0_ARMS for seed in G0_SEEDS]
     if kind == "showcase":
         base = ["--no-excretion"]
         return [("full", base), ("no_sleep_learning", base + ["--no-sleep-learning"]),
@@ -159,10 +201,16 @@ def items(kind, args=None):
     return out
 
 
+def child_env():
+    """The environment for the scripts this one starts: the repository root on PYTHONPATH, so they
+    find `lifesim` on a checkout that was never pip-installed (setup_local.sh does install it)."""
+    return {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [str(HERE.parent), os.environ.get("PYTHONPATH")]))}
+
+
 def run(cmd, log):
     print("$ " + " ".join(cmd), flush=True)
     with open(log, "a") as f:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=child_env())
         for line in proc.stdout:
             f.write(line)
             f.flush()
@@ -224,8 +272,7 @@ def trainer_identity(cmd):
     """{"args_hash", "args"}: what the trainer would record as this command's identity. Asked of the
     trainer itself, so presets and defaults are resolved exactly as a real run resolves them. It
     answers without loading the simulation (train_phase2.py --print-args-hash)."""
-    env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [str(HERE.parent), os.environ.get("PYTHONPATH")]))}
-    p = subprocess.run([*cmd[:2], "--print-args-hash", *cmd[2:]], capture_output=True, text=True, env=env)
+    p = subprocess.run([*cmd[:2], "--print-args-hash", *cmd[2:]], capture_output=True, text=True, env=child_env())
     if p.returncode != 0:
         raise SystemExit(f"could not work out the run identity of: {' '.join(cmd)}\n{p.stderr[-2000:]}")
     return json.loads(p.stdout)
@@ -256,7 +303,7 @@ def stale(args, kind, todo):
     now, bad = code_version(), []
     want_lam = getattr(args, "gae_lambda", 0.95)
     want_haz = getattr(args, "hazard_coef", 0.0)
-    runs = [(kind, name, extra) for name, extra in todo] if kind in ("validate", "core", "archetypes", "showcase") \
+    runs = [(kind, name, extra) for name, extra in todo] if kind in ("validate", "core", "archetypes", "showcase", "g0") \
         else [("validate", "caveman", [])]
     for k, name, extra in runs:
         d = Path(args.root) / k / name
@@ -485,7 +532,7 @@ def report(root):
         group = [str(r) for r in runs if r.parent.name == kind]
         if group:
             print(f"\n=== {kind}: training (last 20% of each run, mean and 95% interval over seeds)")
-            subprocess.run([sys.executable, str(HERE / "compare_runs.py"), *group])
+            subprocess.run([sys.executable, str(HERE / "compare_runs.py"), *group], env=child_env())
     print("\n=== continuous worlds")
     print(f"{'run':<30}{'days':>6}{'alive':>7}{'births':>8}{'gen':>5}{'asleep n/d':>12}{'winter':>8}  deaths")
     for r in runs:
@@ -556,19 +603,20 @@ def report(root):
     for kind in ("validate", "showcase", "core", "archetypes"):
         if list((root / kind).glob("*/continuous/lives.json")):
             print(f"\n=== {kind}: roles agents fell into (scripts/archetypes.py)")
-            subprocess.run([sys.executable, str(HERE / "archetypes.py"), str(root / kind)])
+            subprocess.run([sys.executable, str(HERE / "archetypes.py"), str(root / kind)], env=child_env())
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("kind", choices=["validate", "showcase", "probe", "core", "archetypes", "placed", "culture", "inheritance", "stress",
+    ap.add_argument("kind", choices=["g0", "validate", "showcase", "probe", "core", "archetypes", "placed", "culture", "inheritance", "stress",
                                      "gate", "report"])
     ap.add_argument("--root", required=True)
-    ap.add_argument("--worlds", type=int, default=64)
-    ap.add_argument("--agent-steps", type=float, default=1e8, help="training budget per run")
-    ap.add_argument("--days", type=float, default=1200,
-                    help="continuous world after training (0 = none); 1,200 days = 30 years at 40 days per "
-                         "year of age, long enough for a child born early to grow up (600 days)")
+    ap.add_argument("--worlds", type=int, default=None, help="replica worlds per run (default 64; g0: 4)")
+    ap.add_argument("--agent-steps", type=float, default=None,
+                    help="training budget per run in slot-steps (default 1e8; g0: 2e6)")
+    ap.add_argument("--days", type=float, default=None,
+                    help="continuous world after training (0 = none; default 1,200, g0: 0); 1,200 days = 30 "
+                         "years at 40 days per year of age, long enough for a child born early to grow up (600 days)")
     ap.add_argument("--playback-every", type=int, default=8)
     # One history.json row per this many updates. A 1e8-agent-step society30 run on 128 worlds is
     # about 95 updates, so the old hardcoded 10 left only ~9 rows -- too few to read a curve from.
@@ -601,9 +649,9 @@ def main():
     ap.add_argument("--agent-chunk", type=int, default=0,
                     help="passed to training: agents per chunk in the update (less memory; 4 on an A100 for society)")
     ap.add_argument("--skip-gate", action="store_true", help="run even if the persistence gate fails")
-    ap.add_argument("--preset", default="society", choices=sorted(PRESETS),
-                    help="run settings for trained runs (lifesim/presets.py); realtime = 365-day years and real "
-                         "biological time")
+    ap.add_argument("--preset", default=None, choices=sorted(PRESETS),
+                    help="run settings for trained runs (lifesim/presets.py; default society, g0: stage1); "
+                         "realtime = 365-day years and real biological time")
     ap.add_argument("--which", default=None,
                     help="archetypes / placed: comma-separated archetypes or 'all' (lifesim/archetypes.py); "
                          "default tyrant,saint for archetypes, all for placed")
@@ -611,12 +659,13 @@ def main():
     ap.add_argument("--allow-fine-ticks", action="store_true",
                     help="let a research kind run on a preset with ticks under 30 minutes (see Presets above)")
     args = ap.parse_args()
-    global PRESET
-    PRESET = args.preset
     if args.kind == "probe":
         print("`probe` was renamed `showcase`: it is the 1-minute world for show, not a measurement, and the old "
               "name got a research comparison sized on the wrong config. Running `showcase`.", flush=True)
         args.kind = "showcase"
+    apply_kind_defaults(args)
+    global PRESET
+    PRESET = args.preset
     minutes = PRESETS[PRESET]["tick_minutes"]
     if args.kind in RESEARCH_KINDS and minutes < 30 and not args.allow_fine_ticks:
         raise SystemExit(f"`{args.kind}` is a research experiment and `{PRESET}` has {minutes:g}-minute ticks. Below 30 "
@@ -642,7 +691,7 @@ def main():
                          + "\n  ".join(bad) + f"\nUse a fresh --root per code version (now "
                          f"{code_version()}) and per setting: a run folder belongs to one command, and "
                          "results from different settings must not be mixed.")
-    if args.kind not in ("validate", "showcase") and not args.skip_gate:
+    if args.kind not in ("validate", "showcase", "g0") and not args.skip_gate:
         ok, lines = gate(args.root)
         if not ok:
             raise SystemExit("\n".join(lines))
