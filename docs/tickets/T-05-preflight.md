@@ -7,6 +7,7 @@
 | Depends on | T-01 |
 | Changes `code_version` | no |
 | Size | small |
+| Status | **script done 2026-11-29; the table for the RTX 5070 is open** (it needs that machine). See "What was built differently" |
 
 ## Why
 
@@ -36,6 +37,27 @@ unmeasured; every hour figure in `DESIGN.md` §6 is an extrapolation until it is
    began with JAX being handed 3.84 GiB of a 12 GiB card.
 4. `README.md` "Running on your own computer": one paragraph — run preflight before anything
    longer than ten minutes.
+
+## What was built differently
+
+The first real runs of the script on this machine (8 GB, CPU) changed three things in it.
+
+1. **An estimate that fits is not a recommendation.** Without `--agent-chunk`, XLA estimated
+   3.3 GiB for stage 1 at 2 worlds. The run was then killed by the system with 7.2 GiB free. So the
+   estimate was less than half of the real peak, on CPU at least. The script recommends only a
+   world count whose timed run completed; an estimate can only rule one out. The column is headed
+   "XLA estimate GiB", not "needs".
+2. **Speed is measured after both compilations.** The trainer compiles before the first update and
+   again before the second (measured earlier: 95 s, 119 s, then 16 s per update). The first version
+   timed from the first row and reported 26 slot-steps/s for a run doing about 60. It now times from
+   the second row to the last, and runs 5 updates by default.
+3. **A run the system kills says so.** The out-of-memory killer leaves no message; the first
+   version printed "the trainer exited with an error".
+4. It stops at the first world count that does not run, since larger ones will not either.
+5. It prints one JSON line to paste back, with the device, free memory and every row.
+6. It reads free memory from `nvidia-smi` and warns when under 75% of the card is free, naming the
+   processes `nvidia-smi` lists and `XLA_PYTHON_CLIENT_PREALLOCATE=false`. Under WSL, Windows
+   processes are usually not listed; the warning says so.
 
 ## Tests  (`tests/test_preflight.py`, new)
 

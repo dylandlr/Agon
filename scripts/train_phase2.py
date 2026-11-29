@@ -39,6 +39,71 @@ def _load_simulation():
     from lifesim.threats import with_threats
 
 
+# ---------------------------------------------------------------- the log, as append-only lines
+# history.json holds everything and is rewritten on every row. history.jsonl beside it gets one
+# line per row, flushed and synced, and can rebuild the other (docs/tickets/T-06).
+
+def start_log(out, args: dict, fresh: bool = False):
+    """Begin (or continue) <out>/history.jsonl. Its first line is the run's arguments, written once;
+    a fresh run into a used folder starts the file again, as it does history.json."""
+    f = Path(out) / "history.jsonl"
+    if fresh and f.exists():
+        f.unlink()
+    if not f.exists() or f.stat().st_size == 0:
+        _append_line(f, {"args": args})
+
+
+def append_row(out, row: dict):
+    _append_line(Path(out) / "history.jsonl", row)
+
+
+def _append_line(f, obj):
+    with open(f, "a") as h:
+        h.write(json.dumps(obj) + "\n")
+        h.flush()
+        os.fsync(h.fileno())
+
+
+def _lines(out):
+    """Every whole JSON line of history.jsonl; a line torn by a crash is skipped."""
+    f, got = Path(out) / "history.jsonl", []
+    if f.exists():
+        for line in f.read_text().splitlines():
+            try:
+                got.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+    return got
+
+
+def stored_args(out):
+    """The arguments the run in this folder was started with, or None if it holds no log."""
+    f = Path(out) / "history.json"
+    if f.exists():
+        return json.load(open(f))["args"]
+    return next((x["args"] for x in _lines(out) if "args" in x), None)
+
+
+def load_history(out) -> list:
+    """The run's rows: from history.json, or from the lines when they hold more (history.json
+    missing, or a crash between appending a line and rewriting it). A row logged twice after a
+    resume is read once, the later one."""
+    f = Path(out) / "history.json"
+    whole = json.load(open(f))["history"] if f.exists() else []
+    by_update = {}
+    for x in _lines(out):
+        if "update" in x:
+            by_update[x["update"]] = x
+    lines = [by_update[u] for u in sorted(by_update)]
+    return lines if len(lines) > len(whole) else whole
+
+
+def rows_up_to(rows: list, update: int) -> list:
+    """The rows a checkpoint at `update` has already produced. Resuming from a checkpoint older
+    than the last logged row replays the updates in between, so their rows are dropped first."""
+    return [r for r in rows if r.get("update", 0) <= update]
+
+
 def death_rank_row(m) -> dict:
     """The part of a row's `value` block that does not come from the critic's own targets: how well
     V + W ranks who dies within hazard_k ticks, how well felt well-being W does alone, and the
@@ -243,13 +308,12 @@ def main():
     if args.print_args_hash:
         print(json.dumps({"args_hash": args.args_hash, "args": presets.identity(vars(args))}))
         return
-    hist = Path(args.out) / "history.json"
-    if args.resume and ((Path(args.out) / "checkpoint.pkl").exists() or hist.exists()):
+    stored = stored_args(args.out)
+    if args.resume and ((Path(args.out) / "checkpoint.pkl").exists() or stored is not None):
         # Checked before the simulation is loaded, so a wrong command fails in a second, not after
         # a compile. A run folder belongs to one code version and one argument set. history.json
         # alone counts: a run killed before its first checkpoint leaves only that, and another
         # condition pointed here would otherwise start from scratch and overwrite it.
-        stored = json.load(open(hist))["args"] if hist.exists() else None
         old = (stored or {}).get("code_version")
         if old and old != args.code_version and not args.allow_code_change:
             raise SystemExit(f"{args.out} was trained with code {old}, but this code is {args.code_version}. "
@@ -348,8 +412,9 @@ def main():
     if args.resume and ck_path.exists():
         state = ckpt.load(ck_path)
         runner, pop, start = state["runner"], state["pop"], int(state["update"])
-        history = json.load(open(out / "history.json"))["history"] if (out / "history.json").exists() else []
+        history = rows_up_to(load_history(out), start)
         print(f"resumed from update {start}", flush=True)
+    start_log(out, vars(args), fresh=start == 0)          # a run that starts over starts its lines over too
     print(f"backend={jax.default_backend()} devices={jax.devices()}", flush=True)
     t0, steps0 = time.time(), start
     for u in range(start, cfg.num_updates):
@@ -468,6 +533,7 @@ def main():
                 row["probe"] = _probe_set.probe_block(probe_forward, runner[0], probe_obs, probe_mask, env_cfg)
                 last_probe = u + 1
             history.append(row)
+            append_row(out, row)
             print(json.dumps(row), flush=True)
             acc = None
             write_history()

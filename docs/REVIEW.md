@@ -465,6 +465,8 @@ Severity: **A** blocks the research goal; **B** distorts results or wastes most 
 | C-5 | C | prior | 375 tests take hours; there is no fast tier; CI does not run on this branch. | T-06 |
 | C-6 | C | code | `history.json` is rewritten in full on every row. | T-06 |
 | C-7 | B | code | `code_version` hashes code, not arguments. The staleness guard checks two arguments by name. Any other flag — `--imitation`, `--no-world-model`, `--seed` — can silently resume another condition's checkpoint in a shared root. | T-02 |
+| C-8 | B | measured | XLA's memory estimate (`--memory-report`) was less than half of what a run needed: 3.3 GiB estimated for stage 1 at 2 worlds without chunking, and the run was killed with 7.2 GiB free (CPU). The estimate can rule a run out and cannot clear one. Separately, the trainer compiles twice, before the first update and again before the second, so any speed read from the first rows is low by half or more. | T-05 |
+| C-9 | C | code | Resuming from a checkpoint older than the last logged row logged the rows in between a second time. Fixed with T-06 step 3. | T-06 |
 
 ### 3.4 Experiments and evidence
 

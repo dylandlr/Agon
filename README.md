@@ -1924,7 +1924,13 @@ which runs must be redone. Training runs and recordings (`runs/`) are never comm
 2. **Confirm everything works:** `python scripts/run_local.py --quick`
    (about 10 minutes on a CPU): checks, tests, validation, benchmark, a tiny
    training run, learning curves and a playback.
-3. **Train for real:** `python scripts/run_local.py --steps train plot playback`.
+3. **Before anything longer than ten minutes, size it:**
+   `python scripts/preflight.py --preset stage1 --worlds 8 16 32`. For each world count it asks the
+   trainer for a memory estimate, and if that fits it runs a few real updates and times them. It
+   prints which counts ran, how fast, and how long a full run would take. Only a count that
+   actually ran is recommended: the estimate alone has been less than half of what a run needed.
+   If nothing runs, add `--agent-chunk 4` (then 2, then 1).
+4. **Train for real:** `python scripts/run_local.py --steps train plot playback`.
    Defaults: 8 agents, 32 x 32; 32 worlds with the conv encoder on a GPU, 16
    worlds with the mlp encoder on a CPU. Rerun the same command to resume.
 
