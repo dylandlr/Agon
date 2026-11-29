@@ -95,6 +95,18 @@ Questions the next measurement round answers before any of it ships:
   there.
 Decision gate: after the measurements, pick the mix with Dyl.
 
+**MEASURED (r71a census, births-era default, 24 worlds):** 16/24 worlds lose at least one
+tech; 47 losses, 26 re-derivations (55%). Losses cluster at the winter death waves.
+Most-lost: footwork 9, openings 8, binding 7, cultivation 5. Recovery splits exactly on
+the tier line: tier 0-1 mostly returns (pattern-fire remembering), tier 2 mostly never
+does (metalwork 0/1, tactics 0/1, wells 1/2 — full re-pay + patterns is a high wall).
+tundra3 lost SEVEN techs in one wave (t3644-3800) and recovered one — a dark age the sim
+wrote itself. Data-backed read of the three mechanisms: death-loss WORKS as drama and
+needs nothing; rust would add churn to a system already churning (16/24) — skip or
+defer; TEACHING is where the headroom is — it spreads patterns across heads BEFORE the
+wave (prevention), targets the single-carrier failure the census shows, and belongs to
+the social arc (status r54 + warmth r55) as designed. Awaiting Dyl's call.
+
 ## Assumptions to validate
 
 - [ ] Insight flow at current rates can pay tier-2 costs by year 2–3 — tune on 2 worlds

@@ -2729,3 +2729,11 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - All four pre-registered success criteria met. The dormant systems births activates
   (gene recombination, mutations, mind inheritance, childbirth warmth bonds) are now
   live in every default run — the sim has generations.
+
+
+## r71a — knowledge-loss census (measurement; decision gate open)
+- 16/24 worlds lose tech; 47 losses / 26 re-derivations (55%); losses cluster at death
+  waves; recovery splits on the tier line (tier 0-1 returns, tier 2 rarely). tundra3:
+  seven techs lost in one wave, one recovered. Full table in loss24.json (scratchpad)
+  and DESIGN-tech loss section. Recommendation to Dyl: keep death-loss, skip rust,
+  build TEACHING with the social arc. Gate open — his call.
