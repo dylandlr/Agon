@@ -41,14 +41,14 @@ floor.
 
 | field | why | read instead |
 |---|---|---|
-| `entropy`, `entropy_coef` | a mean over all brains with absent brains as zero; tracks how many are alive | `entropy_live`, `probe.entropy`, `entropy_coef_live` (after T-04) |
-| `watched_fraction` | counted over every slot and step, empty ones included | `watched_fraction_live` (after T-04) |
+| `entropy`, `entropy_coef` | a mean over all brains with absent brains as zero; tracks how many are alive | `entropy_live`, `probe.entropy`, `entropy_coef_live` |
+| `watched_fraction` | counted over every slot and step, empty ones included | `watched_fraction_live` |
 | `mean_age_at_death` | averages only agents who died in the window | share alive at a fixed day, or agent-years over a fixed horizon, in evaluation rollouts |
-| `value.explained_variance` | rewards the critic for learning the shaping term alone | `value.survival_ev` (after T-04) |
+| `value.explained_variance`, `value.unshaped_ev` | both are circular: the critic's target contains the critic's own output. An untrained critic reads (about 0, high); one that learned only the shaping term reads (high, about 0) | the pair, to tell those two states apart; `value.death_auc_gain` (T-27) to judge the critic |
 | drink-when-thirsty minus drink-when-full | the untrained network already shows +0.022 because "full" ticks include many with no water in reach | the same difference minus the untrained network's, or `probe.thirst_dP` |
 
-For runs made before T-04, divide the first two rows by the share of slots alive before comparing
-runs, and say that you did.
+The replacements exist in runs made after code version `4ef6d624ec27`. For older runs, divide the
+first two rows by the share of slots alive before comparing runs, and say that you did.
 
 ## Controls every survival claim is set against
 

@@ -43,10 +43,20 @@ def test_changing_what_a_run_is_changes_the_hash(key, new):
 
 @pytest.mark.parametrize("key,new", [("out", "runs/b"), ("log_every", 5), ("ticks", 9000), ("resume", True),
                                      ("ckpt_every", 50), ("allow_code_change", True), ("memory_report", True),
-                                     ("code_version", "deadbeefcafe"), ("args_hash", "0" * 12)])
+                                     ("code_version", "deadbeefcafe"), ("args_hash", "0" * 12),
+                                     ("probe_every", 0)])
 def test_changing_where_or_how_long_it_runs_does_not(key, new):
     """`ticks` is volatile on purpose: extending a run is legitimate."""
     assert presets.args_hash({**BASE, key: new}) == presets.args_hash(BASE)
+
+
+def test_how_often_the_probe_runs_is_not_part_of_what_a_run_is():
+    """The probe only reads the weights, so a run may be resumed with it off, on, or more often."""
+    env = {**os.environ, "PYTHONPATH": str(ROOT)}
+    a = _ask("--preset", "stage1", env=env)
+    assert a["args"].get("probe_every") is None, "left out of the recorded identity"
+    assert _ask("--preset", "stage1", "--probe-every", "0", env=env)["args_hash"] == a["args_hash"]
+    assert _ask("--preset", "stage1", "--probe-every", "3", env=env)["args_hash"] == a["args_hash"]
 
 
 def test_the_differing_keys_are_named_old_to_new():

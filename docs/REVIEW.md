@@ -313,9 +313,10 @@ What this changed in the design:
 - **D-5** no longer assumes the self-prediction loss is harmful. T-08 keeps `full` unless a measured
   gain says otherwise.
 - **T-04** logs entropy over the brains that learned something, reports `dV` with well-being added
-  back, and adds `value.survival_ev`.
-- **Gate G0, T-08 and T-09** judge the critic on `value.survival_ev`, not on logged explained
-  variance. T-09 states the prediction that wiring needs straight into the critic raises the logged
+  back, and adds `value.unshaped_ev`.
+- **Gate G0, T-08 and T-09** stop judging the critic on logged explained variance. I first moved
+  them to `value.unshaped_ev` (then called `survival_ev`). **That was wrong too (L-17):** an
+  untrained critic scores 0.91 on it. They are judged on `value.death_auc_gain` (T-27). T-09 states the prediction that wiring needs straight into the critic raises the logged
   figure while taking the shaping signal away from the policy.
 
 ### 2.8 Memory — *prior and code*
@@ -439,6 +440,7 @@ Severity: **A** blocks the research goal; **B** distorts results or wastes most 
 | L-14 | B | code | Founders start aged 18 to 35, and in a continuous world a newborn inherits a parent's brain. So no brain is ever trained on the life it is then asked to live: adult brains have never been children, and the slot brains that were trained on childhood are never inherited. | T-18, T-19 |
 | L-15 | B | arithmetic + measured | Explained variance, the metric three tickets and gate G0 were to be judged on, rewards the critic for learning `−W` (current well-being with the sign flipped), which says nothing about survival. And a critic that has learned `−W` cancels the shaping signal in the policy's advantages (§2.7 item 4). So "improve the critic's fit" and "keep the dense signal" pull against each other, and the logged number cannot tell them apart. In the §2.7 runs the critic had fitted 1% to 4% of it, so the signal was still reaching the policy. | T-04, T-09, T-12 |
 | L-16 | B | code | The entropy "floor" is two-sided. Above the target it cuts the bonus, to 1.8% of its setting at 0.4 nats over. The November floor runs reportedly set the target at 0.4, against a log that under-read; if real entropy was near the 1.3 to 2.9 measured here, those runs removed the entropy bonus. `validate` now sets 1.5 and 2.0, which still cut the bonus whenever entropy is above 1.9 or 2.4 (§2.9d). | T-10 |
+| L-17 | A | measured | **No number in the log can certify the critic.** Its target is its own output plus a short advantage, so explained variance is `1 − var(advantage) / var(output + advantage)` and rises with any high-variance output. The repair I proposed the same day (`unshaped_ev`: add well-being back) reads 0.91 for an untrained critic on stage 1 and would have let gate G0 pass at initialisation. The pair separates "untrained" (low, high) from "learned only the shaping term" (high, low) and nothing more. Found by the first stage 1 smoke run of T-04. | T-27 |
 
 ### 3.2 Objective and world
 

@@ -71,7 +71,8 @@ def test_learner_on_outside_experience_matches_learning_with_acting_values():
         rows.append(Transition(reset, info.died[:, None], s.alive[:, None], a, v, r[:, None], logp, o, m, msg,
                                (info.spoke & s.alive)[:, None], s.pos[:, None], s.health[:, None],
                                jnp.broadcast_to(E.is_night(s.t, ENV), (3, 1)), info.died[:, None],
-                               info.slept.astype(jnp.float32)[:, None], jnp.ones((3, 1)), jnp.zeros((3, 1)), jnp.zeros((3, 1), jnp.int32)))
+                               info.slept.astype(jnp.float32)[:, None], jnp.ones((3, 1)), jnp.zeros((3, 1)), jnp.zeros((3, 1), jnp.int32),
+                               E.felt_wellbeing(s, ENV)[:, None]))
         reset = info.born[:, None]
         s = s2
     traj = jax.tree_util.tree_map(lambda *x: jnp.stack(x), *rows)

@@ -174,6 +174,9 @@ class Transition(NamedTuple):   # all fields (N, B, ...)
                                 # running out of clock is not death, so the future still counts
     stage: jnp.ndarray          # (N, B) int: 0 new; 1 carried over, not yet learned (learn now, finally);
                                 # 2 carried over and already learned (context for memory and returns only)
+    phi: jnp.ndarray            # (N, B) felt well-being of the state the step started from (0 if dead):
+                                # the shaping potential. Read-only: used to report the critic's fit with
+                                # the shaping term taken out (explained_variances), never in the loss
 
 
 class Reservoir(NamedTuple):    # long-term memory: (N, R, ...) per agent
@@ -283,6 +286,40 @@ def gae(reward, value, done, boot, last_val, gam, lam):
     _, adv = jax.lax.scan(step, (jnp.zeros_like(last_val), last_val), (reward, value, done.astype(jnp.float32), boot),
                           reverse=True)
     return adv
+
+
+def explained_variances(value, target, phi, valid):
+    """(plain, unshaped): two views of how the critic sits against its targets, over lived steps.
+
+    plain     1 - mean((target - V)^2) / var(target). What `value_ev` has always been.
+    unshaped  the same residual over var(target + phi). The reward is shaped by the change in felt
+              well-being W, so the return from a state contains -W(state). Writing u = V + W and
+              target_u = target + W gives the same learner seen without shaping
+              (tests/test_shaping_cancels.py pins that on gae); this is its fit in that view.
+
+    NEITHER IS A VERDICT ON THE CRITIC. The target is V plus a short-horizon advantage, so both are
+    1 - var(advantage) / var(something that contains the critic's own output). What they are good
+    for is telling three states apart (measured, docs/MEASUREMENT.md 0):
+
+        plain ~0, unshaped high   the critic has not moved: it is near constant, and well-being
+                                  itself is standing in for value. An UNTRAINED critic reads this.
+                                  The shaping signal reaches the policy in full.
+        plain high, unshaped ~0   the critic has learned -W and nothing else. Shaping is cancelled
+                                  out of the advantages and nothing about survival has replaced it.
+        both high                 the critic varies beyond W. Necessary for knowing about survival,
+                                  not sufficient: any high-variance output scores here.
+
+    Whether the critic knows about survival needs a label it did not produce (docs/tickets/T-27).
+    The two are equal when phi is constant. Exact when the agent's discount equals shaping_gamma."""
+    m = valid.astype(jnp.float32)
+    n = jnp.maximum(m.sum(), 1.0)
+    resid = (((target - value) ** 2) * m).sum() / n
+
+    def var(x):
+        mean = (x * m).sum() / n
+        return (((x - mean) ** 2) * m).sum() / n
+
+    return 1.0 - resid / jnp.maximum(var(target), 1e-8), 1.0 - resid / jnp.maximum(var(target + phi), 1e-8)
 
 
 def consolidation_weights(done, died, sleep_q, consolidation_ticks):
@@ -448,7 +485,7 @@ def make_train(env_cfg: EnvConfig, cfg: MAConfig):
                           z(C, n, nb, dt=jnp.int32), z(C, n, nb), z(C, n, nb), z(C, n, nb, 4), z(C, n, nb, d),
                           z(C, n, nb, A, dt=bool), z(C, n, nb, E.OUT_SLOTS, dt=jnp.int32), z(C, n, nb, dt=bool),
                           z(C, n, nb, 2, dt=jnp.int32), z(C, n, nb), z(C, n, nb, dt=bool), z(C, n, nb, dt=bool),
-                          z(C, n, nb), z(C, n, nb), z(C, n, nb), jnp.full((C, n, nb), 2, jnp.int32))
+                          z(C, n, nb), z(C, n, nb), z(C, n, nb), jnp.full((C, n, nb), 2, jnp.int32), z(C, n, nb))
         res = Reservoir(z(n, R, d), z(n, R, A, dt=bool), z(n, R, cfg.hidden), z(n, R, dt=bool), z(n, R, A),
                         z(n, R, dt=bool))
         return Memory(tail, z(n, nb, cfg.hidden), res, param_zeros(nb, d) if PENDING else None)
@@ -530,7 +567,8 @@ def make_train(env_cfg: EnvConfig, cfg: MAConfig):
                             jnp.broadcast_to(jax.vmap(lambda t: E.is_night(t, env_cfg))(states.t)[None, :], (n, b)),
                             died, _swap_axes_nb(info.slept) * jnp.minimum(
                                 _swap_axes_nb(states.sleep_depth) + 1, env_cfg.sleep_deep_ticks) / env_cfg.sleep_deep_ticks,
-                            jnp.ones((n, b)), boot, jnp.zeros((n, b), jnp.int32))
+                            jnp.ones((n, b)), boot, jnp.zeros((n, b), jnp.int32),
+                            _swap_axes_nb(jax.vmap(lambda s: E.felt_wellbeing(s, env_cfg))(states)))
             night_b = jax.vmap(lambda t: E.is_night(t, env_cfg))(states.t)          # (B,)
             stats = {
                 "alive": alive_before.sum(),
@@ -634,7 +672,7 @@ def make_train(env_cfg: EnvConfig, cfg: MAConfig):
         v_resid = (((targets - traj.value) ** 2) * v_mask).sum() / v_n
         t_mean = (targets * v_mask).sum() / v_n
         t_var = (((targets - t_mean) ** 2) * v_mask).sum() / v_n
-        value_ev = 1.0 - v_resid / jnp.maximum(t_var, 1e-8)
+        value_ev, value_unshaped_ev = explained_variances(traj.value, targets, traj.phi, traj.valid)
         value_rmse = jnp.sqrt(v_resid)
         target_sd = jnp.sqrt(t_var)
 
@@ -777,8 +815,11 @@ def make_train(env_cfg: EnvConfig, cfg: MAConfig):
             # entropy and its bonus are logged as the mean over the steps that were learned (w), not over the new
             # steps (denom): w carries the share learned after sleep, so dividing by denom under-reported both
             # by that share (about a tenth). The loss still divides by denom on purpose (see above).
+            # `learned`: 1 if this brain had any step to learn from here, else 0. A brain with none
+            # (dead all window, or nothing slept on yet) reports entropy 0 above, and total_loss
+            # used to average that zero in with the living. The flag lets it be left out.
             return loss, ((ent * w).sum() / wsum, imit, wm, ret, clipfrac, approx_kl,
-                          (ec * w).sum() / wsum, haz)
+                          (ec * w).sum() / wsum, haz, (w.sum() > 0).astype(jnp.float32))
 
         def total_loss(params, ic, tr, adv, tg, d_obs, d_act, d_mask, d_msg, d_w):
             # Agent axis is 0 for params/ic/genes/the store, 1 for (T, N, B, ...) data
@@ -786,13 +827,16 @@ def make_train(env_cfg: EnvConfig, cfg: MAConfig):
                 lead = lambda x: jnp.moveaxis(x, 1, 0)
                 xs = (params, ic) + tuple(jax.tree_util.tree_map(lead, v)
                                           for v in (tr, adv, tg, d_obs, d_act, d_mask, d_msg, d_w)) + (social_w, res)
-                losses, (ents, imits, wm, ret, cf, kl, ecs, haz) = jax.lax.map(lambda a: jax.checkpoint(agent_loss)(*a), xs,
-                                                                     batch_size=cfg.agent_chunk)
+                losses, (ents, imits, wm, ret, cf, kl, ecs, haz, on) = jax.lax.map(lambda a: jax.checkpoint(agent_loss)(*a), xs,
+                                                                         batch_size=cfg.agent_chunk)
             else:
-                losses, (ents, imits, wm, ret, cf, kl, ecs, haz) = jax.vmap(agent_loss, in_axes=(0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0))(
+                losses, (ents, imits, wm, ret, cf, kl, ecs, haz, on) = jax.vmap(agent_loss, in_axes=(0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0))(
                     params, ic, tr, adv, tg, d_obs, d_act, d_mask, d_msg, d_w, social_w, res)
+            # [8], [9], [10]: sums over the brains that learned something, and how many did, so the
+            # log can report entropy and its bonus over those brains only (entropy_live).
             return losses.sum(), (ents.mean(), imits.mean(), tuple(x.mean() for x in wm), ret.mean(),
-                                  cf.mean(0), kl.mean(0), ecs.mean(), haz.mean(0))
+                                  cf.mean(0), kl.mean(0), ecs.mean(), haz.mean(0),
+                                  (ents * on).sum(), (ecs * on).sum(), on.sum())
 
         lrs = lrs_of(pop)
 
@@ -873,6 +917,14 @@ def make_train(env_cfg: EnvConfig, cfg: MAConfig):
         metrics = {"hazard_loss": haz[0], "hazard_rate": haz[1], "hazard_acc": haz[2],
                    "entropy": ents[0].mean(), "entropy_coef": ents[6].mean(), "imitation_loss": ents[1].mean(),
                    "watched_fraction": (demo_w > 0).mean(),
+                   # The same three over the brains and steps that were actually there. `entropy` and
+                   # `entropy_coef` average in a zero for every brain with no learned step, and
+                   # `watched_fraction` counts empty slots, so all three track how many are alive
+                   # (docs/REVIEW.md 2.7, 2.9). The old fields are kept so old runs stay comparable.
+                   "entropy_live": ents[8].sum() / jnp.maximum(ents[10].sum(), 1.0),
+                   "entropy_coef_live": ents[9].sum() / jnp.maximum(ents[10].sum(), 1.0),
+                   "brains_learning": ents[10].mean(),
+                   "watched_fraction_live": (demo_w > 0).sum() / jnp.maximum(traj.valid.sum(), 1),
                    # Of the steps whose fate was settled this update, the share learned (the rest
                    # was forgotten for want of sleep); and the share of new steps still waiting
                    "learned_share": (graded_w * fin).sum() / jnp.maximum(fin.sum(), 1),
@@ -881,6 +933,7 @@ def make_train(env_cfg: EnvConfig, cfg: MAConfig):
                    "retention_kl": ents[3].mean(), "long_term_filled": res.filled.mean(),
                    # The critic: see the note where these are computed, above
                    "value_ev": value_ev, "value_rmse": value_rmse, "target_sd": target_sd,
+                   "value_unshaped_ev": value_unshaped_ev,
                    # per output (action, aim, said, written): share of updates clipped, and the KL moved
                    "clip_fraction": ents[4].reshape(-1, 4).mean(0), "approx_kl": ents[5].reshape(-1, 4).mean(0)}
         if cfg.world_model:

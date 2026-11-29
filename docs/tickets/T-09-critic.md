@@ -4,7 +4,7 @@
 |---|---|
 | Stage | G0 |
 | Fixes | L-5, L-6, L-15 |
-| Depends on | T-04 (`value.survival_ev`), T-07, T-08 (so they are not confounded with it) |
+| Depends on | T-27 (`value.death_auc_gain`), T-07, T-08 (so they are not confounded with it) |
 | Changes `code_version` | yes (`lifesim/policy.py`, `lifesim/ppo_multi.py`) |
 | Size | medium |
 
@@ -24,10 +24,11 @@ well-being, sign flipped) into the critic's target. Two things follow, both pinn
   stops hearing that drinking when thirsty felt better.
 
 `--value-skip` hands the critic the needs directly, and `W` is a simple function of the needs.
-**Prediction:** `critic_skip` raises `value.explained_variance` more than any other flag, raises
-`value.survival_ev` much less, and `probe.thirst_dP` does not improve or falls. If that is what
-happens, the flag has made the number better and the learner worse. If `survival_ev` and
-`thirst_dP` both rise, the prediction is wrong and the flag is good.
+**Prediction:** `critic_skip` raises `value.explained_variance` more than any other flag, drives
+`value.unshaped_ev` toward 0 (the signature of a critic that learned the shaping term only),
+leaves `value.death_auc_gain` at or below 0, and `probe.thirst_dP` does not improve or falls. If
+that is what happens, the flag has made the number better and the learner worse. If
+`death_auc_gain` and `thirst_dP` both rise, the prediction is wrong and the flag is good.
 
 ## Outcome
 
@@ -72,9 +73,10 @@ Six flags, each measured alone against the same seeds, and the ones that help th
    | `critic_all` | every flag that passed step 7 alone |
 
    Kind `g0_critic`.
-6. Tabulate `value.survival_ev`, `value.explained_variance`, `value.rmse`, `value.target_sd`,
+6. Tabulate `value.death_auc_gain`, `value.deaths_labelled`, `value.explained_variance`,
+   `value.unshaped_ev`, `value.rmse`, `value.target_sd`,
    `probe.thirst_dU`, `probe.cold_dU`, `probe.thirst_dP`, `mean_age_at_death`.
-7. Switch on each flag whose `value.survival_ev` gain over `critic_base` has an interval excluding
+7. Switch on each flag whose `value.death_auc_gain` over `critic_base` has an interval excluding
    zero **and** whose `probe.thirst_dP` and `mean_age_at_death` are not below `critic_base`'s with
    an interval excluding zero. Record the rest as measured and not adopted. A gain in
    `value.explained_variance` alone adopts nothing.
@@ -94,4 +96,5 @@ Six flags, each measured alone against the same seeds, and the ones that help th
 
 The seven-condition table is in `MEASUREMENT.md` with a one-line verdict per flag, read against the
 scale in §5d (the target carries R² 0.27 of remaining lifetime, so explained variance near 1 is not
-the bar; clearly and durably above 0 is). The verdict is given on `value.survival_ev`.
+the bar; clearly and durably above 0 is). The verdict is given on `value.death_auc_gain`
+(T-27). Neither explained variance nor `unshaped_ev` can give it: both are circular (L-17).

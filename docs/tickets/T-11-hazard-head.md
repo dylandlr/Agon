@@ -27,9 +27,9 @@ the comparison that should have been specified.
 
    `--hazard-k 48` with `--steps 128`: the horizon is shorter than the window, so labels settle.
    (At `k` ≥ the window every hazard metric reads 0.0 and looks like a dead head.)
-2. Tabulate `value.survival_ev`, `value.explained_variance`, `hazard.loss`, `hazard.acc` against
+2. Tabulate `value.unshaped_ev`, `value.explained_variance`, `hazard.loss`, `hazard.acc` against
    `hazard.rate`, `probe.thirst_dU`, `probe.cold_dU`, `mean_age_at_death`.
-3. Adopt the coefficient with the largest `value.survival_ev` gain whose interval excludes zero
+3. Adopt the coefficient with the largest `value.death_auc_gain` (T-27) whose interval excludes zero
    (not logged explained variance, which rewards learning the shaping term: L-15);
    otherwise leave it off and record that.
 4. If it is adopted: `export_playback.load_population` builds the network without the head and

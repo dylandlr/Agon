@@ -2231,6 +2231,16 @@ def wellbeing(health, satiety, hydration, energy, body_temp, stress, pain_weight
     return cfg.wellbeing_scale * (pain_weight * health + needs + 0.5 * warmth + 0.5 * (1.0 - stress))
 
 
+def felt_wellbeing(state: "State", cfg: EnvConfig):
+    """(N,) the felt well-being W of each agent in `state`, 0 for the dead: the potential that
+    _survival_reward subtracts as W(before). The return from a state therefore contains -W(state),
+    which is why a critic's fit has to be read with W added back (ppo_multi.explained_variances,
+    docs/REVIEW.md 2.7 item 4)."""
+    return jnp.where(state.alive, wellbeing(state.health, state.satiety, state.hydration, state.energy,
+                                            state.body_temp, state.stress, state.pain_aversion, cfg,
+                                            state.sleepiness), 0.0)
+
+
 def _survival_reward(state, cfg, geno, alive0, alive, dead_now, similarity,
                      health, satiety, hydration, energy, body_temp, stress, pain_aversion,
                      impression, new_impression, own_look, sleepiness):

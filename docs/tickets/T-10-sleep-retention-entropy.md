@@ -54,7 +54,7 @@ question on `stage1` where each brain has enough data for the answer to mean som
 
 2. Tabulate `probe.entropy` (waking observations), `entropy_live` and `entropy` (the log's two,
    for comparison), `entropy_coef_live`, `learned_share`, `sleep_memory.retention_kl`,
-   `probe.thirst_dP`, `value.survival_ev`, `survival_score_per_world_day`.
+   `probe.thirst_dP`, `value.unshaped_ev`, `survival_score_per_world_day`.
 3. Decide the stage 1 baseline by this rule: `plain` unless `sleep` matches it on
    `survival_score_per_world_day` (interval of the difference includes zero or favours `sleep`).
    Adopt the entropy floor if `probe.entropy` in the unfloored arm falls below 1.0 nat before the run

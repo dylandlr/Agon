@@ -167,7 +167,7 @@ def test_the_table_warns_about_the_fields_that_mislead(ab, two_designs):
 
 
 def test_a_metric_no_run_logged_says_so_instead_of_printing_nan(ab, two_designs):
-    out = ab.table(two_designs, "g0", ["value.survival_ev"])
+    out = ab.table(two_designs, "g0", ["value.unshaped_ev"])
     assert "not logged" in out and "nan" not in out.lower()
 
 

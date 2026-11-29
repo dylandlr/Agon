@@ -14,7 +14,7 @@ Two consequences the design depends on (docs/REVIEW.md 2.7 item 4, finding L-15)
     better" signal reaches the policy only while the critic has NOT fitted W.
 
 These tests pin both on `ppo_multi.gae` itself, with deaths and time-limit cut-offs in the data,
-so that `value.survival_ev` (docs/tickets/T-04) is defined against something that is checked.
+so that `value.unshaped_ev` (docs/tickets/T-04) is defined against something that is checked.
 """
 import jax.numpy as jnp
 import numpy as np

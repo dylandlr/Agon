@@ -207,6 +207,10 @@ def main():
     ap.add_argument("--allow-code-change", action="store_true",
                     help="resume even though the simulation code changed since the run started, or a run made "
                          "before run identity was recorded. Never allows resuming under other arguments")
+    ap.add_argument("--probe-every", type=int, default=10,
+                    help="updates between need-dependence probes (0 = off). Each brain is shown a fixed set of "
+                         "real observations with one need set low and then high; the row gains a `probe` block "
+                         "saying how far the matching act moved (scripts/_probe_set.py, docs/MEASUREMENT.md 4)")
     ap.add_argument("--print-args-hash", action="store_true",
                     help="print this command's run identity (its arguments, less where and how long it runs) "
                          "and its hash as JSON, and exit without loading the simulation")
@@ -296,6 +300,21 @@ def main():
         return
     history, acc, start = [], None, 0
     ck_path = out / "checkpoint.pkl"
+    # The need-dependence probe: a fixed set of real observations, made once per run folder and
+    # kept beside it so a resumed run is probed on the same set. It only reads the weights.
+    probe_obs = last_probe = None
+    if args.probe_every > 0:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import _probe_set
+        pf = out / "probe_set.npz"
+        if pf.exists():
+            z = np.load(pf)
+            probe_obs, probe_mask = z["obs"], z["mask"]
+        else:
+            probe_obs, probe_mask = _probe_set.make_probe_set(env_cfg, pop)
+            np.savez_compressed(pf, obs=probe_obs, mask=probe_mask)
+        probe_forward = _probe_set.make_forward(net, cfg.hidden)
 
     def write_history():
         """Every logged row on disk, always. Written beside the target and renamed, because a run
@@ -378,8 +397,15 @@ def main():
                           "predator": int(acc["kills"][2])},
                 "entropy": round(float(m["entropy"]), 3),
                 "entropy_coef": round(float(m["entropy_coef"]), 5),
+                # entropy and entropy_coef above are means over ALL brains, with a brain that had no
+                # learned step counted as zero, so they track how many are alive. These two are over
+                # the brains that learned something (brains_learning, per minibatch). MEASUREMENT.md 0.
+                "entropy_live": round(float(m["entropy_live"]), 3),
+                "entropy_coef_live": round(float(m["entropy_coef_live"]), 5),
+                "brains_learning": round(float(m["brains_learning"]), 2),
                 "imitation_loss": round(float(m["imitation_loss"]), 3),
                 "watched_fraction": round(float(m["watched_fraction"]), 3),
+                "watched_fraction_live": round(float(m["watched_fraction_live"]), 3),     # over steps someone lived
                 "learned_share": round(float(m["learned_share"]), 3),
                 # Sleep: share of new steps still waiting for sleep, how far the policy has drifted
                 # from what it did at stored old moments, and how full the long-term store is
@@ -390,7 +416,14 @@ def main():
                 # single number saying whether delayed consequences can reach the policy at all:
                 # 1 = V predicts the return, 0 = no better than the mean, < 0 = worse. rmse and
                 # target_sd give it scale (rmse near target_sd is the same as ev near 0).
+                # unshaped_ev is the same fit with felt well-being W added back to both sides (the
+                # shaping term puts -W into every target). Read the PAIR, never one alone:
+                #   explained_variance ~0, unshaped_ev high: critic near constant (untrained reads this)
+                #   explained_variance high, unshaped_ev ~0: critic learned -W only; shaping cancelled
+                #   both high: critic varies beyond W (needed for, not proof of, knowing survival)
+                # ppo_multi.explained_variances; docs/MEASUREMENT.md 0 and 4.
                 "value": {"explained_variance": round(float(m["value_ev"]), 4),
+                          "unshaped_ev": round(float(m["value_unshaped_ev"]), 4),
                           "rmse": round(float(m["value_rmse"]), 5),
                           "target_sd": round(float(m["target_sd"]), 5)},
                 # Candidate C's head. Absent from the row when --hazard-coef is 0, so an old run
@@ -410,6 +443,9 @@ def main():
                 "agent_sps": round((u + 1 - steps0) * cfg.num_steps * cfg.num_worlds * args.agents
                                    / (time.time() - t0), 1),
             }
+            if probe_obs is not None and _probe_set.due(u + 1, last_probe, args.probe_every):
+                row["probe"] = _probe_set.probe_block(probe_forward, runner[0], probe_obs, probe_mask, env_cfg)
+                last_probe = u + 1
             history.append(row)
             print(json.dumps(row), flush=True)
             acc = None

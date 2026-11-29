@@ -63,7 +63,7 @@ A measured answer, and a stage 1 default with no copying.
    Add them as kind `g0_imitation` in `experiment.py` (`items()` returns the six names x seeds
    0, 1, 2).
 4. Tabulate with `ablation_table.py --baseline imit_default --metrics probe.thirst_dP
-   probe.hunger_dP probe.cold_dP probe.entropy value.survival_ev watched_fraction_live
+   probe.hunger_dP probe.cold_dP probe.entropy value.unshaped_ev watched_fraction_live
    imitation_loss sleep_memory.retention_kl survival_score_per_world_day`. Not `entropy`,
    `watched_fraction` or `mean_age_at_death`: the first two count absent brains as zero and the
    third counts only the dead (review §2.9b, c; E-7).

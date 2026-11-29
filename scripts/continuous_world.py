@@ -726,7 +726,8 @@ def main():
                     jnp.zeros((n, 1, 4)), obs[:, None], mask[:, None], msg[:, None], col(info.spoke & prev.alive),
                     E.layered_pos(prev.pos, prev.below)[:, None], col(prev.health), col(jnp.full(n, E.is_night(prev.t, env_cfg))), col(info.died),
                     col(info.slept * jnp.minimum(prev.sleep_depth + 1, env_cfg.sleep_deep_ticks) / env_cfg.sleep_deep_ticks),
-                    col(jnp.ones(n)), col(jnp.zeros(n)), col(jnp.zeros(n, jnp.int32))))
+                    col(jnp.ones(n)), col(jnp.zeros(n)), col(jnp.zeros(n, jnp.int32)),
+                    col(E.felt_wellbeing(prev, env_cfg))))
             reset_next = np.zeros(n, bool)
             born = np.asarray(info.born)
             if born.any():

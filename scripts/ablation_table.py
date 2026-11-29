@@ -1,7 +1,7 @@
 """Turn a folder of runs into one table, with an interval wherever there are seeds to give one.
 
     python scripts/ablation_table.py --root runs/g0 --kind g0_imitation --baseline imit_default \
-        --metrics probe.thirst_dP value.survival_ev survival_score_per_world_day --out table.md
+        --metrics probe.thirst_dP value.unshaped_ev survival_score_per_world_day --out table.md
 
 Reads <root>/<kind>/<design>[_s<seed>]/history.json. Runs whose folder names differ only in a
 trailing _s<seed> are the seeds of one design.
@@ -35,8 +35,10 @@ MISLEADING = {
                         "dilute it. Use watched_fraction_live.",
     "mean_age_at_death": "averages only the agents who died in the window, so it rises through a "
                          "run without anyone surviving better. Use the share alive at a fixed day.",
-    "value.explained_variance": "rewards the critic for learning the shaping term alone. "
-                                "Use value.survival_ev.",
+    "value.explained_variance": "not a verdict on the critic by itself: read it beside value.unshaped_ev "
+                                "(low/high = untrained, high/low = learned the shaping term only).",
+    "value.unshaped_ev": "an UNTRAINED critic scores high on this. Read it beside "
+                         "value.explained_variance, never alone.",
 }
 
 

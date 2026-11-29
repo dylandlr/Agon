@@ -594,15 +594,22 @@ data. So:
 
 - A critic that has learned `−W` and nothing about survival scores high on
   `value.explained_variance` (0.93 in the test, at the measured death rate of about 2 per 1,000
-  agent-steps). The part that matters is
-  `survival_ev = 1 − Var(target − V) / Var(target + W)`, which is 0 for that critic.
+  agent-steps). With `W` added back to both sides,
+  `unshaped_ev = 1 − Var(target − V) / Var(target + W)`, it scores 0.
 - With that critic the advantages are exactly those of the unshaped reward. The dense "that felt
   better" signal reaches the policy only while the critic has **not** fitted `W`.
 
 `W` is a simple function of the needs the agent sees, so it is the first thing an improved critic
 will learn. That makes "raise explained variance" an unsafe goal by itself: it can be met in the way
-that takes the signal away. **Until `value.survival_ev` is logged (`docs/tickets/T-04`), do not use
-`value.explained_variance` to accept a change to the critic.** This also qualifies the 0.5
+that takes the signal away. **Do not use `value.explained_variance` to accept a change to the critic.**
+
+**And do not use `value.unshaped_ev` either.** I proposed it as the repair and it is not one. On
+the first stage 1 run an untrained critic read `explained_variance` −0.12 and `unshaped_ev` 0.91
+at update 1. A near-constant critic leaves `W` standing in for value, and `W` explains the unshaped
+target. Both figures are `1 − Var(advantage) / Var(something containing the critic's own output)`,
+because the target is the critic's output plus a 13-tick advantage. Read as a pair they separate
+three states (table in §4). Neither says the critic knows anything about survival. That takes a
+label the critic did not write: death within `k` ticks, `docs/tickets/T-27`. This also qualifies the 0.5
 "healthy" threshold in §4: about a quarter of the target's variance is `W` (§5d-E, R² 0.236).
 Whether the cancellation shows up in training is a prediction in `docs/tickets/T-09`, not a
 result.
@@ -821,8 +828,17 @@ command line including `code_version`, `seed`, `preset`. One row per `--log-ever
 
 ### Read these first
 
+Runs made at code version `4ef6d624ec27` or earlier have only the first four rows below. The next
+six were added by `docs/tickets/T-04` because the first four each misled once (§0).
+
 | Field | Meaning | What to look for |
 |---|---|---|
+| `probe.thirst_dP`, `probe.hunger_dP`, `probe.cold_dP` | each brain is shown a fixed set of real observations with the need set unmet and then satisfied; this is how much more likely the matching act is when unmet, averaged over brains. Logged every `--probe-every` updates | **the question the project turns on: does behaviour depend on need?** About 0 for an untrained network. Above 0 and rising is learning. `thirst_dP_min` is the worst brain |
+| `probe.thirst_dU` (and `hunger`, `cold`) | the critic's output, need satisfied minus unmet, **with the change in felt well-being added back** | how much the critic thinks the need matters for survival. Read this, not `dV`: shaping alone makes `dV` −0.24 for thirst |
+| `value.unshaped_ev` | the critic's fit with well-being added back to both sides: `1 − Var(target − V) / Var(target + W)` | **only beside `explained_variance`, as a pair.** (about 0, high): the critic is near constant, which is what an untrained one reads. (high, about 0): it has learned `−W` and nothing else, and the shaping signal is cancelled. (high, high): it varies beyond `W`, which is needed for knowing survival and does not prove it. Not a gate. Only meaningful with `--reward-mode survival` and `--alpha 0` |
+| `entropy_live`, `entropy_coef_live`, `brains_learning` | entropy and its bonus over the brains that had a learned step; how many those were, per minibatch | `entropy` = `entropy_live` x `brains_learning` / slots, exactly. Use `entropy_live`; `probe.entropy` is the same on fixed waking observations |
+| `watched_fraction_live` | watched steps over steps someone lived | how often a living agent had a neighbour to copy |
+| `probe.h_rank`, `probe.h_var`, `probe.needs_r2`, `probe.v_sd` | on the fixed set: how many dimensions the memory state uses, how much it varies, whether the eight needs can be read back from it, how much the critic's output varies | `h_rank` is a participation ratio: one direction growing lowers it with nothing lost, so read it with the other two |
 | `mean_age_at_death` | mean lifetime in **ticks** of agents who died this window | the headline. Compare against the table in §3. Plateau = the objective has saturated |
 | `value.explained_variance` | 1 − Var(target−V)/Var(target), on-policy, pre-update | **the credit-assignment discriminator, with one trap.** ~0 the critic predicts nothing; <0 worse than the mean. A high value can come from learning the shaping term `−W` alone, which says nothing about survival (§0, reading error 2) |
 | `deaths` | count by cause, this window (`E.CAUSE_NAMES`, cause 0 omitted) | thirst/starvation dominant = the within-horizon needs loop is not learned |

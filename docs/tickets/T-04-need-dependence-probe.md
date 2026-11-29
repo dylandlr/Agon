@@ -7,6 +7,7 @@
 | Depends on | T-01 |
 | Changes `code_version` | yes (`scripts/train_phase2.py`, `lifesim/ppo_multi.py`) |
 | Size | medium |
+| Status | **done 2026-11-28** (see "What was built differently") |
 
 ## Why
 
@@ -72,9 +73,35 @@ absent brains, and a critic-fit figure that does not reward learning the shaping
    - Move the explained-variance arithmetic into a module-level function
      `explained_variances(value, target, phi, valid) -> (ev, survival_ev)` with
      `survival_ev = 1 − mean((target − value)²) / var(target + phi)` over valid steps.
-   - Log `value.survival_ev` next to `value.explained_variance`.
+   - Log `value.unshaped_ev` next to `value.explained_variance`.
    The residual is the same in both; only the denominator differs. `tests/test_shaping_cancels.py`
    already pins the algebra on `gae`.
+
+## What was built differently
+
+1. **The probe is `scripts/_probe_set.py` end to end** (`make_probe_set`, `effects`, `summarise`,
+   `due`, `make_forward`, `probe_block`), built around `effects(forward, obs, mask, env_cfg)` so
+   it can be tested with hand-built brains and no network. Each brain is probed in turn in Python,
+   not with `lax.map`: one jitted forward, called per brain and per need.
+2. **When to probe:** the first logged row, then whenever `--probe-every` updates have passed since
+   the last probe. "Update divisible by 10" never fires under a sparse `--log-every`.
+3. **`--probe-every` is not part of a run's identity.** The probe only reads the weights.
+4. **Log names:** `value.unshaped_ev` in the row; `value_unshaped_ev` in the learner's metrics.
+   Step 7 above calls it `survival_ev` and says to judge the critic on it. **Both are withdrawn.**
+   The smoke run for this ticket showed an untrained critic reading 0.91 on it. It is logged as one
+   half of a pair that tells "untrained" from "learned only the shaping term", and the figure the
+   critic is judged on is T-27's.
+   `brains_learning` is per minibatch, so it can be a half (measured: 4.5, 5.5).
+5. **The hand-built policy in the tests is steeper than `−10·water`.** With 84 acts that slope gives
+   a drink probability of 0.004, so "above 0.5" could never hold; the tests use `20·(0.5 − water)`.
+6. **"The probe changes nothing" is checked by the smoke run** (two stage 1 runs, probe on and off,
+   same seed, identical logs), and by a unit test that the weights are untouched. A unit test of
+   two full training runs would take about ten minutes on CPU.
+7. `Transition` gained `phi`, so the continuous world and `tests/test_world_model.py` supply it,
+   through a new `env.felt_wellbeing(state, cfg)`.
+8. `value.unshaped_ev` is only defined under `--reward-mode survival` with no reward sharing.
+   Under `--alpha > 0` the target mixes in the group's reward and is no longer "survival minus own
+   well-being". The `core` experiment (T-14) must read it with that in mind.
 
 ## Tests  (`tests/test_probe_block.py`, new)
 

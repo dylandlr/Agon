@@ -62,7 +62,7 @@ scale first and at G1 scale only if the first separates them.
 4. **Step A, at G0 scale (local GPU).** Kind `testbed_share` in `experiment.py`: `stage1`, the
    defaults chosen at G0, 3 seeds, 2e6 slot-steps, 4 worlds, `--probe-every 5`, the three arms.
    Tabulate with `ablation_table.py --baseline own --metrics probe.thirst_dP probe.hunger_dP
-   value.survival_ev probe.entropy mean_age_at_death survival_score_per_world_day agent_sps`.
+   value.unshaped_ev probe.entropy mean_age_at_death survival_score_per_world_day agent_sps`.
    Run this whether or not G0 passed. If G0 failed, this is the run that says whether more
    experience per brain would have rescued it.
 5. **Step B, at G1 scale, only if step A separates the arms.** "Separates" means a shared arm's

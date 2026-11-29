@@ -85,8 +85,9 @@ def code_version() -> str:
 # Left out of the identity: where the run is written, how often it logs or checkpoints, and how
 # long it runs -- extending a run is legitimate. agent_chunk is out too: it computes the same
 # gradients in smaller pieces, and a run that ran out of memory must be resumable with it.
+# probe_every is out because the probe only reads the weights.
 VOLATILE = frozenset({"out", "resume", "log_every", "ckpt_every", "ticks", "memory_report", "allow_code_change",
-                      "code_version", "args_hash", "print_args_hash", "agent_chunk"})
+                      "code_version", "args_hash", "print_args_hash", "agent_chunk", "probe_every"})
 
 
 def _plain(v):

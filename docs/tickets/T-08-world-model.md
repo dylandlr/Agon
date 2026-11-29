@@ -4,7 +4,7 @@
 |---|---|
 | Stage | G0 |
 | Fixes | L-2, L-10, C-2 |
-| Depends on | T-01, T-02, T-04 |
+| Depends on | T-01, T-02, T-04, T-27 |
 | Changes `code_version` | yes (`lifesim/policy.py`, `lifesim/ppo_multi.py`) |
 | Size | medium |
 
@@ -63,11 +63,11 @@ effect, and a default that changes only if the measurement says so.
 
    Kind `g0_world_model` in `experiment.py`.
 7. Tabulate `probe.h_var`, `probe.h_rank`, `probe.needs_r2`, `probe.v_sd`, `probe.thirst_dP`,
-   `value.survival_ev`, `value.explained_variance`, `agent_sps`, `world_model.idea_spread`.
+   `value.unshaped_ev`, `value.explained_variance`, `agent_sps`, `world_model.idea_spread`.
    Read `h_rank` together with `h_var` and `needs_r2`: it is a participation ratio, so one direction
    growing lowers it without anything being lost (review §2.7 item 2).
 8. Choose the default by this rule and write the rule and the result in `MEASUREMENT.md`: the
-   option with the highest `value.survival_ev` in the last fifth of updates whose interval over
+   option with the highest `value.death_auc_gain` (T-27) in the last fifth of updates whose interval over
    `wm_full` excludes zero **and** whose `probe.thirst_dP` is not lower than `wm_full`'s. If none
    qualifies, the default stays `full` and the table says the data did not separate them.
    `--no-imagination` is decided separately, on `agent_sps` alone: adopt it for stage 1 if

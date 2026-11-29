@@ -177,9 +177,10 @@ Each decision names what it settles, the evidence, what was rejected, and what w
   score well by learning only that, and once it has, the shaping signal is cancelled out of the
   policy's advantages. Wiring the needs straight into the value head is the change most likely to do
   exactly this, since `W` is a simple function of the needs. So each piece is judged on
-  `value.survival_ev` (the fit with `W` added back to both sides), on the need-dependence probe and
-  on survival. A piece that raises logged explained variance and lowers either of the last two is
-  rejected.
+  `value.death_auc_gain` (T-27: does the critic rank who is about to die better than well-being
+  alone), on the need-dependence probe and on survival. A piece that raises logged explained
+  variance and lowers either of the last two is rejected. I first named `value.unshaped_ev` here;
+  an untrained critic scores 0.91 on it (L-17), so it is a diagnostic and not a judge.
 
 ### D-7  Sleep learning is an experimental factor, not the default, until G1 passes.
 
@@ -238,7 +239,9 @@ check needs a finished run (T-04). It is the instrument for G0.
 Two readings in the log were found to mislead (review §2.7) and are replaced alongside it. Policy
 entropy is averaged over the brains that learned something, because the existing figure counts
 every absent brain as zero. The critic's fit is also reported with well-being added back
-(`value.survival_ev`), because the existing figure rewards learning `−W`.
+(`value.unshaped_ev`). Read with the existing figure it shows whether the critic is still
+untrained or has learned only the shaping term. Neither judges the critic (L-17); T-27 adds the
+figure that does.
 
 ### D-12  Nothing new is switched on until the stage before it has passed.
 
@@ -250,7 +253,7 @@ baseline.
 
 | gate | config | budget | passes when (all, across 5 seeds unless stated) |
 |---|---|---|---|
-| **G0** learner works | `stage1`, 8 slots, 4 worlds | ≤ 2e6 slot-steps; 3 seeds per screening condition, 5 for the gate run; local GPU | need-dependence probe (thirst and hunger) above the untrained network's, interval excluding zero; `value.survival_ev` (the critic's fit with well-being added back, L-15) above 0 for the last fifth of updates; policy entropy on the probe's waking observations above 1.0 nat (the log's own `entropy` counts absent brains as zero and cannot be used, L-9) |
+| **G0** learner works | `stage1`, 8 slots, 4 worlds | ≤ 2e6 slot-steps; 3 seeds per screening condition, 5 for the gate run; local GPU | need-dependence probe (thirst and hunger) above the untrained network's, interval excluding zero; `value.death_auc_gain` above 0 for the last fifth of updates (the critic ranks who is about to die better than well-being alone, T-27; not explained variance in either form, which an untrained critic can pass, L-17); policy entropy on the probe's waking observations above 1.0 nat (the log's own `entropy` counts absent brains as zero and cannot be used, L-9) |
 | **G1** individuals survive | `stage1`, 8 slots, 16–32 worlds | 1e8 slot-steps per seed | survival in agent-years above `reflex_cold`'s; thirsty-minus-full drinking above the untrained network's (which is already +0.022, review §2.9a); flee rate above random's; at least half the founders alive at day 480 in 600-day evaluation rollouts (the least that makes replacement possible, review §2.3; not `mean_age_at_death`, E-7) |
 | **G2** band persists | 5 continuous worlds, 16 founders, `--learn --inherit innate`, 3,000 days | — | in at least 3 of 5 worlds a child born there reaches fertility; population at day 1,200 at least the founder count |
 | **G3** society measured | continuous worlds, 5 replicates per arm | — | each behaviour reported with its control and interval (§4); no pass/fail — this is the result |
@@ -340,6 +343,7 @@ about the kin reward, say so.
 | what those two do to the trunk and to need-dependence over the first updates | measured at small scale, one seed (review §2.7): no effect on need-dependence in 80 updates in any condition, so the imitation question is untouched; self-prediction off did **not** help the trunk |
 | the logged `entropy` counts absent brains as zero | confirmed (code, and correlation 0.94 to 0.96 with agents alive) |
 | a critic that fits `−W` cancels the shaping signal, and explained variance rewards it | confirmed (algebra; `tests/test_shaping_cancels.py` on the learner's own `gae`) |
+| adding well-being back (`unshaped_ev`) gives a figure the critic can be judged on | **overturned the same day** — an untrained critic reads 0.91 (stage 1 smoke run). Replaced by T-27 |
 | that cancellation will happen in training once the critic improves | **not confirmed** — T-09 states it as a prediction |
 | switching imitation off restores need-dependent behaviour | **not confirmed** — T-07 |
 | re-routing the world model lets the trunk carry needs | **not supported** at small scale; open at run scale — T-08 |

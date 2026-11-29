@@ -23,7 +23,7 @@ should run until it passes.
    |---|---|
    | acts on thirst | last-fifth `probe.thirst_dP` minus the untrained network's, interval above 0 |
    | acts on hunger | same for `probe.hunger_dP` |
-   | critic is informative about survival | last-fifth `value.survival_ev`, interval above 0. Not `value.explained_variance`: a critic that has learned only the shaping term passes that and knows nothing (L-15) |
+   | critic is informative about survival | last-fifth `value.death_auc_gain`, interval above 0 (T-27). Not explained variance in either form: a critic that learned only the shaping term passes one, and an untrained critic passes the other (L-15, L-17) |
    | still exploring | last-fifth `probe.entropy` above 1.0 nat in every seed (not the log's `entropy`, which counts every absent brain as zero) |
 
    The untrained reference is the same config run with `--lr 0` for 10 updates (a new kind item

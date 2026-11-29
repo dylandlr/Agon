@@ -49,7 +49,7 @@ Left for this ticket: the three `history.json` files too large to read through D
    - four of those mislead in old runs and the table must say so in its header: `entropy`,
      `entropy_coef` and `watched_fraction` count absent brains as zero, so divide by the share of
      slots alive before comparing runs; `mean_age_at_death` counts only the dead. For runs made
-     after T-04, use `entropy_live`, `watched_fraction_live` and `value.survival_ev` instead.
+     after T-04, use `entropy_live`, `watched_fraction_live` and `value.unshaped_ev` instead.
 3. `docs/PROTOCOL.md`: seeds (3 to screen, 5 to decide a gate, 10 before a result is written up; `DESIGN.md` D-10), the statistic (IQM, 95% bootstrap over
    seeds), what a gate sentence must look like ("exceeds control X, interval excluding zero"), and
    the rule that a single-seed number is labelled as one wherever it appears.
