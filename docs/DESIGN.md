@@ -253,7 +253,7 @@ baseline.
 
 | gate | config | budget | passes when (all, across 5 seeds unless stated) |
 |---|---|---|---|
-| **G0** learner works | `stage1`, 8 slots, 4 worlds | ≤ 2e6 slot-steps; 3 seeds per screening condition, 5 for the gate run; local GPU | need-dependence probe (thirst and hunger) above the untrained network's, interval excluding zero; `value.death_auc_gain` above 0 for the last fifth of updates (the critic ranks who is about to die better than well-being alone, T-27; not explained variance in either form, which an untrained critic can pass, L-17); policy entropy on the probe's waking observations above 1.0 nat (the log's own `entropy` counts absent brains as zero and cannot be used, L-9) |
+| **G0** learner works | `stage1`, 8 slots, 4 worlds | ≤ 2e6 slot-steps; 3 seeds per screening condition, 5 for the gate run; local GPU | need-dependence probe (thirst and hunger) above the untrained network's, interval excluding zero; `value.death_auc_gain_far` not below 0 for the last fifth of updates (T-27: a clearly negative value means the critic learned only the shaping term and cancelled it; this is a floor, since well-being alone already ranks who dies within two days at about 0.93 and leaves a good critic little to add; explained variance in either form is not used, L-17); policy entropy on the probe's waking observations above 1.0 nat (the log's own `entropy` counts absent brains as zero and cannot be used, L-9) |
 | **G1** individuals survive | `stage1`, 8 slots, 16–32 worlds | 1e8 slot-steps per seed | survival in agent-years above `reflex_cold`'s; thirsty-minus-full drinking above the untrained network's (which is already +0.022, review §2.9a); flee rate above random's; at least half the founders alive at day 480 in 600-day evaluation rollouts (the least that makes replacement possible, review §2.3; not `mean_age_at_death`, E-7) |
 | **G2** band persists | 5 continuous worlds, 16 founders, `--learn --inherit innate`, 3,000 days | — | in at least 3 of 5 worlds a child born there reaches fertility; population at day 1,200 at least the founder count |
 | **G3** society measured | continuous worlds, 5 replicates per arm | — | each behaviour reported with its control and interval (§4); no pass/fail — this is the result |
@@ -344,6 +344,8 @@ about the kin reward, say so.
 | the logged `entropy` counts absent brains as zero | confirmed (code, and correlation 0.94 to 0.96 with agents alive) |
 | a critic that fits `−W` cancels the shaping signal, and explained variance rewards it | confirmed (algebra; `tests/test_shaping_cancels.py` on the learner's own `gae`) |
 | adding well-being back (`unshaped_ev`) gives a figure the critic can be judged on | **overturned the same day** — an untrained critic reads 0.91 (stage 1 smoke run). Replaced by T-27 |
+| the T-27 check reads zero for an untrained critic | confirmed (unit test, exactly; and −0.009 over 24 deaths on stage 1 with learning off) |
+| the T-27 check can show a *good* critic | **not confirmed** — well-being alone ranks who dies within two days at about 0.93 in training windows, so the ceiling is a few hundredths. It is a floor in G0, and the whole-lifetime version in T-12 is the one that could show it |
 | that cancellation will happen in training once the critic improves | **not confirmed** — T-09 states it as a prediction |
 | switching imitation off restores need-dependent behaviour | **not confirmed** — T-07 |
 | re-routing the world model lets the trunk carry needs | **not supported** at small scale; open at run scale — T-08 |

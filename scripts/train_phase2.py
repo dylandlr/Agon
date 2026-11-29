@@ -39,6 +39,25 @@ def _load_simulation():
     from lifesim.threats import with_threats
 
 
+def death_rank_row(m) -> dict:
+    """The part of a row's `value` block that does not come from the critic's own targets: how well
+    V + W ranks who dies within hazard_k ticks, how well felt well-being W does alone, and the
+    difference, which is all the critic is credited with (ppo_multi.death_rank, docs/tickets/T-27).
+    `null` when the window held nobody dying, or nobody surviving, among its settled steps: no
+    answer, which must never read as 0 or as a coin flip. dying_steps says how much it rests on."""
+    out = {}
+    for far in ("", "_far"):          # hazard_k ticks ahead, and twice that (where well-being sees less)
+        if f"value_death_auc{far}" not in m:
+            continue
+        u, w = float(m[f"value_death_auc{far}"]), float(m[f"value_death_auc_wellbeing{far}"])
+        ok = np.isfinite(u) and np.isfinite(w)
+        out.update({f"death_auc{far}": round(u, 4) if ok else None,
+                    f"death_auc_wellbeing{far}": round(w, 4) if ok else None,
+                    f"death_auc_gain{far}": round(u - w, 4) if ok else None,
+                    f"dying_steps{far}": int(m[f"value_dying_steps{far}"])})
+    return out
+
+
 def gini(x) -> float:
     """Inequality of hunting credit across agents: 0 = equal, near 1 = one agent does it all."""
     x = np.sort(np.asarray(x, dtype=float))
@@ -424,6 +443,8 @@ def main():
                 # ppo_multi.explained_variances; docs/MEASUREMENT.md 0 and 4.
                 "value": {"explained_variance": round(float(m["value_ev"]), 4),
                           "unshaped_ev": round(float(m["value_unshaped_ev"]), 4),
+                          # The figure to judge the critic on. The two above are circular.
+                          **death_rank_row(m),
                           "rmse": round(float(m["value_rmse"]), 5),
                           "target_sd": round(float(m["target_sd"]), 5)},
                 # Candidate C's head. Absent from the row when --hazard-coef is 0, so an old run

@@ -23,7 +23,8 @@ should run until it passes.
    |---|---|
    | acts on thirst | last-fifth `probe.thirst_dP` minus the untrained network's, interval above 0 |
    | acts on hunger | same for `probe.hunger_dP` |
-   | critic is informative about survival | last-fifth `value.death_auc_gain`, interval above 0 (T-27). Not explained variance in either form: a critic that learned only the shaping term passes one, and an untrained critic passes the other (L-15, L-17) |
+   | critic has not cancelled the shaping signal | last-fifth `value.death_auc_gain_far`, interval **not below** 0 (T-27). A clearly negative gain is the signature of a critic that learned only the shaping term. This is a floor, not proof of a good critic: well-being alone ranks at about 0.93 two days ahead inside training windows, so a good critic can gain only a few hundredths and "above 0" would be a test with almost no power. Not explained variance in either form (L-15, L-17) |
+   | critic sees further than the body (reported, **not a pass condition**) | from 400-day evaluation rollouts: how well `V + W` ranks agents by days of life remaining, against `W` alone, at 4, 8 and 16 days. Add this to `diagnose.py --sections survival,probe,critic`. It becomes a pass condition only after one run is known to pass it |
    | still exploring | last-fifth `probe.entropy` above 1.0 nat in every seed (not the log's `entropy`, which counts every absent brain as zero) |
 
    The untrained reference is the same config run with `--lr 0` for 10 updates (a new kind item
@@ -37,7 +38,8 @@ should run until it passes.
 
 ## Tests  (`tests/test_gate.py`, new)
 
-- Synthetic histories that satisfy all four criteria → `passed: true`.
+- Synthetic histories that satisfy all four pass conditions → `passed: true`; the reported-only
+  row never changes the verdict.
 - One seed with `probe.entropy` 0.3 → `passed: false`, criterion named.
 - Trained probe equal to untrained → fails "acts on thirst".
 - A missing seed is an error, not a pass.

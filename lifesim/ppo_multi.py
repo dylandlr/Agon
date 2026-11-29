@@ -273,6 +273,42 @@ def hazard_labels(died, k):
     return label, (nxt < k) | jnp.broadcast_to(room, died.shape)
 
 
+def death_rank(value, phi, label, valid):
+    """(auc_u, auc_w, n_die, n_live): how well the critic ranks who is about to die, against a
+    label it had no hand in (docs/tickets/T-27).
+
+    label   1 where the agent dies within the next k ticks (hazard_labels), else 0
+    valid   the steps to count: lived, and with their label settled inside the window
+    auc_u   the chance that a surviving step has a higher u = value + phi than an about-to-die
+            step, ties counting half. phi is felt well-being, which the shaped reward puts into
+            the critic's target with a minus sign; adding it back gives the critic's estimate
+            with the shaping term removed (explained_variances has the algebra).
+    auc_w   the same for phi alone. Well-being is itself a predictor of survival, so the critic is
+            credited only with auc_u - auc_w.
+
+    Why this and not explained variance: the critic's target is its own output plus a short
+    advantage, so every explained-variance figure is circular. Here a constant critic gains
+    exactly 0 (u is phi plus a constant, the same ranking) and a critic that learned only the
+    shaping term (value = -phi, u constant) scores 0.5 and loses to well-being.
+
+    NaN when there is nobody dying or nobody surviving among the valid steps: no answer, which is
+    not the same as a coin flip."""
+    u, w = (value + phi).ravel(), phi.ravel()
+    y, v = label.ravel() > 0.5, valid.ravel().astype(bool)
+    die, live = v & y, v & ~y
+    n_die, n_live = die.sum(), live.sum()
+
+    def auc(s):
+        dying = jnp.sort(jnp.where(die, s, jnp.inf))               # the rest sort to the end, uncounted
+        below = jnp.searchsorted(dying, s, side="left")             # dying steps with a lower score
+        upto = jnp.searchsorted(dying, s, side="right")             # ... lower or equal
+        won = (below + upto) * 0.5 / jnp.maximum(n_die, 1)          # share of the dying this step outranks
+        a = jnp.where(live, won, 0.0).sum() / jnp.maximum(n_live, 1)
+        return jnp.where((n_die > 0) & (n_live > 0), a, jnp.nan)
+
+    return auc(u), auc(w), n_die, n_live
+
+
 def gae(reward, value, done, boot, last_val, gam, lam):
     """Generalized advantage estimates over (T, ...) arrays. done ends a life or a world; boot is
     the value to continue from when it ended by the clock rather than by death (0 otherwise)."""
@@ -673,6 +709,26 @@ def make_train(env_cfg: EnvConfig, cfg: MAConfig):
         t_mean = (targets * v_mask).sum() / v_n
         t_var = (((targets - t_mean) ** 2) * v_mask).sum() / v_n
         value_ev, value_unshaped_ev = explained_variances(traj.value, targets, traj.phi, traj.valid)
+        # A check the critic did not write: does it rank who dies within hazard_k ticks better
+        # than felt well-being alone (death_rank). Counted only where the window settles the label
+        # for the living as well as the dying: a step needs k whole ticks after it, and no clock
+        # cut-off among them. The death-settled steps at the very end are left out too, because
+        # taking the dying and not the living from the same ticks would stack the comparison. Steps
+        # carried over from the last window count only if they were unsettled then.
+        #
+        # Made at two horizons. At hazard_k (a day) felt well-being alone already ranks the dying
+        # at about 0.91, so the critic has little room; at twice that it ranks them at about 0.79
+        # (scripts/probe_wellbeing_horizon.py). Seeing further ahead than the body does is what a
+        # critic is for, so the far figure is the one with something to show.
+        def ranked(k_):
+            if k_ >= Tw:                                  # the window cannot settle this horizon
+                return jnp.nan, jnp.nan, jnp.int32(0), jnp.int32(0)
+            t_ = jnp.arange(Tw)
+            settled = ((t_ <= Tw - k_) & (t_ >= max(0, C - k_ + 1)))[:, None, None]
+            dies_soon, _ = hazard_labels(traj.died, k_)
+            cut_soon, _ = hazard_labels(traj.done & ~traj.died, k_)
+            return death_rank(traj.value, traj.phi, dies_soon, traj.valid & settled & (cut_soon < 0.5))
+        rank, rank_far = ranked(cfg.hazard_k), ranked(2 * cfg.hazard_k)
         value_rmse = jnp.sqrt(v_resid)
         target_sd = jnp.sqrt(t_var)
 
@@ -934,6 +990,11 @@ def make_train(env_cfg: EnvConfig, cfg: MAConfig):
                    # The critic: see the note where these are computed, above
                    "value_ev": value_ev, "value_rmse": value_rmse, "target_sd": target_sd,
                    "value_unshaped_ev": value_unshaped_ev,
+                   # NaN when the window holds no settled death (or nobody surviving): no answer
+                   "value_death_auc": rank[0], "value_death_auc_wellbeing": rank[1],
+                   "value_dying_steps": rank[2], "value_surviving_steps": rank[3],
+                   "value_death_auc_far": rank_far[0], "value_death_auc_wellbeing_far": rank_far[1],
+                   "value_dying_steps_far": rank_far[2],
                    # per output (action, aim, said, written): share of updates clipped, and the KL moved
                    "clip_fraction": ents[4].reshape(-1, 4).mean(0), "approx_kl": ents[5].reshape(-1, 4).mean(0)}
         if cfg.world_model:

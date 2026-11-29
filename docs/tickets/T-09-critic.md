@@ -30,6 +30,13 @@ leaves `value.death_auc_gain` at or below 0, and `probe.thirst_dP` does not impr
 that is what happens, the flag has made the number better and the learner worse. If
 `death_auc_gain` and `thirst_dP` both rise, the prediction is wrong and the flag is good.
 
+**How much the in-training figure can decide (L-18).** `value.death_auc_gain_far` has a ceiling of a
+few hundredths, because felt well-being alone already ranks who dies within two days at about
+0.93. It will catch a flag that makes the critic learn only the shaping term (clearly negative).
+It will rarely separate two decent critics. So for each flag also run the whole-lifetime check from
+T-12 (`diagnose.py --sections critic`) on the finished runs, and expect the decision to rest on
+that, on `probe.thirst_dP` and on survival. A flag none of them separates is not adopted.
+
 ## Outcome
 
 Six flags, each measured alone against the same seeds, and the ones that help the critic learn about survival switched on.
@@ -73,10 +80,10 @@ Six flags, each measured alone against the same seeds, and the ones that help th
    | `critic_all` | every flag that passed step 7 alone |
 
    Kind `g0_critic`.
-6. Tabulate `value.death_auc_gain`, `value.deaths_labelled`, `value.explained_variance`,
+6. Tabulate `value.death_auc_gain_far`, `value.dying_steps_far`, `value.death_auc_gain`, `value.explained_variance`,
    `value.unshaped_ev`, `value.rmse`, `value.target_sd`,
    `probe.thirst_dU`, `probe.cold_dU`, `probe.thirst_dP`, `mean_age_at_death`.
-7. Switch on each flag whose `value.death_auc_gain` over `critic_base` has an interval excluding
+7. Switch on each flag whose `value.death_auc_gain_far` over `critic_base` has an interval excluding
    zero **and** whose `probe.thirst_dP` and `mean_age_at_death` are not below `critic_base`'s with
    an interval excluding zero. Record the rest as measured and not adopted. A gain in
    `value.explained_variance` alone adopts nothing.

@@ -79,7 +79,7 @@ flowchart TB
 | [T-23](T-23-fine-ticks.md) | Learner at 1-minute ticks | debt | L-3 | M | yes |
 | [T-24](T-24-split-step.md) | Split the 1,700-line step | debt | C-4 | L | no |
 | [T-25](T-25-unused-genes.md) | Every gene does something or goes | debt | O-5 | S | no |
-| [T-27](T-27-critic-check.md) | A check on the critic that the critic did not write — **before T-08, T-09, T-11** | G0 | L-15, L-17 | S | no |
+| [T-27](T-27-critic-check.md) | **done** — A check on the critic that the critic did not write | G0 | L-15, L-17 | S | no |
 | [T-26](T-26-shared-brain.md) | A shared brain beside own brains — **test bed, your answer of 2026-11-28** | G0 and G1 | L-4 | S + runs | yes |
 
 ## What each ticket contains

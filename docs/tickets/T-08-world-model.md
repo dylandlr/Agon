@@ -67,7 +67,7 @@ effect, and a default that changes only if the measurement says so.
    Read `h_rank` together with `h_var` and `needs_r2`: it is a participation ratio, so one direction
    growing lowers it without anything being lost (review §2.7 item 2).
 8. Choose the default by this rule and write the rule and the result in `MEASUREMENT.md`: the
-   option with the highest `value.death_auc_gain` (T-27) in the last fifth of updates whose interval over
+   option with the highest `value.death_auc_gain_far` (T-27) in the last fifth of updates whose interval over
    `wm_full` excludes zero **and** whose `probe.thirst_dP` is not lower than `wm_full`'s. If none
    qualifies, the default stays `full` and the table says the data did not separate them.
    `--no-imagination` is decided separately, on `agent_sps` alone: adopt it for stage 1 if

@@ -23,9 +23,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _stats import boot_ci, iqm, window  # noqa: E402
 
 WINDOWS = (("first tenth", (0.0, 0.1)), ("middle", (0.45, 0.55)), ("last fifth", (0.8, 1.0)))
-DEFAULT_METRICS = ["entropy", "mean_age_at_death", "survival_score_per_world_day", "value.explained_variance",
-                   "imitation_loss", "watched_fraction", "learned_share", "world_model.trust_in_ideas",
-                   "per_output.action.approx_kl", "agent_sps"]
+DEFAULT_METRICS = ["probe.thirst_dP", "probe.hunger_dP", "value.death_auc_gain_far", "value.dying_steps_far",
+                   "value.death_auc_gain",
+                   "survival_score_per_world_day", "entropy_live", "probe.entropy", "value.explained_variance",
+                   "value.unshaped_ev", "imitation_loss", "watched_fraction_live", "learned_share",
+                   "world_model.trust_in_ideas", "per_output.action.approx_kl", "agent_sps"]
 # Fields that read wrong unless you know how they are averaged (docs/REVIEW.md 2.7 and 2.9).
 MISLEADING = {
     "entropy": "a mean over all brains with absent brains as zero: it tracks how many are alive. "
@@ -39,6 +41,10 @@ MISLEADING = {
                                 "(low/high = untrained, high/low = learned the shaping term only).",
     "value.unshaped_ev": "an UNTRAINED critic scores high on this. Read it beside "
                          "value.explained_variance, never alone.",
+    "value.death_auc_gain_far": "the figure to judge the critic on, but each row rests on that row's "
+                                "value.dying_steps_far: a mean over rows with few deaths is noisy.",
+    "value.death_auc_gain": "one day ahead, where felt well-being alone already ranks at about 0.91. "
+                            "Little room for the critic; judge it on value.death_auc_gain_far.",
 }
 
 

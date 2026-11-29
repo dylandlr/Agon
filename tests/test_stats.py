@@ -174,3 +174,15 @@ def test_a_metric_no_run_logged_says_so_instead_of_printing_nan(ab, two_designs)
 def test_a_missing_folder_is_an_error_not_an_empty_table(ab, tmp_path):
     with pytest.raises(SystemExit):
         ab.table(tmp_path, "g0", M)
+
+
+def test_a_row_with_no_answer_is_skipped_not_counted_as_zero(st):
+    """value.death_auc_gain is null in a window with no settled death."""
+    rows = [{"value": {"death_auc_gain": None}}, {"value": {"death_auc_gain": 0.2}}, {"value": {"death_auc_gain": None}}]
+    assert st.window(rows, "value.death_auc_gain", (0.0, 1.0)) == pytest.approx(0.2)
+
+
+def test_the_default_table_leads_with_the_readings_that_can_be_trusted(ab):
+    d = ab.DEFAULT_METRICS
+    assert d[:3] == ["probe.thirst_dP", "probe.hunger_dP", "value.death_auc_gain_far"]
+    assert "entropy" not in d and "watched_fraction" not in d and "mean_age_at_death" not in d
