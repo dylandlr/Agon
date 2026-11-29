@@ -2667,3 +2667,21 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   p=0.0001. The six-world pilot (p=0.061) is superseded. Pair quality at join mean
   1.68, 0% under 1.0 — the gate holds; friction arises only via later decay.
   Caveat + remaining open question (dissolution speed) recorded in DESIGN-tech CREW.
+
+## r69 — DAGFIX (panel in flight: ab_dagfix.json)
+- Ships behind nodagfix, all three parts of the r62c design: shelter.req=['binding'],
+  storage.req=['binding'], and the 'openings' node (tier 1, req shelter, cost 6) —
+  window tiles are SOLID WALL for art AND for hearth light (LHT.wall occlusion) until
+  openings; the r62 crude barred opening becomes the openings rung; carpentry still
+  frames it. The flag gates the TECH table at build time (art.js reads AGON_P once).
+- FOUND AND FIXED on the way in: binding had the same thin-lore bug shelter had pre-r6x
+  (tinker-combo-only, min 1, no lived evidence) — invisible until DAGFIX made it a
+  prerequisite, whereupon shelter waited to t4112/never. A gathering band handles fiber
+  daily: ['ev','gather',60] (calibrated ~t310 temperate21, ~t610 tundra21), gated on the
+  flag after the ungated version broke arm-A inertness (lore changes move runs — again).
+- Smoke: arm A MATCH (temperate21, tundra21). B spots: temperate21 11 alive (bind/shel
+  304), wetland21 16 (172), alpine3 10 alive with the full ladder (binding 812 ->
+  shelter 812 -> openings 912); tundra21 0 (shelter lands t1328 in this timeline, dies
+  in winter 1) — single-seed spot on a known-marginal world, panel adjudicates.
+- Visual verified: wetland21 t2600 (openings undiscovered) shows unbroken wall runs —
+  no window gaps — exactly the fog the design asked for.

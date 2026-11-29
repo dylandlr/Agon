@@ -1290,6 +1290,11 @@
 
   /* ---------- technology: a prefabbed tree of primitives. Nothing historic is hard-coded as a finished item; each node unlocks schematics (the
      function-named primitives), machines and small global effects. Preset mode knows every node; Emergent mode researches them with insight. ---------- */
+  // DAGFIX (r69, flag nodagfix): walls are lashed and woven before they are anything else, so
+  // shelter and storage require binding; and window openings are their own discovery — without
+  // the 'openings' node a plan's window tiles are solid wall for art and for light. The flag is
+  // read once at table build: with nodagfix the old reqs stand and the node does not exist.
+  var DFX = !(typeof window !== 'undefined' && (window.AGON_P || {}).nodagfix);
   var TECH = [
     { key: 'shaping',   label: 'Shaping',      tier: 0, cost: 4,   req: [], schem: ['weapon.club', 'weapon.knife'], machines: [], fx: {}, text: 'Work stone, wood and bone by striking and scraping.' },
     { key: 'binding',   label: 'Binding',      tier: 0, cost: 4,   req: [], schem: ['clothing.tunic'], machines: [], fx: {}, text: 'Tie and wrap with fiber, sinew and hide.' },
@@ -1308,9 +1313,9 @@
     { key: 'wells',     label: 'Wells',        tier: 1, cost: 10,  req: ['shaping'], schem: [], machines: [], fx: {}, text: 'Break ground and lay stone round a seep: a well in camp, so no one walks to the stream to drink or fill a skin.' },
     { key: 'adornment', label: 'Adornment',   tier: 0, cost: 7,  req: [], schem: [], machines: [], fx: {}, text: 'Thread shell, bone, native copper and gold into beads and pendants: marks of kin, rank and luck. (Soft gold is no tool and no weapon; it is for wearing.) No mechanical effect yet.' },
     { key: 'markmaking', label: 'Marks and tallies', tier: 2, cost: 30, req: ['firecraft'], schem: [], machines: [], fx: {}, text: 'Charcoal, ochre and cuts in bone, wood and stone keep a record outside any one head: a colonist can set down what they know, and others can read it back after the maker is gone.' },
-    { key: 'shelter',   label: 'Shelter',      tier: 1, cost: 10,  req: [], schem: [], machines: [], fx: {}, text: 'Stack stone, set posts and lash roofs: walls, floors, doors and windows. Until known there is no house; people sleep under the sky.' },
+    { key: 'shelter',   label: 'Shelter',      tier: 1, cost: 10,  req: DFX ? ['binding'] : [], schem: [], machines: [], fx: {}, text: 'Stack stone, set posts and lash roofs: walls, floors, doors and windows. Until known there is no house; people sleep under the sky.' },
     { key: 'bedding',   label: 'Bedding',      tier: 1, cost: 7,  req: [], schem: [], machines: [], fx: {}, text: 'Pile fiber, hide and fur into a bed: sleep off the cold ground. Until known no one has a bed.' },
-    { key: 'storage',   label: 'Storage',      tier: 1, cost: 8,  req: [], schem: [], machines: [], fx: {}, text: 'Woven baskets, lashed crates and hide sacks: crates, barrels and shelves for the camp store.' },
+    { key: 'storage',   label: 'Storage',      tier: 1, cost: 8,  req: DFX ? ['binding'] : [], schem: [], machines: [], fx: {}, text: 'Woven baskets, lashed crates and hide sacks: crates, barrels and shelves for the camp store.' },
     { key: 'carpentry', label: 'Carpentry',    tier: 2, cost: 30,  req: ['shaping'], schem: [], machines: [], fx: {}, text: 'Split, trim and join wood: a table, stools and a workbench in camp.' },
     { key: 'firecraft', label: 'Firecraft',    tier: 0, cost: 4,   req: [], schem: [], machines: [], fx: {}, text: 'Strike a spark and keep a flame: the hearth warms everyone within 3 tiles (+10 degrees). Without it the hearth is only stones.' },
     { key: 'cooking',   label: 'Cooking',      tier: 1, cost: 9,  req: ['firecraft'], schem: [], machines: [], fx: {}, text: 'Heat food over the fire: a meal at the table feeds 12 points more and cannot spoil.' },
@@ -1584,6 +1589,9 @@
   function expOdds(sg, c) { var x = c.xp[sg], rel = 1, I = sigInfo(sg); for (var k in c.know) { var J = sigInfo(k); if (J.v === I.v || (J.u && I.u && J.u.k === I.u.k)) { rel = 1.3; break; } }
     return Math.min(0.6, ((typeof window !== 'undefined' && window.AGON_P && window.AGON_P.oddsK) || 1) * 0.15 * c.intel * (0.6 + 0.8 * c.curio) * (c.bench ? 1.4 : 1) * rel * (1 + 0.15 * Math.min(5, x ? x.n : 0))); }
   // technology = a pattern over discovered combinations (verb, user tag, target tag) with a minimum number met, plus its prerequisites
+  if (DFX) TECH.splice(TECH.findIndex(function (t) { return t.key === 'storage'; }) + 1, 0,
+    { key: 'openings', label: 'Openings', tier: 1, cost: 6, req: ['shelter'], schem: [], machines: [], fx: {}, text: 'Cut a gap in a wall and lash bars across it: light and air without losing the wall. Until known, walls are solid; carpentry later frames it properly.' });
+
   var LORE = {
     firecraft:  { min: 1, p: [['burn', 'flame', 'wood'], ['burn', 'flame', 'fiber'], ['burn', 'flame', 'plant']] },
     // Shelter was reachable one way only: craft wood against something, twice. That made every
@@ -1594,6 +1602,7 @@
     // a.work, so like every other kind of evidence here they die with the people who hold them.
     shelter:    { min: 2, p: [['craft', 'wood', 'wood'], ['craft', 'stone', 'wood'], ['craft', 'wood', 'stone'], ['craft', 'wood', 'fiber'], ['craft', 'wood', 'hide'], ['hit', 'wood', 'hard'], ['craft', 'wood', 'bone'], ['ev', 'cold', 2000], ['ev', 'stormed', 1800], ['ev', 'sheltered', 25], ['ev', 'sawwall', 60]] },
     bedding:    { min: 2, p: [['cut', 'sharp', 'fiber'], ['cut', 'sharp', 'hide'], ['craft', 'bone', 'fiber'], ['craft', 'bone', 'hide'], ['craft', 'stone', 'hide'], ['craft', 'stone', 'fiber'], ['craft', 'wood', 'hide']] },
+    openings:   { min: 2, p: [['ev', 'sheltered', 60], ['ev', 'sawwall', 120], ['cut', 'sharp', 'wood'], ['hit', 'hard', 'wood'], ['craft', 'wood', 'wood']] },
     storage:    { min: 2, p: [['craft', 'wood', 'fiber'], ['craft', 'bone', 'hide'], ['craft', 'shell', 'fiber'], ['craft', 'shell', 'hide'], ['craft', 'wood', 'shell'], ['craft', 'wood', 'wood'], ['craft', 'wood', 'hide']] },
     carpentry:  { min: 2, p: [['cut', 'sharp', 'wood'], ['craft', 'wood', 'wood'], ['hit', 'wood', 'wood'], ['hit', 'hard', 'wood'], ['craft', 'stone', 'wood'], ['craft', 'sharp', 'wood']] },
     adornment:  { min: 1, p: [['craft', 'precious', 'fiber'], ['craft', 'shell', 'fiber'], ['craft', 'precious', 'hide'], ['craft', 'shell', 'hide']] },
@@ -1601,7 +1610,11 @@
     wells:      { min: 2, p: [['fill', 'liquid', 'container'], ['break', 'hard', 'solid'], ['hit', 'hard', 'hard'], ['hit', 'wood', 'hard']] },
     shaping:    { min: 1, p: [['hit', 'hard', 'hard'], ['hit', 'hard', 'wood'], ['cut', 'sharp', 'wood']] },
     metalwork:  { min: 2, p: [['hit', 'hard', 'metal'], ['burn', 'flame', 'metal'], ['cut', 'sharp', 'metal'], ['hit', 'metal', 'hard']] },
-    binding:    { min: 1, p: [['craft', 'wood', 'fiber'], ['craft', 'wood', 'hide'], ['craft', 'bone', 'hide']] },
+    // r69: binding was tinker-combo-only — the same thin-lore bug shelter had before its 'ev'
+    // lines — and nothing depended on it until DAGFIX made it shelter's prerequisite, whereupon
+    // it fired at year 3 or never. A band that gathers plants handles fiber every day: that is
+    // lived binding evidence (calibrated: ~t310 temperate21, ~t610 tundra21 at 60 gathers).
+    binding:    { min: 1, p: [['craft', 'wood', 'fiber'], ['craft', 'wood', 'hide'], ['craft', 'bone', 'hide']].concat(DFX ? [['ev', 'gather', 60]] : []) },
     torchcraft: { min: 2, p: [['craft', 'wood', 'fiber'], ['burn', 'flame', 'wood'], ['burn', 'flame', 'fiber']] },
     cooking:    { min: 1, p: [['cook', 'flame', 'edible'], ['cook', 'hot', 'edible']] },
     hafting:    { min: 2, p: [['craft', 'stone', 'wood'], ['craft', 'sharp', 'wood'], ['craft', 'wood', 'fiber']] },

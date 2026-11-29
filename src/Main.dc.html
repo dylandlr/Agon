@@ -6746,7 +6746,7 @@ class Component extends DCLogic {
   renderVals() {
     if (!this._rz) { this._rz = () => { clearTimeout(this._rzt); this._rzt = setTimeout(() => { vpCalc(); this.setState({ vpk: VP.w + 'x' + VP.h + 'x' + VP.u.toFixed(3) }); }, 60); }; window.addEventListener('resize', this._rz); }
     vpCalc();
-    const { BIOMEK: BIOMEK_, inCamp, windF, TILES, CAVE_AT, CAVE_IN, caveUri, NOTILE, bushBox, WPX, HPX, W, H, ASZ, svgBg, msgKeyOf, statusesOf, injuriesOf, fxOf, fightTag, BEDS, bedParts, DOORS, doorParts, doorOpen, pawnBox, animalBox, HEARTH, MTN, hull, svgUri, DLH, OBJS, CANOPY_LH, PLH, ALH, occLayers, AMB, findTarget, terAt, SHELVES, TABLE, rs, BANDC, elevM, TERN, MINI_URI, hitTest, SCENERY, RIVAL_PROPS, EMBERS, SHADOWS, shapeSt } = this.E;
+    const { BIOMEK: BIOMEK_, inCamp, windF, TILES, CAVE_AT, CAVE_IN, caveUri, NOTILE, bushBox, WPX, HPX, W, H, ASZ, svgBg, msgKeyOf, statusesOf, injuriesOf, fxOf, fightTag, BEDS, bedParts, DOORS, doorParts, doorOpen, pawnBox, animalBox, HEARTH, MTN, hull, svgUri, DLH, OBJS, CANOPY_LH, PLH, ALH, LHT, occLayers, AMB, findTarget, terAt, SHELVES, TABLE, rs, BANDC, elevM, TERN, MINI_URI, hitTest, SCENERY, RIVAL_PROPS, EMBERS, SHADOWS, shapeSt } = this.E;
     window.__anvar = A.VAR_OF[BIOMEK_] || '';
     const s = this.state, E0 = this.E, ms = Math.round(A.TICK_MS / s.speed); E0.applyCamp(Object.assign({ ruin: this.ruinHere() }, s)); const q04 = (v) => (Math.round(v * 50) / 50).toFixed(2);
     CUE.p = s.cueP !== false; CUE.t = s.cueT !== false; CUE.i = s.cueI !== false;
@@ -6790,6 +6790,9 @@ class Component extends DCLogic {
     if (folA) { zpx = clampAx(VP.w / 2 - fx - (folA.x * TS + 24) * fit * zk, VP.w, fx, WPX * fit * zk); zpy = clampAx(VP.h / 2 - fy - (folA.y * TS + 24) * fit * zk, VP.h, fy, HPX * fit * zk); }
     { const camSig = zk.toFixed(3) + '|' + (folA ? '' : Math.round(zpx) + ',' + Math.round(zpy)); if (this._camSig !== undefined && this._camSig !== camSig) { document.documentElement.classList.add('agzm'); clearTimeout(this._zmT); this._zmT = setTimeout(() => document.documentElement.classList.remove('agzm'), 240); } this._camSig = camSig; }
     const burntSet = new Set(s.burnt || []), wallMatNow = (s.store || {}).wallMat || 'wattle', carpOn = (((s.store || {}).techs) || []).includes('carpentry');
+    // DAGFIX (r69): with nodagfix the 'openings' node does not exist, so openOn stays true and
+    // every path below is byte-identical to the r62 ladder.
+    const openOn = (window.AGON_P || {}).nodagfix ? true : (((s.store || {}).techs) || []).includes('openings');
     // camp structures from technologies: the well (wells) and the tally board (marks and tallies). Each is one element; the fine detail (bucket, beam, rope, wood grain, fifth-stroke ties) is drawn only when the camera is close enough to see it.
     const campTechs = ((s.store || {}).techs || []), near = zk >= 1.6, wellP = [], tallyP = [];
     if (window.__WELLON) {
@@ -6970,7 +6973,10 @@ class Component extends DCLogic {
     if (fireOn) for (const o of OBJS) {
       if (o.grp && !E0.CAMPON[o.grp]) continue;
       if (o.kind === 'mountain') continue; // rock faces are far from the hearth and tile-shaped occluders read as stray squares
-      if (o.foot && Math.hypot(o.foot[0] + o.foot[2] / 2 - hcx, o.foot[1] + o.foot[3] / 2 - hcy) < 330) occ.push({ r: o.foot, ht: o.lh[0], op: o.lh[1] });
+      // DAGFIX (r69): until 'openings' is known the plan's window tiles are solid wall, so they
+      // block hearth light at full wall height too — a solid-wall colony is darker indoors.
+      const wlh = !openOn && o.kind === 'window' ? LHT.wall : o.lh;
+      if (o.foot && Math.hypot(o.foot[0] + o.foot[2] / 2 - hcx, o.foot[1] + o.foot[3] / 2 - hcy) < 330) occ.push({ r: o.foot, ht: wlh[0], op: wlh[1] });
       if (o.foot2 && Math.hypot(o.foot2[0] + o.foot2[2] / 2 - hcx, o.foot2[1] + o.foot2[3] / 2 - hcy) < 330) occ.push({ r: o.foot2, ht: CANOPY_LH[0], op: CANOPY_LH[1] });
     }
     // perf: moving pawns/animals only reshape the light mask when they are near the hearth light, and only while it is dark enough to show; rects snap to 6px so the mask string (re-decoded by the browser each time it changes) changes less often
@@ -7631,12 +7637,15 @@ class Component extends DCLogic {
       onLeave: () => { this._pd = null; this._mq = null; { const ov = document.getElementById('agon-marq'); if (ov) ov.remove(); } if (this.state.hover) this.setState({ hover: null }); },
       onWorldClick: (e) => { if (this.state.armed) { const q0 = evPt(e); if (q0) giveOrder(this.state.sel, { goal: 'goto', x: Math.max(0, Math.min(W - 1, Math.floor(q0[0] / TS))), y: Math.max(0, Math.min(H - 1, Math.floor(q0[1] / TS))) }); return; } if (this._dragged) { this._dragged = false; return; } if (this.state.msel && this.state.msel.length) this.setState({ msel: [] }); if (this.state.inspect === false) return; const q = evPt(e); if (!q) return; const t = hitTest(this.state, q[0], q[1]); if (t.key === this.state.pin) { this.setState({ pin: null }); return; } const patch = { pin: t.key }; if (t.kind === 'pawn') patch.sel = t.idx; this.setState(patch); },
       tiles, props: SCENERY.filter((o) => (!o.tk || !burntSet.has(o.tk)) && (!o.grp || E0.CAMPON[o.grp]) && (!o.mat || o.mat === wallMatNow)).concat(RIVAL_PROPS, bushes, plotProps, carcProps, beds, covers, doorsP, wellP, tallyP, tentProps, fireProps, shelfIcons).filter(inV).flatMap((o) => {
-        // windows are a carpentry-level refinement (r62): before carpentry is known, a colony
-        // window tile renders as plain wall with a crude lashed opening — a dark gap behind
-        // stick bars — and upgrades to the framed window when the tech is learned. Rival huts
-        // (o.mat null) keep their own look.
-        if (!carpOn && o.mat && o.cls && /^wl[wts]\d+1$/.test(o.cls)) return [{ ...o, cls: o.cls.slice(0, -1) + '0' },
-          { outer: o.outer, inner: 'width: 20px; height: 14px; margin: 12px 0 0 14px; border-radius: 45% 55% 50% 50%; background: #140d08 repeating-linear-gradient(90deg, transparent 0 5px, rgba(122,92,64,0.95) 5px 7px); box-shadow: inset 0 2px 3px rgba(0,0,0,0.9), 0 0 0 2px rgba(74,54,38,0.8)', cls: '' }];
+        // window ladder (r62 carpentry rung; r69 DAGFIX adds the openings rung below it):
+        // no 'openings' tech -> the plan's window tile is SOLID WALL; openings without
+        // carpentry -> plain wall with a crude lashed opening (dark gap behind stick bars);
+        // openings + carpentry -> the framed window. Rival huts (o.mat null) keep their look.
+        if (o.mat && o.cls && /^wl[wts]\d+1$/.test(o.cls)) {
+          if (!openOn) return [{ ...o, cls: o.cls.slice(0, -1) + '0' }];
+          if (!carpOn) return [{ ...o, cls: o.cls.slice(0, -1) + '0' },
+            { outer: o.outer, inner: 'width: 20px; height: 14px; margin: 12px 0 0 14px; border-radius: 45% 55% 50% 50%; background: #140d08 repeating-linear-gradient(90deg, transparent 0 5px, rgba(122,92,64,0.95) 5px 7px); box-shadow: inset 0 2px 3px rgba(0,0,0,0.9), 0 0 0 2px rgba(74,54,38,0.8)', cls: '' }];
+        }
         return [o]; }).map((o) => o.cls === undefined ? { ...o, cls: '' } : (season !== 1 && o.cls.startsWith('t-') && !o.cls.startsWith('t-dead') && (season !== 2 || !o.cls.startsWith('t-pine')) && (season !== 0 || !o.cls.startsWith('t-pine')) ? { ...o, cls: o.cls + ' q' + season } : o)), embers: EMBERS,
       birds, flies: s.xray ? [] : flies, glows: s.xray ? [] : glows, fish, seaAn, seaPk, seaFl, ripples, ambStyle,
       // construction sites: segments with committed materials and work underway (store.bprog).
