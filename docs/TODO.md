@@ -2708,3 +2708,19 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   are stories in an observation game), or should the next measured round be BIRTHS
   default-on (queued since r5x) — the natural anti-extinction mechanism, letting
   near-wiped colonies actually recover instead of bleeding out?
+
+## r70 verdict — BIRTHS SHIP; NEW REFERENCE ab_births.json arm B
+- Dyl's call ("birth by default", 2026-11-28). Arm A (nobirths) 24/24 byte-MATCH vs
+  ab_dagfix B; zero errors.
+- Panel A vs B: alive +4.58* (t=3.53), peak +9.00* (t=19.3, cap 24 holds), techs
+  +2.96* (more minds carry more knowledge), spoiled -17.71* (more mouths, less
+  waste), food ns, walls/built ns. Extinctions 2 rescued (forest3 0->10, tundra21
+  0->6) vs 1 killed (wetland3 9->0), McNemar p=1.000.
+- Chain: extinct/24 3 -> 2; mean alive 9.75 -> 14.33 — the largest single-round gain
+  in the project. Stack ledger vs pre-stack flips decisively positive: alive +5.33*,
+  spoiled -18.12*, peak +8.29*; residual extinctions alpine21 (brutal by nature, r68)
+  and wetland3 (new knife-edge casualty, replaces forest3/tundra21/forest21 in the
+  club rotation).
+- All four pre-registered success criteria met. The dormant systems births activates
+  (gene recombination, mutations, mind inheritance, childbirth warmth bonds) are now
+  live in every default run — the sim has generations.
