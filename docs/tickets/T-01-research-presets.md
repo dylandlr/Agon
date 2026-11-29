@@ -7,6 +7,7 @@
 | Depends on | — |
 | Changes `code_version` | yes (`lifesim/presets.py`, `scripts/train_phase2.py`) |
 | Size | small |
+| Status | **done 2026-11-28**, with three changes from the text below (see "What was built differently") |
 
 ## Why
 
@@ -27,10 +28,10 @@ length, and a stage 1 config in which every slot holds a living founder.
    # slots and each brain gets 8x the experience of society30 at the same budget.
    # reproduction stays True ON PURPOSE: with_reproduction() is where biological time is scaled
    # (max_age). Without it a "year" of age is 286 ticks and founders die of old age in ~250 days.
-   # With 8 founders in 8 slots no child can be placed, so there are no births.
+   # conception_per_bio_year=0 is what stops births: full slots only do so until the first death.
    "stage1": dict(agents=8, founders=8, reproduction=True, reward_mode="survival",
                   grid=32, steps=128, encoder="conv", slate="caveman", world="living", world_model=True,
-                  episode_years=25, days_per_bio_year=40.0, tick_minutes=30.0),
+                  episode_years=25, days_per_bio_year=40.0, tick_minutes=30.0, conception_per_bio_year=0.0),
    # Stage 2 (D-3): the world the continuous runs start from. 16 founders, room to grow.
    "stage2": dict(agents=32, founders=16, reproduction=True, reward_mode="survival",
                   grid=32, steps=128, encoder="conv", slate="caveman", world="living", world_model=True,
@@ -53,6 +54,20 @@ length, and a stage 1 config in which every slot holds a living founder.
    above for every other caller.
 4. Update the experiment-kind docstring at the top of `experiment.py`, and `README.md` "Running the
    experiments", to list the presets and say which are research and which are showcase.
+
+## What was built differently
+
+1. **Births are stopped by `conception_per_bio_year=0`, not by full slots.** The plan above assumed
+   eight founders in eight slots leave no room for a child. That is true only while all eight
+   live. A death frees a slot, and a child born into it takes over a dead stranger's brain (L-7).
+   The trainer gained `--conception-per-bio-year`; `env.py` already never conceives at probability
+   0 (`tests/test_reproduction.py` pins that).
+2. **`gate` is not in `RESEARCH_KINDS`.** It trains nothing and only reads a root. Guarding it would
+   have made `experiment.py gate --root X` fail on the default preset.
+3. **`--only K` out of range is an error message**, not an `IndexError`.
+4. The test "a 400-tick random roll logs no births" was dropped. Random actions almost never
+   conceive in 400 ticks, so it would pass with conception on. The config-level test
+   (`conception_prob == 0`) is the one that can fail.
 
 ## Tests  (`tests/test_presets.py`, new)
 

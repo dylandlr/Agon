@@ -29,7 +29,8 @@ def build(name: str, gamma: float = 0.997, **over):
         c = living_world(c)
     c = with_time_scale(c, p.get("days_per_year", 40), p["days_per_bio_year"])
     if p["reproduction"]:
-        c = with_reproduction(c, n_founders=p["founders"] or None)
+        births = {} if p.get("conception_per_bio_year") is None else {"conception_per_bio_year": p["conception_per_bio_year"]}
+        c = with_reproduction(c, n_founders=p["founders"] or None, **births)
     c = with_threats(c, predators=1.0, disease=1.0, hazards=1.0)
     c = with_tick_minutes(c, p["tick_minutes"])
     c = dataclasses.replace(c, max_steps=int(round(p["episode_years"] * c.year_length)))

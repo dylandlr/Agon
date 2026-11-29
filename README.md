@@ -481,7 +481,15 @@ part of felt well-being.
 
 ## Running the experiments (Colab or HPRC)
 
-`scripts/experiment.py` runs the thesis experiments with the "society" preset
+**Which preset.** Research runs use 30-minute ticks: `stage1` (8 slots, 8 founders, no births: can
+one agent learn to stay alive), `stage2` (32 slots, 16 founders, births) and `society30` (64 slots,
+8 founders; the config every diagnosis in `docs/MEASUREMENT.md` used). `society`, `tribe` and
+`realtime` have 1-minute ticks and are for show: at that tick length the learner takes at most one
+gradient step per rollout and a 1e8 run covers 0.3 of a generation. A research kind refuses them
+unless `--allow-fine-ticks` is given, and `experiment.py showcase` (formerly `probe`) is the kind
+that runs them. The plan is in `docs/DESIGN.md`; how a result is reported is in `docs/PROTOCOL.md`.
+
+`scripts/experiment.py` defaults to the "society" preset
 (`lifesim/presets.py`: 16 slots, 8 founders, reproduction, survival reward, a RimWorld-sized 250 x 250 world
 (16.7 km across at 1-minute ticks, 280 km^2; it was 32 x 32 until the plant ecology showed 4.6 km^2 cannot feed 16),
 192-tick rollouts, caveman slate, living world, world model), identically on any machine.
@@ -511,9 +519,9 @@ for many generations. The scripted band persists there in 2 of 3 4-year worlds
 - `report`: training results by condition and how each continuous world went.
 
 Everything resumes. Every run records a code version (a hash of `lifesim/*.py`,
-`scripts/train_phase2.py` and `scripts/continuous_world.py`); `--resume` refuses to continue a run
-with different code, and `experiment.py` stops before doing anything if a run it would reuse
-was made by other code. Keep one `--root` per code version: the notebook and the HPRC jobs use
+`scripts/train_phase2.py` and `scripts/continuous_world.py`) and a hash of its arguments;
+`--resume` refuses to continue a run made by different code or under different arguments, and
+`experiment.py` stops before doing anything if a run it would reuse was made by either. Keep one `--root` per code version: the notebook and the HPRC jobs use
 `runs/exp_<code version>`.
 
 **Training worlds run for 25 years** (`--episode-years`, preset 25; it was 10, too short for anyone

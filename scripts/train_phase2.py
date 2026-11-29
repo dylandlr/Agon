@@ -19,16 +19,24 @@ import pickle
 import time
 from pathlib import Path
 
-import jax
 import numpy as np
 
-from lifesim import checkpoint as ckpt
-from lifesim import env as E
-from lifesim.config import EnvConfig, living_world, with_reproduction, with_tick_minutes, with_time_scale
-from lifesim.threats import with_threats  # noqa: E402
-from lifesim.ppo_multi import MAConfig, make_train
-from lifesim import archetypes
+from lifesim import presets
 from lifesim.presets import PRESETS, code_version
+
+
+def _load_simulation():
+    """Import JAX and the simulation. Deferred so that --print-args-hash, which experiment.py calls
+    once per run folder, answers in a fraction of a second (docs/tickets/T-02)."""
+    global jax, ckpt, E, EnvConfig, living_world, with_reproduction, with_tick_minutes, with_time_scale
+    global with_threats, MAConfig, make_train, archetypes
+    import jax
+    from lifesim import archetypes
+    from lifesim import checkpoint as ckpt
+    from lifesim import env as E
+    from lifesim.config import EnvConfig, living_world, with_reproduction, with_tick_minutes, with_time_scale
+    from lifesim.ppo_multi import MAConfig, make_train
+    from lifesim.threats import with_threats
 
 
 def gini(x) -> float:
@@ -188,17 +196,52 @@ def main():
                     help="calendar: 40 compresses a year so winter is learnable; 365 is a real year")
     ap.add_argument("--days-per-bio-year", type=float, default=1.0,
                     help="days per year of age: 1 compresses a life into ~70 days; 365 is real time")
+    ap.add_argument("--conception-per-bio-year", type=float, default=None,
+                    help="with --reproduction: chance that a fertile couple mating regularly conceives within a "
+                         "biological year (EnvConfig default 0.8). 0 switches births off while biological time "
+                         "stays scaled, which is what the stage1 preset does")
     ap.add_argument("--episode-years", type=float, default=1.0,
                     help="training worlds restart after this many years (or when everyone has died); "
                          "a cut-off by the clock is bootstrapped, not treated as death")
     ap.add_argument("--preset", choices=sorted(PRESETS), default=None)
     ap.add_argument("--allow-code-change", action="store_true",
-                    help="resume even though the simulation code changed since the run started")
+                    help="resume even though the simulation code changed since the run started, or a run made "
+                         "before run identity was recorded. Never allows resuming under other arguments")
+    ap.add_argument("--print-args-hash", action="store_true",
+                    help="print this command's run identity (its arguments, less where and how long it runs) "
+                         "and its hash as JSON, and exit without loading the simulation")
     pre, _ = ap.parse_known_args()
     if pre.preset:
         ap.set_defaults(**PRESETS[pre.preset])
     args = ap.parse_args()
     args.code_version = code_version()
+    # A run folder belongs to one argument set (lifesim/presets.py, docs/tickets/T-02).
+    args.args_hash = presets.args_hash(vars(args))
+    if args.print_args_hash:
+        print(json.dumps({"args_hash": args.args_hash, "args": presets.identity(vars(args))}))
+        return
+    hist = Path(args.out) / "history.json"
+    if args.resume and ((Path(args.out) / "checkpoint.pkl").exists() or hist.exists()):
+        # Checked before the simulation is loaded, so a wrong command fails in a second, not after
+        # a compile. A run folder belongs to one code version and one argument set. history.json
+        # alone counts: a run killed before its first checkpoint leaves only that, and another
+        # condition pointed here would otherwise start from scratch and overwrite it.
+        stored = json.load(open(hist))["args"] if hist.exists() else None
+        old = (stored or {}).get("code_version")
+        if old and old != args.code_version and not args.allow_code_change:
+            raise SystemExit(f"{args.out} was trained with code {old}, but this code is {args.code_version}. "
+                             "Start a new run (a new --out), or pass --allow-code-change to mix versions.")
+        if (why := presets.resume_refusal(stored, vars(args), args.allow_code_change)):
+            raise SystemExit(f"{args.out} cannot be resumed by this command: {why}")
+    if not args.reproduction and args.days_per_bio_year != 1.0:
+        # Biological time (growth, fertility, lifespan) is scaled inside with_reproduction(). Without
+        # it the flag used to be accepted and ignored: a year of age stayed 286 ticks and founders
+        # died of old age within about 250 days (docs/REVIEW.md O-6).
+        raise SystemExit(f"--days-per-bio-year {args.days_per_bio_year:g} has no effect without --reproduction: "
+                         "biological time is only scaled when reproduction is on. Add --reproduction (with "
+                         "--conception-per-bio-year 0 if you want no births, as the stage1 preset does), or drop "
+                         "the flag.")
+    _load_simulation()
 
     base = EnvConfig()
     # Scarcity scales both the starting plant stock and regrowth. Scaling regrowth
@@ -217,7 +260,8 @@ def main():
     env_cfg = _dc.replace(env_cfg, language_mode=args.language, writing=args.writing, channel=args.channel)
     env_cfg = with_time_scale(env_cfg, args.days_per_year, args.days_per_bio_year)
     if args.reproduction:
-        env_cfg = with_reproduction(env_cfg, n_founders=args.founders or None)
+        births = {} if args.conception_per_bio_year is None else {"conception_per_bio_year": args.conception_per_bio_year}
+        env_cfg = with_reproduction(env_cfg, n_founders=args.founders or None, **births)
     env_cfg = with_threats(env_cfg, predators=args.predators, disease=args.disease, hazards=args.hazards)
     env_cfg = dataclasses.replace(env_cfg, staged_conditions=args.staged_conditions)
     env_cfg = with_tick_minutes(env_cfg, args.tick_minutes)
@@ -264,11 +308,6 @@ def main():
             json.dump({"args": vars(args), "history": history}, f, indent=1)
         os.replace(tmp, out / "history.json")
     if args.resume and ck_path.exists():
-        old = json.load(open(out / "history.json"))["args"].get("code_version") \
-            if (out / "history.json").exists() else None
-        if old and old != args.code_version and not args.allow_code_change:
-            raise SystemExit(f"{out} was trained with code {old}, but this code is {args.code_version}. "
-                             "Start a new run (a new --out), or pass --allow-code-change to mix versions.")
         state = ckpt.load(ck_path)
         runner, pop, start = state["runner"], state["pop"], int(state["update"])
         history = json.load(open(out / "history.json"))["history"] if (out / "history.json").exists() else []

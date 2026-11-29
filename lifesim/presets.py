@@ -3,6 +3,7 @@ and a fingerprint of the simulation code, so runs from different versions are ne
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 # The current design: a reproducing society on a RimWorld-sized 250 x 250 world (at 1-minute ticks
@@ -33,6 +34,21 @@ PRESETS = {
     "society30": dict(agents=64, founders=8, reproduction=True, reward_mode="survival",
                       grid=32, steps=128, encoder="conv", slate="caveman", world="living", world_model=True,
                       episode_years=25, days_per_bio_year=40.0, tick_minutes=30.0),
+    # Stage 1 of the research plan (docs/DESIGN.md D-2): founders only. 8 slots, 8 adults, so no
+    # compute goes to empty slots and each brain gets 8x the experience of society30 for the same
+    # budget; otherwise the society30 world, tick and clock, so results can be set beside it.
+    # reproduction stays True ON PURPOSE: with_reproduction() is where biological time is scaled
+    # (max_age). Without it a year of age is 286 ticks and founders die of old age in ~250 days.
+    # conception_per_bio_year=0 is what stops births. Eight founders in eight slots leave no room
+    # for a child only until the first death frees a slot, and a child born into it would take over
+    # a dead stranger's brain, which is what this stage exists to avoid.
+    "stage1": dict(agents=8, founders=8, reproduction=True, reward_mode="survival",
+                   grid=32, steps=128, encoder="conv", slate="caveman", world="living", world_model=True,
+                   episode_years=25, days_per_bio_year=40.0, tick_minutes=30.0, conception_per_bio_year=0.0),
+    # Stage 2 (D-3): the world the continuous runs start from. 16 founders, room to grow, births on.
+    "stage2": dict(agents=32, founders=16, reproduction=True, reward_mode="survival",
+                   grid=32, steps=128, encoder="conv", slate="caveman", world="living", world_model=True,
+                   episode_years=25, days_per_bio_year=40.0, tick_minutes=30.0),
     # A band large enough for culture to accumulate: 64 slots (24 founders) on a 300 x 300 world
     # (RimWorld's large map; 400 km^2),
     # so food and space, not the slot count, limit numbers. About 4.5x the compute of "society".
@@ -59,3 +75,52 @@ def code_version() -> str:
         h.update(f.name.encode())
         h.update(f.read_bytes())
     return h.hexdigest()[:12]
+
+
+# ---------------------------------------------------------------- run identity (docs/tickets/T-02)
+# code_version says which CODE made a run. It says nothing about the ARGUMENTS, so two conditions
+# sharing a folder used to resume each other's checkpoints unless the differing flag happened to be
+# one of the two checked by name. A run folder now belongs to one argument set.
+#
+# Left out of the identity: where the run is written, how often it logs or checkpoints, and how
+# long it runs -- extending a run is legitimate. agent_chunk is out too: it computes the same
+# gradients in smaller pieces, and a run that ran out of memory must be resumable with it.
+VOLATILE = frozenset({"out", "resume", "log_every", "ckpt_every", "ticks", "memory_report", "allow_code_change",
+                      "code_version", "args_hash", "print_args_hash", "agent_chunk"})
+
+
+def _plain(v):
+    """A value as it reads back from history.json (tuples become lists, paths become strings)."""
+    return json.loads(json.dumps(v, default=str))
+
+
+def identity(args: dict) -> dict:
+    """The part of a run's arguments that makes it the run it is."""
+    return {k: _plain(v) for k, v in sorted(args.items()) if k not in VOLATILE}
+
+
+def args_hash(args: dict) -> str:
+    """Short hash of a run's identity. Same on every machine; unchanged by --out, --ticks, --resume."""
+    return hashlib.sha256(json.dumps(identity(args), sort_keys=True).encode()).hexdigest()[:12]
+
+
+def args_diff(old: dict, new: dict) -> dict:
+    """{key: (old, new)} for every identity argument that differs. A key one side lacks reads None."""
+    a, b = identity(old), identity(new)
+    return {k: (a.get(k), b.get(k)) for k in sorted(set(a) | set(b)) if a.get(k) != b.get(k)}
+
+
+def resume_refusal(stored: dict | None, args: dict, allow: bool) -> str | None:
+    """Why this command may not resume the run whose history.json holds `stored`, or None if it may.
+
+    `allow` (--allow-code-change) lets a run from before the hash existed be resumed. It never lets
+    a run be resumed under different arguments: that is a different experiment, not a newer one."""
+    if not stored or "args_hash" not in stored:
+        return None if allow else ("the run has no args_hash (it was made before run identity was recorded, or its "
+                                   "history.json is missing), so it cannot be checked. Start a new --out, or pass "
+                                   "--allow-code-change to resume it anyway.")
+    if stored["args_hash"] == args_hash(args):
+        return None
+    diff = args_diff(stored, args)
+    what = ", ".join(f"{k}: {o!r} -> {n!r}" for k, (o, n) in diff.items()) or "the stored hash does not match its own arguments"
+    return f"the run was started with other arguments ({what}). That is a different experiment: use a new --out."

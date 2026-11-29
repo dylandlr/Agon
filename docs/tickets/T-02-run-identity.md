@@ -7,6 +7,7 @@
 | Depends on | — |
 | Changes `code_version` | yes (`scripts/train_phase2.py`) |
 | Size | small |
+| Status | **done 2026-11-28**, with four changes from the text below (see "What was built differently") |
 
 ## Why
 
@@ -40,6 +41,27 @@ One rule instead of a growing list: a run directory belongs to one argument set.
 4. Append one line per started run to `<root>/registry.jsonl`:
    `{"time", "kind", "design", "code_version", "args_hash", "argv"}`.
 5. `docs/MEASUREMENT.md` §2: replace the two-argument explanation with the rule.
+
+## What was built differently
+
+1. **The hash lives in `lifesim/presets.py`** (`VOLATILE`, `identity`, `args_hash`, `args_diff`,
+   `resume_refusal`), beside `code_version`, so the trainer and the harness share one definition
+   and it can be tested without starting the trainer.
+2. **`agent_chunk` is not part of a run's identity.** It computes the same gradients in smaller
+   pieces. A run that ran out of memory has to be resumable with it.
+3. **The trainer checks before it loads the simulation.** `--print-args-hash` and a refused
+   `--resume` both answer in under a second; JAX is imported only after both.
+4. **`--allow-code-change` never allows other arguments.** It admits a run from before the hash
+   existed and nothing else.
+5. **`tests/test_lambda_guard.py` is kept, not folded in.** A folder with no recorded identity is
+   still checked on the two named arguments, and those tests pin that path.
+6. `registry.jsonl` is written for the kinds that train through `do_item` (`validate`, `core`,
+   `archetypes`, `showcase`). The continuous-world kinds do not register yet.
+7. **A folder that holds only `history.json` is protected as well.** A run killed before its first
+   checkpoint leaves nothing else, and another condition pointed there with `--resume` used to
+   start from scratch and overwrite it. Found when the stage 1 smoke run was killed for memory and
+   the next command, under other arguments, was not refused. Both the trainer and `stale()` now
+   check any folder with a recorded identity, with or without weights.
 
 ## Tests  (`tests/test_run_identity.py`, new; fold in `tests/test_lambda_guard.py`)
 

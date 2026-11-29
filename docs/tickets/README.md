@@ -52,9 +52,9 @@ flowchart TB
 
 | # | ticket | stage | fixes | size | needs a GPU |
 |---|---|---|---|---|---|
-| [T-01](T-01-research-presets.md) | Research presets; the wrong tick length is refused | foundation | O-4, E-2, L-4, C-1 | S | no |
-| [T-02](T-02-run-identity.md) | A run resumes only under the command that started it | foundation | C-7 | S | no |
-| [T-03](T-03-evidence-tooling.md) | Runs → table with intervals; read November's ablations | foundation | E-1, E-3 | M | no (needs Drive) |
+| [T-01](T-01-research-presets.md) | **done** — Research presets; the wrong tick length is refused | foundation | O-4, E-2, L-4, C-1 | S | no |
+| [T-02](T-02-run-identity.md) | **done** — A run resumes only under the command that started it | foundation | C-7 | S | no |
+| [T-03](T-03-evidence-tooling.md) | **tooling done; November table open** — Runs → table with intervals | foundation | E-1, E-3 | M | no (needs the Drive files) |
 | [T-04](T-04-need-dependence-probe.md) | Every log says whether behaviour depends on need; entropy and critic fit that can be trusted | foundation | D-11, L-9, L-15 | M | no |
 | [T-05](T-05-preflight.md) | Know whether a run fits and how long it takes | foundation | C-3 | S | to fill the table |
 | [T-06](T-06-hygiene.md) | Fast tests, append-only log, docs that match | foundation | C-5, C-6, E-5 | S | no |

@@ -84,7 +84,11 @@ Each decision names what it settles, the evidence, what was rejected, and what w
   1e8 instead of 1.56M (L-4). It also removes a contradiction: once a child is born, one slot holds
   different people in different replica worlds, so "one individual, B parallel lives" is only true
   of founders (review L-13).
-- **How.** `stage1`: 8 slots, 8 founders, reproduction off, 25-year clock, 16–32 worlds.
+- **How.** `stage1`: 8 slots, 8 founders, 25-year clock, 16–32 worlds. Reproduction stays switched
+  on, because that is where biological time is scaled (review O-6), and conception is set to zero.
+  I first wrote that full slots would be enough to stop births. That holds only until the first
+  founder dies: the freed slot could take a newborn, who would get a dead stranger's brain (L-7).
+  Found while building T-01; the preset sets `conception_per_bio_year=0`.
 - **Not the main line, now a condition (your answer, 2026-11-28).** A brain shared across agents
   was ruled out and is now a test-bed condition (T-26): shared trunk with own heads, and fully
   shared, against own brains on the same seeds. It is also the cleanest test of L-4, because a

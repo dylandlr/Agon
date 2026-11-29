@@ -737,6 +737,15 @@ fastest way to tell. It is still fully diagnosable from `history.json`, and resu
 
 1. **`code_version` must match.** `--resume` refuses a checkpoint from different code unless you
    pass `--allow-code-change`. This guard is correct; do not routinely override it.
+   **The arguments must match too.** Each run records `args_hash`, a hash of every argument that
+   makes it the run it is (everything except where it is written, how often it logs or
+   checkpoints, how long it runs and `--agent-chunk`). `--resume` refuses a folder made under other
+   arguments and names the ones that differ; nothing overrides that, because it is a different
+   experiment and not a newer one. `experiment.py` applies the same rule before it starts anything,
+   and appends every run it starts to `<root>/registry.jsonl`. This replaced a check on two
+   arguments by name (`gae_lambda`, `hazard_coef`); any other flag could resume another condition's
+   checkpoint. `python scripts/train_phase2.py <args> --print-args-hash` shows what a command would
+   record. Folders from before this existed carry no hash and are checked on those two only.
 2. **`population.pkl` is tied to the `Genotype` field count at the time it was written.** Adding a
    trait changes the NamedTuple's arity, so newer code cannot unpickle an older `population.pkl`.
    To analyse an old run, check out the commit whose `code_version` matches that run. Drive run
@@ -998,14 +1007,17 @@ about the Oct 2026 proposal being authoritative — it is dated and the system h
 deliberately. It is that an 8-agent cooperation measurement and a 64-slot multi-generation run
 cannot share one config without conflating them.
 
-| | `core` (cooperation) | emergence (`validate`, Master's track) |
-|---|---|---|
-| Agents | 8 fixed | 64 slots, 8 founders, reproduction |
-| Episode | 1 year, 1,920 ticks | 25 years, 48,000 ticks |
-| Why | its 7 metrics need no birth | a founder is fertile at 15 bio years x 40 days = **600 days**, so one generation needs ~15 years |
-| Denominator | every slot (`1/N`) | `--share-living` |
-| Peak update memory | ~1.5 GiB | ~12 GiB, needs `--agent-chunk` |
-| Steps per learner at 1e8 | 12.5M | 1.56M |
+| | `core` (cooperation) | emergence (`validate`, Master's track) | **`stage1`** (RQ1: can one agent learn to stay alive) |
+|---|---|---|---|
+| Agents | 8 fixed | 64 slots, 8 founders, reproduction | 8 slots, 8 founders, conception off |
+| Episode | 1 year, 1,920 ticks | 25 years, 48,000 ticks | 25 years, 48,000 ticks |
+| Why | its 7 metrics need no birth | a founder is fertile at 15 bio years x 40 days = **600 days**, so one generation needs ~15 years | every slot holds a living learner, on the world and clock already diagnosed |
+| Denominator | every slot (`1/N`) | `--share-living` | every slot |
+| Peak update memory | ~1.5 GiB | ~12 GiB, needs `--agent-chunk` | not yet measured for this shape (`--memory-report`) |
+| Steps per learner at 1e8 | 12.5M | 1.56M | 12.5M |
+
+`stage1` is the config for RQ1 and for gates G0 and G1 (`docs/DESIGN.md` D-2). It is `society30`
+with 8 slots and no births; `--preset stage1`. Everything in §0 was measured on `society30`.
 
 `core` pins `--agents 8 --founders 8 --episode-years 1` per item. Running it on the emergence config
 produced three failures at once: the Colab OOM (64 copies of a 404,971-parameter network, ~12 GiB),

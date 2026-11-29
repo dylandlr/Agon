@@ -33,7 +33,8 @@ gate      Did the validated caveman agents persist in their continuous world (bi
           born there reaching fertile age)? core, archetypes,
           inheritance and stress refuse to start until it passes (--skip-gate to override), so
           hours are not spent on agents that cannot persist.
-probe     The current world as it now stands, on the 250 x 250 "society" preset (1-minute ticks),
+showcase  (was `probe`; the old name still works.) NOT a research experiment: the world as it now
+          stands, on the 250 x 250 "society" preset (1-minute ticks),
           excretion off, sleep-consolidated learning on: the full run, the same without sleep
           learning, with caves underground, and with a grounded language (each symbol a word), each
           followed by its continuous world (playback pages with the Decisions tab), plus a baseline
@@ -41,6 +42,14 @@ probe     The current world as it now stands, on the 250 x 250 "society" preset 
           On an A100 (40 GB) use --worlds 24 --agent-chunk 4 (about 21 GB; 64 worlds do not fit).
 report    Training results grouped by condition (scripts/compare_runs.py) and a table of how each
           continuous world went.
+
+Presets (--preset, lifesim/presets.py). Research runs use 30-minute ticks:
+  stage1     8 slots, 8 founders, no births: can one agent learn to stay alive? (docs/DESIGN.md D-2)
+  stage2     32 slots, 16 founders, births: where the continuous worlds start from
+  society30  64 slots, 8 founders: the config every run in docs/MEASUREMENT.md used
+Showcase presets, 1-minute ticks: society, tribe, realtime. Below 30 minutes the learner takes at
+most one gradient step per rollout and a 1e8 run covers 0.3 of a generation (docs/REVIEW.md 2.2),
+so a research kind refuses them unless --allow-fine-ticks is given.
 
 Everything resumes: finished runs are skipped, unfinished ones continue from their checkpoint.
 A run trained with other code is never reused: the driver stops before any work and lists it
@@ -52,17 +61,23 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
+from lifesim import presets  # noqa: E402
 from lifesim.presets import PRESETS, code_version  # noqa: E402
 sys.path.insert(0, str(HERE))
 from society_data import day_length_of  # noqa: E402
 
 PRESET = "society"
+# Kinds that train or simulate for a research question. They refuse a preset with ticks under 30
+# minutes (docs/DESIGN.md D-1). `gate` and `report` only read a root; `showcase` is for show.
+RESEARCH_KINDS = ("validate", "core", "archetypes", "placed", "culture", "inheritance", "stress", "stage1", "g0", "g1")
 # Shock, start day, length (days), strength (lifesim/threats.py)
 STRESS = [("famine", "famine:40:10:0.2"), ("plague", "plague:40:10:10"), ("predators", "predators:40:10:3"),
           ("cold", "cold:40:10:10"), ("drought", "drought:40:10:2")]
@@ -100,7 +115,7 @@ def items(kind, args=None):
         return [(f"{cond}_r{r}", ["--seed", str(31 + r), "--map-seed", "21", "--inherit", "innate"]
                  + (["--imitation", "0"] if cond == "solitary" else []))
                 for cond in ("social", "solitary") for r in range(reps)]
-    if kind == "probe":
+    if kind == "showcase":
         base = ["--no-excretion"]
         return [("full", base), ("no_sleep_learning", base + ["--no-sleep-learning"]),
                 ("caves", base + ["--underground"]), ("grounded_language", base + ["--language", "grounded"])]
@@ -187,32 +202,81 @@ def hazard_of(run_dir: Path):
     return json.load(open(f))["args"].get("hazard_coef", 0.0) if f.exists() else None
 
 
+def args_of(run_dir: Path):
+    f = run_dir / "history.json"
+    return json.load(open(f))["args"] if f.exists() else {}
+
+
+def train_cmd(name, extra, args, kind):
+    """The training command for one design, exactly as do_item runs it."""
+    out = Path(args.root) / kind / name
+    a = PRESETS[PRESET]
+    ticks = int(args.agent_steps / (args.worlds * a["agents"]))
+    ticks = max(a["steps"], ticks // a["steps"] * a["steps"])
+    return [sys.executable, str(HERE / "train_phase2.py"), "--preset", PRESET, "--worlds", str(args.worlds),
+            "--ticks", str(ticks), "--log-every", str(args.log_every),
+            "--gae-lambda", str(args.gae_lambda), "--hazard-coef", str(args.hazard_coef),
+            "--ckpt-every", str(args.ckpt_every), "--out", str(out), "--resume",
+            *(["--agent-chunk", str(args.agent_chunk)] if getattr(args, "agent_chunk", 0) else []), *extra]
+
+
+def trainer_identity(cmd):
+    """{"args_hash", "args"}: what the trainer would record as this command's identity. Asked of the
+    trainer itself, so presets and defaults are resolved exactly as a real run resolves them. It
+    answers without loading the simulation (train_phase2.py --print-args-hash)."""
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(filter(None, [str(HERE.parent), os.environ.get("PYTHONPATH")]))}
+    p = subprocess.run([*cmd[:2], "--print-args-hash", *cmd[2:]], capture_output=True, text=True, env=env)
+    if p.returncode != 0:
+        raise SystemExit(f"could not work out the run identity of: {' '.join(cmd)}\n{p.stderr[-2000:]}")
+    return json.loads(p.stdout)
+
+
+def register(root, kind, design, cmd):
+    """Append one line to <root>/registry.jsonl for a run that is about to start: the record of
+    which command made which folder, kept even if the folder is later deleted."""
+    line = {"time": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "kind": kind, "design": design,
+            "code_version": code_version(), "args_hash": trainer_identity(cmd)["args_hash"], "argv": cmd[1:]}
+    Path(root).mkdir(parents=True, exist_ok=True)
+    with open(Path(root) / "registry.jsonl", "a") as f:
+        f.write(json.dumps(line) + "\n")
+
+
 def stale(args, kind, todo):
-    """Runs this command would reuse or resume that were made by other code, or at another setting.
+    """Runs this command would reuse or resume that were made by other code or by other arguments.
 
-    Neither lambda nor the hazard coefficient is in code_version (which hashes code, not arguments)
-    or in the run path, so without this check a run at one setting silently resumes the other's
-    checkpoint in the same design folder and the comparison the run exists to make is void -- with
-    nothing in the output saying so. docs/MEASUREMENT.md 5d.
+    code_version hashes code, not arguments, and the run path holds only the design's name. So a
+    run under one setting used to resume another's checkpoint in the same folder, and the
+    comparison the run existed to make was void with nothing in the output saying so. Two
+    arguments (gae_lambda, then hazard_coef) were each added to this check by name after being
+    caught. Now there is one rule: the folder's recorded identity must equal the identity of the
+    command about to run (lifesim/presets.py, docs/tickets/T-02).
 
-    hazard_coef was added to this check later than --hazard-coef itself, which is a gap worth
-    naming: the flag shipped with help text saying to use a separate --root per value and no guard
-    enforcing it, so the baseline-versus-hazard A/B was exactly as silently corruptible as the
-    lambda A/B this function was written for."""
+    A folder with no recorded identity predates the rule. It is checked the old way, on the two
+    named arguments, which is everything that could be known about it."""
     now, bad = code_version(), []
     want_lam = getattr(args, "gae_lambda", 0.95)
     want_haz = getattr(args, "hazard_coef", 0.0)
-    dirs = [Path(args.root) / kind / name for name, _ in todo] if kind in ("validate", "core", "archetypes", "probe") \
-        else [Path(args.root) / "validate" / "caveman"]
-    for d in dirs:
+    runs = [(kind, name, extra) for name, extra in todo] if kind in ("validate", "core", "archetypes", "showcase") \
+        else [("validate", "caveman", [])]
+    for k, name, extra in runs:
+        d = Path(args.root) / k / name
         v = version_of(d)
-        if (d / "params.msgpack").exists() or (d / "checkpoint.pkl").exists():
+        had = args_of(d)
+        # A folder with a recorded identity is checked even with no weights in it: a run killed
+        # before its first checkpoint leaves history.json alone, and it is still that run's folder.
+        if (d / "params.msgpack").exists() or (d / "checkpoint.pkl").exists() or "args_hash" in had:
             if v != now:
                 bad.append(f"{d} (code {v})")
-            elif (had := lambda_of(d)) != want_lam:
-                bad.append(f"{d} (gae_lambda {had}, this run wants {want_lam})")
-            elif (had := hazard_of(d)) != want_haz:
-                bad.append(f"{d} (hazard_coef {had}, this run wants {want_haz})")
+            elif "args_hash" in had:
+                want = trainer_identity(train_cmd(name, extra, args, k))
+                if want["args_hash"] != had["args_hash"]:
+                    diff = presets.args_diff(had, want["args"])
+                    bad.append(f"{d} (" + (", ".join(f"{key} {o!r}, this run wants {n!r}" for key, (o, n) in diff.items())
+                                           or "stored identity does not match its own arguments") + ")")
+            elif (lam := lambda_of(d)) != want_lam:
+                bad.append(f"{d} (gae_lambda {lam}, this run wants {want_lam})")
+            elif (haz := hazard_of(d)) != want_haz:
+                bad.append(f"{d} (hazard_coef {haz}, this run wants {want_haz})")
     return bad
 
 
@@ -252,22 +316,16 @@ def gate(root, adult_days=15.0, day_length=None):
 def do_item(name, extra, args, kind):
     out = Path(args.root) / kind / name
     out.parent.mkdir(parents=True, exist_ok=True)
-    a = PRESETS[PRESET]
-    ticks = int(args.agent_steps / (args.worlds * a["agents"]))
-    ticks = max(a["steps"], ticks // a["steps"] * a["steps"])
     if not (out / "params.msgpack").exists():
-        cmd = [sys.executable, str(HERE / "train_phase2.py"), "--preset", PRESET, "--worlds", str(args.worlds),
-               "--ticks", str(ticks), "--log-every", str(args.log_every),
-               "--gae-lambda", str(args.gae_lambda), "--hazard-coef", str(args.hazard_coef),
-               "--ckpt-every", str(args.ckpt_every), "--out", str(out), "--resume",
-               *(["--agent-chunk", str(args.agent_chunk)] if getattr(args, "agent_chunk", 0) else []), *extra]
+        cmd = train_cmd(name, extra, args, kind)
+        register(args.root, kind, name, cmd)
         if run(cmd, f"{out}.log") != 0:
             raise SystemExit(f"training {name} failed; see {out}.log")
     else:
         print(f"{name}: trained", flush=True)
     cont = out / "continuous"
     if args.days > 0 and not (cont / "finished").exists():
-        pb_days = args.playback_days if args.playback_days is not None else (0.25 if kind == "probe" else None)
+        pb_days = args.playback_days if args.playback_days is not None else (0.25 if kind == "showcase" else None)
         cmd = [sys.executable, str(HERE / "continuous_world.py"), "--run", str(out), "--days", str(args.days),
                "--chunk-days", "5", "--playback-every", str(args.playback_every), "--seed", "21",
                "--out-dir", str(cont), *(["--playback-days", str(pb_days)] if pb_days is not None else [])]
@@ -280,7 +338,7 @@ def do_item(name, extra, args, kind):
 def do_baseline_decisions(args):
     """Untrained brains deciding in the probe's world: the baseline the trained runs' playbacks are
     read against (what a fresh network does before any learning)."""
-    out = Path(args.root) / "probe" / "baseline_decisions.html"
+    out = Path(args.root) / "showcase" / "baseline_decisions.html"
     if out.exists():
         print("baseline decisions: done", flush=True)
         return
@@ -423,7 +481,7 @@ def report(root):
     if len(versions) > 1:
         print(f"WARNING: runs come from {len(versions)} code versions {sorted(map(str, versions))}; "
               "compare_runs keeps them apart", flush=True)
-    for kind in ("validate", "probe", "core", "archetypes"):
+    for kind in ("validate", "showcase", "core", "archetypes"):
         group = [str(r) for r in runs if r.parent.name == kind]
         if group:
             print(f"\n=== {kind}: training (last 20% of each run, mean and 95% interval over seeds)")
@@ -495,7 +553,7 @@ def report(root):
     if (cav / "lives.json").exists():
         print("\n=== hierarchy in the caveman continuous world (scripts/hierarchy.py)")
         print("\n".join(hierarchy.render(hierarchy.analyse(World(cav)))))
-    for kind in ("validate", "probe", "core", "archetypes"):
+    for kind in ("validate", "showcase", "core", "archetypes"):
         if list((root / kind).glob("*/continuous/lives.json")):
             print(f"\n=== {kind}: roles agents fell into (scripts/archetypes.py)")
             subprocess.run([sys.executable, str(HERE / "archetypes.py"), str(root / kind)])
@@ -503,7 +561,7 @@ def report(root):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("kind", choices=["validate", "probe", "core", "archetypes", "placed", "culture", "inheritance", "stress",
+    ap.add_argument("kind", choices=["validate", "showcase", "probe", "core", "archetypes", "placed", "culture", "inheritance", "stress",
                                      "gate", "report"])
     ap.add_argument("--root", required=True)
     ap.add_argument("--worlds", type=int, default=64)
@@ -538,7 +596,7 @@ def main():
                          "176-tick window. Use a separate --root per value")
     ap.add_argument("--only", type=int, default=None, help="run just item K (HPRC array task)")
     ap.add_argument("--playback-days", type=float, default=None,
-                    help="days kept in each continuous-world playback page (probe default 0.25: at 1-minute "
+                    help="days kept in each continuous-world playback page (showcase default 0.25: at 1-minute "
                          "ticks a whole day on a 250 x 250 map is a very large page)")
     ap.add_argument("--agent-chunk", type=int, default=0,
                     help="passed to training: agents per chunk in the update (less memory; 4 on an A100 for society)")
@@ -550,9 +608,21 @@ def main():
                     help="archetypes / placed: comma-separated archetypes or 'all' (lifesim/archetypes.py); "
                          "default tyrant,saint for archetypes, all for placed")
     ap.add_argument("--replicates", type=int, default=4, help="culture: worlds per condition")
+    ap.add_argument("--allow-fine-ticks", action="store_true",
+                    help="let a research kind run on a preset with ticks under 30 minutes (see Presets above)")
     args = ap.parse_args()
     global PRESET
     PRESET = args.preset
+    if args.kind == "probe":
+        print("`probe` was renamed `showcase`: it is the 1-minute world for show, not a measurement, and the old "
+              "name got a research comparison sized on the wrong config. Running `showcase`.", flush=True)
+        args.kind = "showcase"
+    minutes = PRESETS[PRESET]["tick_minutes"]
+    if args.kind in RESEARCH_KINDS and minutes < 30 and not args.allow_fine_ticks:
+        raise SystemExit(f"`{args.kind}` is a research experiment and `{PRESET}` has {minutes:g}-minute ticks. Below 30 "
+                         "minutes the learner takes at most one gradient step per rollout and a 1e8 run covers 0.3 "
+                         "of a generation (docs/REVIEW.md 2.2). Use --preset stage1 or society30, or pass "
+                         "--allow-fine-ticks.")
     if args.kind == "report":
         return report(args.root)
     if args.kind == "gate":
@@ -562,19 +632,21 @@ def main():
     print(f"code version {code_version()}", flush=True)
     todo = items(args.kind, args)
     if args.only is not None:
+        if not 0 <= args.only < len(todo):
+            raise SystemExit(f"--only {args.only}: `{args.kind}` has {len(todo)} items (0 to {len(todo) - 1})")
         todo = [todo[args.only]]
     bad = stale(args, args.kind, todo)
     if bad:
-        raise SystemExit("These runs would be reused or resumed but were made by other code, or at "
-                         "another gae_lambda or hazard_coef:\n  "
+        raise SystemExit("These runs would be reused or resumed but were made by other code or under other "
+                         "arguments (gae_lambda, hazard_coef, or any other flag):\n  "
                          + "\n  ".join(bad) + f"\nUse a fresh --root per code version (now "
-                         f"{code_version()}), per gae_lambda and per hazard_coef (results from "
-                         "different settings must not be mixed).")
-    if args.kind not in ("validate", "probe") and not args.skip_gate:
+                         f"{code_version()}) and per setting: a run folder belongs to one command, and "
+                         "results from different settings must not be mixed.")
+    if args.kind not in ("validate", "showcase") and not args.skip_gate:
         ok, lines = gate(args.root)
         if not ok:
             raise SystemExit("\n".join(lines))
-    if args.kind == "probe" and args.only is None:
+    if args.kind == "showcase" and args.only is None:
         do_baseline_decisions(args)              # first: it needs no training (untrained brains deciding)
     for name, extra in todo:
         if args.kind == "inheritance":
