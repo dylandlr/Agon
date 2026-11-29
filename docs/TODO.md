@@ -2685,3 +2685,26 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   in winter 1) — single-seed spot on a known-marginal world, panel adjudicates.
 - Visual verified: wetland21 t2600 (openings undiscovered) shows unbroken wall runs —
   no window gaps — exactly the fog the design asked for.
+
+## r69 verdict — DAGFIX SHIPS; NEW REFERENCE ab_dagfix.json arm B
+- Arm A (nodagfix) 24/24 byte-MATCH vs ab_crewf B; zero errors. Panel A vs B: ALL
+  metrics ns; extinction discordants 1 rescued (forest21) vs 2 killed (forest3,
+  tundra21), McNemar p=1.000. 'openings' is alive: 10/24 worlds discover it within
+  their first ten techs. Design-ordered round (Dyl: hard DAG, windows as explicit tech).
+- THE KNIFE-EDGE CLUB, named: alpine21, forest3, forest21, tundra21, wetland3 rotate
+  between 0 and 3-9 alive across the last four references with no monotone trend.
+  Per-world rescue/kill attribution at this margin is rotation noise; the ledger now
+  tracks the aggregate instead:
+    reference   extinct/24   mean alive
+    buildt2         0           9.00
+    t1free          2           8.88
+    crewf           2           9.58
+    dagfix          3           9.75
+  The stack trades TAIL RISK for MEAN performance: richer dynamics lift average worlds
+  and make marginal ones fully lethal. Stack ledger vs pre-stack: alive +0.75 ns,
+  peak -0.71* (first significant ledger negative — smaller peak populations), walls
+  -6.25 t=-2.06 (hair under threshold, intended plan-gating shape).
+- DESIGN QUESTION FOR DYL: is 3/24 extinct the intended brutality (extinction stories
+  are stories in an observation game), or should the next measured round be BIRTHS
+  default-on (queued since r5x) — the natural anti-extinction mechanism, letting
+  near-wiped colonies actually recover instead of bleeding out?
