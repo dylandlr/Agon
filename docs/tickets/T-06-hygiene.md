@@ -7,7 +7,7 @@
 | Depends on | — |
 | Changes `code_version` | yes (`scripts/train_phase2.py`) |
 | Size | small |
-| Status | **step 3 done 2026-11-29** (`history.jsonl`, 9 tests). Step 4's two `MEASUREMENT.md` items were done on 2026-11-28. Open: step 1 (fast test tier), step 2 (CI), and the `README.md` opening in step 4 |
+| Status | **step 3 done 2026-11-29** (`history.jsonl`, 9 tests). Step 4's two `MEASUREMENT.md` items were done on 2026-11-28. Open: step 1 (fast test tier; first full run done 2026-11-30, 562/562 passed, timings partial, see below), step 2 (CI), and the `README.md` opening in step 4 |
 
 ## Steps
 
@@ -28,6 +28,34 @@
      wrong for the runs it describes (they took 16 steps per rollout). Replace with what is known:
      the cause of the unfitted critic is open, and `REVIEW.md` §2.5–2.7 lists three candidates.
    - `MEASUREMENT.md` §5c: add the `stage1` column.
+
+## Evidence for step 1: the first full run (2026-11-30)
+
+The whole suite was run once on the sandbox (2 CPUs, about 8 GB RAM, no GPU, `JAX_PLATFORMS=cpu`,
+one process, no `-n`). **562 of 562 passed, none failed.** Commit `80d2e89`, `code_version`
+`63300ddd75f3`.
+
+- **It does not fit in one two-hour batch.** The first batch reached 501 tests at the two-hour
+  limit; the rest took two more batches. Total wall time was over three hours.
+- **Memory.** One process grows to about 5.9 GB and then stays there. On a machine with 8 GB that
+  is close to the limit; on 4 GB it would not run in one process.
+- **One test is most of the time.** `test_viability.py::test_a_competent_band_persists_and_its_children_reproduce`
+  took **4,186 s (1 h 10 min)** alone. Its comment says it is sized for CI's CPUs; CI gives each
+  shard 120 minutes, so it fits there, but it is the first test to mark `slow`.
+- **Other tests over 20 s that were timed:**
+
+  | test | seconds |
+  |---|---|
+  | `test_world_model.py::test_world_model_learns_to_predict_its_own_state` | 134.9 |
+  | `test_world_model.py::test_learner_on_outside_experience_matches_learning_with_acting_values` | 87.6 |
+  | `test_world.py::test_classic_world_has_only_the_four_old_grounds_and_no_weather_fields_in_use` | 44.3 |
+  | `test_world.py::test_rain_is_local_and_moves_with_the_wind` | 25.8 |
+  | `test_world.py::test_drinking_marsh_desert_thirst_and_snow_slows_walking` | 22.0 |
+
+- **What is missing.** Per-test times for the first 501 tests were lost: that batch was stopped at
+  the limit before pytest printed its `--durations` table. So the list above is not the full set
+  of tests over 20 s. Step 1 still needs one timing pass over those 501 (in batches that each
+  finish well inside two hours, with `--durations=0` written to a file per batch).
 
 ## What was built differently (step 3)
 

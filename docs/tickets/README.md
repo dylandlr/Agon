@@ -59,7 +59,7 @@ flowchart TB
 | [T-03](T-03-evidence-tooling.md) | **tooling done; November table open** — Runs → table with intervals | foundation | E-1, E-3 | M | no (needs the Drive files) |
 | [T-04](T-04-need-dependence-probe.md) | **done** — Every log says whether behaviour depends on need; entropy and critic fit that can be trusted | foundation | D-11, L-9, L-15 | M | no |
 | [T-05](T-05-preflight.md) | **script done; needs your GPU for the table** — Know whether a run fits and how long it takes | foundation | C-3, C-8 | S | to fill the table |
-| [T-06](T-06-hygiene.md) | **log done; fast tier, CI and README opening open** — Fast tests, append-only log, docs that match | foundation | C-5, C-6, E-5 | S | no |
+| [T-06](T-06-hygiene.md) | **log done; full suite passed 2026-11-30 (562/562); fast tier, CI and README opening open** — Fast tests, append-only log, docs that match | foundation | C-5, C-6, E-5 | S | no |
 | [T-07](T-07-imitation.md) | What copying and the retention loss each do; copying off for stage 1 | G0 | L-1, L-9, E-4, E-6 | M | yes |
 | [T-08](T-08-world-model.md) | What the world model does to the brain, measured; imagination skipped | G0 | L-2, L-10, C-2 | M | yes |
 | [T-09](T-09-critic.md) | Standard equipment for the critic, judged on death ranking (T-27) | G0 | L-5, L-6, L-15 | M | yes |
