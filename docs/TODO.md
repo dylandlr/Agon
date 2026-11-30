@@ -2849,3 +2849,17 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - r71's claim ('losses key on summed experience') was half right (41% + part of the
   unattributed) and its implied mechanism (death waves) was wrong — owned. Decision on
   the next lever is Dyl's.
+
+## r74-r76 — Dyl's call: apprenticeship AND proud memories AND stories (chained, one flag each)
+- r74 APPR (noappr): anyone awake within 2 tiles of a kill/catch gains +0.5 of that
+  experience (hunt/fish/spearfish). No r() draws. Targets r73b's specialist mechanism.
+- r75 PRIDE (nopride): REM weights hunt/fish gains 0.45-0.75, a FIRST kill 0.85 (birth-
+  level), so hunters keep those memories (r73b: zero hunt memories kept before).
+- r76: re-test the parked STORY (opt-in) on top of both — now hunters have tales to tell.
+- Smoke: noappr+nopride 2/2 byte-MATCH vs ab_rem B. Spots: APPR losses highlands21 5->2,
+  tundra3 5->2; PRIDE produces hunt/fish long-term memories (0 before; a fishing world
+  fills with catch memories).
+- Panels: r74 A{noappr,nopride} vs B{nopride} -> ab_appr.json; r75 A{nopride} vs B
+  default -> ab_pride.json (A must hash-match r74 B); run in parallel at Semaphore(2)
+  each. r76 after. Pre-registered for all three: PRIMARY losses down; alive, techs and
+  extinctions not significantly worse.
