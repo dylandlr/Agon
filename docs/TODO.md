@@ -2896,3 +2896,14 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - Proposal: (1) hysteresis keeping (keep while pool >= half the bar), (2) real-life apprenticeship
   (most skilled liked teacher, gap-scaled, capped, lasting pairing), (3) episodic memory stays mood-only.
   Awaiting Dyl on the drama trade-off and the primary metric.
+
+## r77 — KEEP (flag nokeep): keeping a skill takes half what learning it took (Dyl chose: half bar)
+- art.js loreDerive gains `held`; an already-held tech's experience bars are halved. Main passes
+  store.techs when KEEP. Monotone: can only keep more for the same inputs. No new fields, no r() draws.
+- Smoke: nokeep 3/3 byte-MATCH vs ab_rem B. Diagnostics (alpine3, wetland3): every KEEP loss of an
+  experience tech is a real collapse (pool under half) or a prerequisite cascade; wetland3 survives
+  (0 -> 3 alive). alpine3 ends with fewer techs after a harsher die-off (21 -> 7): divergence, not a bug.
+- Panel: A nokeep vs B default -> ab_keep.json. Pre-registered (design fix, Dyl-ordered): no
+  significant harm to alive, extinctions or techs. Losses reported, not judged (they fall by design).
+- Then r78 APPRENTICESHIP v2 (real-life, see DESIGN-keep-teach.md). Dyl chose BOTH yardsticks:
+  primary = experience held by survivors right after a die-off; second check = harsher worlds.

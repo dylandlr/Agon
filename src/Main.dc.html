@@ -5076,6 +5076,7 @@ class Component extends DCLogic {
     // r75 PRIDE (Dyl: proud memories): REM weighs a hunt or a catch as something that matters —
     // a FIRST kill as much as a birth — so hunters keep those memories (r73b: colonists kept
     // zero hunt memories, so stories had nothing to tell). AGON_P.nopride opts out.
+    const KEEP = !(window.AGON_P || {}).nokeep;   // r77: keeping a skill takes half what learning it took
     const PRIDE = !!(window.AGON_P || {}).pride;   // parked r75: opt-in
     // r73 STORY: experience outlives the people who lived it. Each evening, before night, the
     // colonists gathered by the hearth hear ONE story from the teller with the strongest tale:
@@ -5155,7 +5156,7 @@ class Component extends DCLogic {
         const take = VERN ? (wm !== cur && (curN <= BUILDKEEP || wmN >= 2 * (curN + 1)))
           : (wm !== cur && ['wattle', 'timber', 'stone'].indexOf(wm) > ['wattle', 'timber', 'stone'].indexOf(cur));
         if (store.techs.includes('shelter') && take) { store.wallMat = wm; lorePend.push({ t: tick, text: 'The walls are rebuilt in ' + this.E.WALLMATS[wm].label.toLowerCase(), kind: 'info' }); } }
-      const nt = A.lore.derive(uni, ev, (window.AGON_P || {}).forceMark ? [...store.forced, 'markmaking'] : store.forced), was = store.techs;
+      const nt = A.lore.derive(uni, ev, (window.AGON_P || {}).forceMark ? [...store.forced, 'markmaking'] : store.forced, KEEP ? store.techs : null), was = store.techs;
       if (!TECHPAY) {
         for (const k of nt) if (!was.includes(k)) lorePend.push({ t: tick, text: 'The colony now knows ' + A.techOf(k).label.toLowerCase() + ': ' + A.techOf(k).text, kind: 'info' });
         for (const k of was) if (!nt.includes(k)) lorePend.push({ t: tick, text: 'The knowledge of ' + A.techOf(k).label.toLowerCase() + ' is lost: no one alive remembers how.', kind: 'warn' });
