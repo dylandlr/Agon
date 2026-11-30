@@ -327,7 +327,7 @@ about the kin reward, say so.
    deadline, T-23 moves up.
 
 **Raised on 2026-11-29: sleep in stages, with a loop of its own (REM).** Written up as T-28 and
-blocked, not dropped. Three of its four parts already exist in some form — the memory sorting is
+filed as a feature request for later (your words, 2026-11-30) — backlog, not the second screen. Three of its four parts already exist in some form — the memory sorting is
 built (sleep-gated consolidation, surprise-weighted replay, the long-term store), the emotional part
 exists only in the body (sleep removes stress; nothing reprocesses an emotional memory), and the
 problem-solving part has its pieces in the wrong place (the world model imagines at decision time,

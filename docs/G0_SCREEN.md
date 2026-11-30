@@ -71,11 +71,12 @@ The second screen, once this one has said where to look:
 | value normalisation, no value clip, needs wired to the critic, observation normalisation, advantages recomputed per pass | five flags | T-09 |
 | an entropy floor that is a floor | `--entropy-floor-only` | T-10 |
 | a fully shared brain | `--share all` | T-26 |
-| sleep in stages; replay weighted by how a moment felt; planning on stored situations during REM | `--sleep-stages`, `--affect-priority`, `--rem-planning` | T-28 |
 
-T-28 is doubly blocked: it extends the sleep machinery that `plain` is here to test, and its
-planning part extends the world model that `wm_off` is here to test. If either of those arms says
-the machinery does not earn its keep, T-28 changes or goes.
+Not in the second screen either: **T-28** (sleep in stages, replay weighted by how a moment felt,
+planning on stored situations during REM) is a feature request for later. It is listed here only
+because this screen decides its fate: it extends the sleep machinery that `plain` tests and the
+world model that `wm_off` tests, so if either arm says the machinery does not earn its keep, T-28
+changes or goes.
 
 ## Before running it
 

@@ -2,14 +2,14 @@
 
 | | |
 |---|---|
-| Stage | second screen, **after G0** — see "Why not now" |
+| Stage | **backlog** — a feature request for later (Dyl, 2026-11-30), not part of the second screen |
 | Fixes | nothing measured yet. This is Dyl's proposal of 2026-11-29, written down so it is not lost |
 | Depends on | T-10 (whether the sleep learning that exists does anything at all), T-08 (whether the world model helps), T-12 (G0) |
 | Changes `code_version` | yes (`lifesim/env.py`, `lifesim/ppo_multi.py`, `lifesim/policy.py`) |
 | Size | large to build (three mechanisms), medium to run |
 
-> **Do not start this before G0 reports.** The reason is in "Why not now" at the bottom, and it is
-> not a formality: two of the three parts here are extensions of machinery whose effect on
+> **Not scheduled.** Dyl filed this as a feature request for later, and the measurement order agrees:
+> see "Why not now" at the bottom. That is not a formality here: two of the three parts here are extensions of machinery whose effect on
 > behaviour has never been measured, and `plain` (`--no-sleep-learning`) is an arm of
 > [`../G0_SCREEN.md`](../G0_SCREEN.md) precisely to find that out.
 
@@ -108,7 +108,7 @@ and not a nuisance.
    `--sleep-stages`. Prove the off path is bit-identical to today.
 2. Part B, test-first: the affect weighting, normalised, with its own flags.
 3. Part C, test-first: the reservoir sampler, the imagined rollout, the trust-scaled gradient.
-4. Arms for the second screen, on `stage1`, 3 seeds, against the G0 winner as baseline:
+4. Arms, on `stage1`, 3 seeds, against whatever is the default by then as baseline:
    `stages` (A alone, to show it costs nothing), `affect` (A+B), `affect_rem` (A+B, REM-gated),
    `rem_plan` (A+C), `all` (A+B+C). Five arms, 15 runs.
 5. Read with `ablation_table.py`, leading on `probe.thirst_dP`, `probe.hunger_dP`,
@@ -152,3 +152,8 @@ with a measured reason or off with a measured reason.
 None of that says the idea is wrong. The sleep-gated learner is the most distinctive thing in this
 project and the one part of it with a real story behind it. It says the order is: find out whether
 the sleep that exists does anything, then make it richer.
+
+What would move this out of the backlog: G0 showing that `plain` is clearly worse than `base` (the
+sleep machinery earns its keep) and `wm_off` not better than `base` (the world model is not
+hurting). Part B alone could move earlier than parts A and C, since it is a mirrored pair of flags
+on weighting that already exists and needs no new mechanism.
