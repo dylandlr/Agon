@@ -5067,6 +5067,17 @@ class Component extends DCLogic {
     // from what they handled. Two days without REM: nothing is processed, sanity frays.
     // AGON_P.norem opts out: no diary is created, no r() is drawn.
     const REM = !(window.AGON_P || {}).norem;
+    // r73 STORY: experience outlives the people who lived it. Each evening, before night, the
+    // colonists gathered by the hearth hear ONE story from the teller with the strongest tale:
+    // their own vivid memory (REM's long-term memories) or a tale of someone now dead. Listeners
+    // carry the experience tagged by WHO lived it (a.heard[evKey][sourceId] = 60% of what the
+    // teller carried); it counts toward the colony's lived evidence ONLY once that source is
+    // dead — pure preservation, no inflation while the source lives. Retelling passes 60% again,
+    // so tales thin over generations. Targets the r71 finding: knowledge loss keys on the summed
+    // lived experience of the living, which dies with its bodies. AGON_P.nostory opts out.
+    const STORY = !(window.AGON_P || {}).nostory;
+    const SKEY = { hunt: 'hunt', gather: 'gather', craft: 'craft', fish: 'fish', build: 'sawwall', cold: 'cold' };
+    const SLAB = { hunt: 'the hunt', gather: 'the foraging grounds', craft: 'the making of things', fish: 'the fishing', sawwall: 'raising the walls', cold: 'the freezing night' };
     const PAYRATE = 0.5; // insight paid per derive pass (every 4 ticks) into one reachable tech
     // T1FREE (r66): tiers 0-1 fire on pattern match; the insight economy paces tiers 2-3 only.
     // The r66 famine factorial (alpine21/forest3/tundra21/wetland3, all extinct under the full
@@ -5114,6 +5125,9 @@ class Component extends DCLogic {
     if (s.disc === 'emergent' && (tick % 4 === 0 || !(s.store || {}).know)) {
       const live = agents.filter((q) => q.alive && !q.fac), uni = {}, ev = { hunt: 0, gather: 0, craft: 0, fish: 0, spearfish: 0, cold: 0, stormed: 0, sheltered: 0, sawwall: 0 };
       for (const q of live) { Object.assign(uni, q.know); ev.hunt += q.work.hunt || 0; ev.gather += q.work.gather || 0; ev.craft += q.work.craft || 0; ev.fish += q.work.fish || 0; ev.spearfish += q.work.spearfish || 0; ev.cold += q.work.cold || 0; ev.stormed += q.work.stormed || 0; ev.sheltered += q.work.sheltered || 0; ev.sawwall += q.work.sawwall || 0; }
+      if (STORY) { const aliveId = new Set(live.map((q) => q.id)), carry = {};
+        for (const q of live) for (const k in (q.heard || {})) for (const src in q.heard[k]) { if (aliveId.has(src)) continue; const v = q.heard[k][src], ck = k + '|' + src; if (!(carry[ck] >= v)) carry[ck] = v; }
+        for (const ck in carry) { const k = ck.split('|')[0]; if (ev[k] !== undefined) ev[k] += carry[ck]; } }
       if (tick % 25 === 0) for (const k of Object.keys(store.rec)) if (r() < ((window.AGON_P || {}).recDecay ?? 0.003)) delete store.rec[k];
       if (store.techs.includes('markmaking')) for (const k of Object.keys(store.rec)) if (!uni[k]) uni[k] = store.rec[k];
       // what has been built stays built: once the colony has had fire, a house, beds, shelves or a bench, that practice is kept alive by the thing itself (the hearth keeps burning, the walls stand), so these five never drop out of the known list when their carriers die
@@ -6673,6 +6687,27 @@ class Component extends DCLogic {
     // r71 verdict: PARKED as opt-in (AGON_P.teach). Losses 47 -> 49 (ns): loss keys on the
     // colony's summed lived-experience counters (q.work), which die with their bodies and which
     // teaching cannot copy — it only copies lore patterns. Kept for the experience-transfer round.
+    if (STORY && tick % 50 === 23) {
+      const hp = { x: HEARTH[0], y: HEARTH[1] }, circle = agents.filter((q) => q.alive && !q.fac && q.act !== 'sleep' && !q.dn && cheb(q, hp) <= 4);
+      if (circle.length >= 2) {
+        const aliveId = new Set(agents.filter((q) => q.alive && !q.fac).map((q) => q.id));
+        // novelty: a story is worth telling to the share of the circle who'd learn something from it
+        const fresh = (t, k, src, amt) => { let n0 = 0, m0 = 0; const g0 = 0.6 * amt; for (const L of circle) { if (L === t || L.id === src || ((L.relc || {})[t.id] || 0) < 0) continue; m0++; if ((((L.heard || {})[k] || {})[src] || 0) < g0 - 0.01) n0++; } return m0 ? n0 / m0 : 0; };
+        let best = null;
+        for (const t of circle) { if (t.build === 'child') continue;
+          for (const m of (t.ltm || [])) { const k = SKEY[m.k]; if (!k) continue; const amt = (t.work || {})[k] || 0; if (amt <= 0) continue; const nv = fresh(t, k, t.id, amt); if (!nv) continue; const sc = m.w * (0.3 + 0.7 * nv) + r() * 0.05; if (!best || sc > best.sc) best = { sc, t, k, src: t.id, amt }; }
+          for (const k in (t.heard || {})) for (const src in t.heard[k]) { if (aliveId.has(src)) continue; const amt = t.heard[k][src], nv = fresh(t, k, src, amt); if (!nv) continue; const sc = (0.55 + Math.min(0.4, amt / 40)) * (0.3 + 0.7 * nv) + r() * 0.05; if (!best || sc > best.sc) best = { sc, t, k, src, amt }; } }
+        if (best) {
+          const tr = best.t, give = +(0.6 * best.amt).toFixed(2); let n = 0;
+          for (const L of circle) { if (L === tr || L.id === best.src) continue; if (((L.relc || {})[tr.id] || 0) < 0) continue;
+            const H = (L.heard = L.heard || {}), hk = (H[best.k] = H[best.k] || {});
+            if ((hk[best.src] || 0) < give - 0.01) { hk[best.src] = give; n++; }
+            const ks = Object.keys(hk); if (ks.length > 6) { ks.sort((x, y) => hk[x] - hk[y]); delete hk[ks[0]]; } }
+          if (n) { tr.bub = 'talk'; tr.bubT = 3;
+            if (r() < 0.5) log.push({ t: tick, text: best.src === tr.id ? 'By the fire, ' + tr.id + ' tells of ' + SLAB[best.k] + '; ' + n + ' listen' : tr.id + ' tells the old tale of ' + best.src + ' and ' + SLAB[best.k] + '; ' + n + ' listen', kind: 'info' }); }
+        }
+      }
+    }
     const TEACH = !!(window.AGON_P || {}).teach;
     if (TEACH && tick % 5 === 3) {
       const live2 = agents.filter((q) => q.alive && !q.fac && q.act !== 'sleep' && !q.dn && q.sat > 0.25 && q.hyd > 0.25);

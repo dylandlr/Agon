@@ -2799,3 +2799,22 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - Stack ledger vs pre-stack: alive +3.92*, techs +2.83* (first significant techs gain
   on the ledger), spoiled -17.08*, peak +8.67*; residual extinctions alpine21, forest3,
   wetland3.
+
+## r73 — STORIES (design via graph-of-thoughts, Dyl's /graph-of-thoughts run)
+- What passes: listeners carry experience TAGGED BY WHO LIVED IT (a.heard[evKey][src]
+  = 60% of what the teller carried); it joins the colony's lived evidence in loreDerive
+  ONLY when the source is dead (max per source across living carriers, never summed) —
+  pure preservation, zero inflation while the source lives. Rejected alternatives:
+  copying counters (inflates ev for all worlds, confounds the test); a colony 'oral
+  tradition' pool (knowledge held by nobody — not emergent).
+- When: one story per evening (tick%50===23) to everyone awake within 4 of the hearth
+  who bears the teller no grudge. Which: the teller's REM long-term memory of an
+  experience (hunt/gather/craft/fish/build/cold) or a dead person's tale (legacy boost).
+  Retelling carries 60% again — tales thin over generations.
+- Fixed during smoke: the top story won every evening and became a rerun once heard;
+  stories now score by NOVELTY (share of the circle who'd learn something). Measurement
+  note: Chronicle keeps 500 events, so log-line counts undercount tellings; the
+  in-head census (50-72 dead-source tales carried at t6000 on tundra3/volcanic21) is the
+  real volume signal. Inert: nostory 2/2 MATCH vs ab_rem B.
+- Panel in flight (ab_story.json). Pre-registered: PRIMARY losses down; alive and
+  extinctions not significantly worse.
