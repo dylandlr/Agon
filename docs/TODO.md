@@ -2829,3 +2829,23 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   measurement now (lossattr_probe: per loss event, which LORE lines flipped met->unmet,
   experience vs know-how vs a prerequisite cascade). No further preservation mechanism
   until it reports.
+
+
+## r73b — loss attribution (MEASURED; replaces the unverified r71 diagnosis)
+- lossattr_probe on the ab_rem default (reproduces the baseline's 39 losses exactly),
+  per loss event, which LORE lines flipped met->unmet:
+    experience-only 16 (41%) | know-how-only (last carrier) 10 (26%) |
+    unattributed 10 (26%, snapshot timing) | prerequisite cascade 3 (8%)
+- NOT collapse symptoms: experience-only losses happen at median 13.5 alive (64% of the
+  world's peak); only 2/39 losses with <=3 alive.
+- Mechanism: experience-loss techs sit on tiny SPECIALIST thresholds over lifetime KILL
+  counts (footwork hunt>=4, tactics hunt>=14, spearfishing fish>=3). Most colonists —
+  and all births-era children — never hunt; one specialist's death takes the tech.
+  (binding/gather>=60 also appears: same shape for a common counter when the population
+  skews young.)
+- Why STORIES failed (data from the r72 REM smoke): REM ranks by emotional weight; a kill
+  scores 0.15-0.35 vs hunger/cold/loss 0.5-0.9, and colonists kept ZERO hunt memories
+  across four worlds. The experience that carries knowledge never becomes a story.
+- r71's claim ('losses key on summed experience') was half right (41% + part of the
+  unattributed) and its implied mechanism (death waves) was wrong — owned. Decision on
+  the next lever is Dyl's.
