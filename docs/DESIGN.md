@@ -326,6 +326,15 @@ about the kin reward, say so.
 2. **1-minute ticks** (D-1). Set aside for research runs. If the showcase matters for the course
    deadline, T-23 moves up.
 
+**Raised on 2026-11-29: sleep in stages, with a loop of its own (REM).** Written up as T-28 and
+blocked, not dropped. Three of its four parts already exist in some form — the memory sorting is
+built (sleep-gated consolidation, surprise-weighted replay, the long-term store), the emotional part
+exists only in the body (sleep removes stress; nothing reprocesses an emotional memory), and the
+problem-solving part has its pieces in the wrong place (the world model imagines at decision time,
+never offline). Sleep itself has no stages: depth saturates two hours in and stays flat. The block
+is that T-28 extends two mechanisms whose effect on behaviour has never been measured, and both are
+arms of the G0 screen (`plain`, `wm_off`). Read the screen first.
+
 ## 8. Risks
 
 | risk | sign | response |

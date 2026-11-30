@@ -81,6 +81,7 @@ flowchart TB
 | [T-25](T-25-unused-genes.md) | Every gene does something or goes | debt | O-5 | S | no |
 | [T-27](T-27-critic-check.md) | **done** — A check on the critic that the critic did not write | G0 | L-15, L-17 | S | no |
 | [T-26](T-26-shared-brain.md) | A shared brain beside own brains — **test bed, your answer of 2026-11-28** | G0 and G1 | L-4 | S + runs | yes |
+| [T-28](T-28-sleep-stages-and-rem.md) | Sleep stages, and a loop that runs during them — **your idea of 2026-11-29; blocked on G0 saying whether the sleep learning that exists does anything** | second screen | none yet | L + runs | yes |
 
 ## The first experiment to run
 
