@@ -5075,7 +5075,9 @@ class Component extends DCLogic {
     // dead — pure preservation, no inflation while the source lives. Retelling passes 60% again,
     // so tales thin over generations. Targets the r71 finding: knowledge loss keys on the summed
     // lived experience of the living, which dies with its bodies. AGON_P.nostory opts out.
-    const STORY = !(window.AGON_P || {}).nostory;
+    // r73 verdict: PARKED as opt-in (AGON_P.story). Losses 39 -> 52 (ns, wrong direction),
+    // techs -2.00* — the primary criterion failed and a harm reached significance.
+    const STORY = !!(window.AGON_P || {}).story;
     const SKEY = { hunt: 'hunt', gather: 'gather', craft: 'craft', fish: 'fish', build: 'sawwall', cold: 'cold' };
     const SLAB = { hunt: 'the hunt', gather: 'the foraging grounds', craft: 'the making of things', fish: 'the fishing', sawwall: 'raising the walls', cold: 'the freezing night' };
     const PAYRATE = 0.5; // insight paid per derive pass (every 4 ticks) into one reachable tech

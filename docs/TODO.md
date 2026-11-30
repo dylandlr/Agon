@@ -2818,3 +2818,14 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   real volume signal. Inert: nostory 2/2 MATCH vs ab_rem B.
 - Panel in flight (ab_story.json). Pre-registered: PRIMARY losses down; alive and
   extinctions not significantly worse.
+
+## r73 verdict — STORIES PARKED (opt-in AGON_P.story); reference stays ab_rem
+- 24/24 inert. PRIMARY FAILED: losses 39 -> 52 (d +0.54, ns, wrong direction);
+  regained 19 -> 20. Harms reached significance: techs -2.00* (t -2.30), peak -0.88*.
+  Extinctions 1 rescued (wetland3 0->8) / 0 killed. Mean alive 12.92 -> 12.58.
+- SECOND preservation mechanism to fail on the same diagnosis. Owning it: the r71 claim
+  "losses key on summed lived experience" verified only that ev is an INPUT to
+  loreDerive, never that ev is the line that BREAKS at loss events. Running the missing
+  measurement now (lossattr_probe: per loss event, which LORE lines flipped met->unmet,
+  experience vs know-how vs a prerequisite cascade). No further preservation mechanism
+  until it reports.
