@@ -2885,3 +2885,14 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   held divided by tech-ticks reached (share of time a reached tech is actually held), or
   losses per held tech. Pre-register it, re-score ab_rem/ab_appr/ab_pride from techLog-
   style in-loop samples (needs the panel to record held-set over time), then decide.
+
+## r76b — why spread levers can't work yet (MEASURED) + redesign proposal docs/DESIGN-keep-teach.md
+- PRIDE had no causal path to tech: a.ltm is read only by grief, feud rumination and opt-in STORY.
+  r75 was a mis-designed test (mine).
+- APPR bug (parked code): spearfish experience was shared on every catch, not just spear catches.
+- Carrier probe (docs/panels/carrier_probe.json): 17/18 experience-gated losses are hairline dips of
+  the pooled total (3/4, 13/14, 54-59/60) with practitioners still alive. Only volcanic21 t4968 is a
+  real die-off (fishers 28/25/17 died). Loss "drama" today is mostly threshold churn.
+- Proposal: (1) hysteresis keeping (keep while pool >= half the bar), (2) real-life apprenticeship
+  (most skilled liked teacher, gap-scaled, capped, lasting pairing), (3) episodic memory stays mood-only.
+  Awaiting Dyl on the drama trade-off and the primary metric.
