@@ -2765,3 +2765,22 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - The real lever: experience must become transmissible (stories / oral tradition /
   teaching that carries a share of the teller's counters). Candidate home: the REM
   sleep design (memory consolidation is where lived days become retellable).
+
+## r72 — REM SLEEP (Dyl, 2026-11-30: "a loop for sorting memories, processing emotions,
+## and solving problems occurred during the day"; forgetting = real, his call)
+- Diary a.dy (all day): hunger, cold, injury, loss of a loved one (death hook, warmth
+  > 0.2), child born (birth hook), materials + ground handled; at REM also the day's work
+  gains and friendship/grudge deltas.
+- REM fires once per night after 6 ticks of real sleep. SORT: salience = weight x
+  (1 + stress/2); top 3 -> a.ltm (cap 10, weaken x0.92 nightly, gone under 0.12); the
+  rest FADE. FEEL: stress -0.08; kept losses -> a.grief (mood target -0.08 x min(1,grief)
+  — mourning lasts weeks while the memory holds); grudges not kept soften x0.85; kept
+  bonds +0.02; rest +0.02 mood. SOLVE: a day with hunger/cold/injury -> 35% a dream-
+  tinker over the handled materials at half odds -> "wakes with an idea". Two days with
+  no REM: sanity -0.001/tick.
+- Smoke: norem 2/2 byte-MATCH vs ab_births B. Behavior verified: memories kept (cap
+  fills ~9.5/colonist; cold/hunger/loss/bond dominate), grief accumulates in bereaved
+  worlds, ideas and dream lines appear. Spot survival mixed (3 down, 1 up) — panel
+  adjudicates (bar: design-ordered feature — no significant alive/extinction harm).
+- Next lever this enables: ltm 'hunt'/'cold'/'loss' memories are the raw material for
+  STORIES — transmissible experience, the actual fix for knowledge loss (r71 finding).

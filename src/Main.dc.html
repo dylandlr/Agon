@@ -5058,6 +5058,15 @@ class Component extends DCLogic {
     // fires when paid. Insight gains a real engine: +2 on every colony-first discovery.
     // AGON_P.notechpay opts out (instant fire on pattern match, no new accruals, no techProg).
     const TECHPAY = !(window.AGON_P || {}).notechpay;
+    // r72 REM (Dyl, 2026-11-30): a nightly loop that sorts the day's memories, processes
+    // emotions and works on the day's problems. Each colonist keeps a diary (a.dy) of the day;
+    // once per night, after a few ticks of real sleep, REM ranks it by emotional weight, keeps
+    // the top 3 as long-term memories (a.ltm, weakening nightly) and lets the rest FADE (Dyl's
+    // call: real forgetting). Kept losses become grief that lingers; grudges not dwelt on
+    // soften; kept bonds deepen; a day of hunger, cold or injury may yield a dreamed idea built
+    // from what they handled. Two days without REM: nothing is processed, sanity frays.
+    // AGON_P.norem opts out: no diary is created, no r() is drawn.
+    const REM = !(window.AGON_P || {}).norem;
     const PAYRATE = 0.5; // insight paid per derive pass (every 4 ticks) into one reachable tech
     // T1FREE (r66): tiers 0-1 fire on pattern match; the insight economy paces tiers 2-3 only.
     // The r66 famine factorial (alpine21/forest3/tundra21/wetland3, all extinct under the full
@@ -5228,6 +5237,43 @@ class Component extends DCLogic {
       const q = (k) => mulberry(h + k * 977)() - 0.5, p = a.pers;
       const raw = { sci: 0.4 + p[2] + 0.4 * p[3] + 0.8 * q(1), craft: 0.4 + p[5] + 0.3 * p[7] + 0.8 * q(2), food: 0.4 + p[6] + 0.3 * p[1] + 0.8 * q(3), fire: 0.4 + p[0] + 0.5 * p[4] + 0.8 * q(4), explore: 0.4 + p[2] + 0.6 * p[0] + 0.8 * q(5) };
       const m = (raw.sci + raw.craft + raw.food + raw.fire + raw.explore) / 5; for (const k in raw) raw[k] = Math.max(0.1, raw[k]) / m; return raw;
+    };
+    const dyNew = (a) => ({ t0: tick, m: [], ev: [], w0: { ...(a.work || {}) }, r0: { ...(a.relc || {}) }, i0: a.inj || 0 });
+    const dyNote = (a, k, w, who) => { if (!a.dy) a.dy = dyNew(a); if (a.dy.ev.length < 12 && !a.dy.ev.some((e) => e.k === k && e.who === who)) a.dy.ev.push(who ? { k, w, who } : { k, w }); };
+    const dreamTinker = (a, need) => {
+      const has = (a.dy.m || []).slice(); if (!has.length) return null;
+      const cands = A.lore.cands(has, false); if (!cands.length) return null;
+      const ctx = { id: a.id, tick, know: a.know, colony: store.know, xp: a.xp, front: A.lore.front(techs, store.know, null), need, intel: (a.g.intel || 1) * iK, curio: a.pers[2], bench: false, foc: null };
+      const sg = A.lore.pick(cands, ctx, r);
+      if (a.know[sg] || r() >= 0.5 * A.lore.odds(sg, ctx)) return null;
+      a.know[sg] = tick; const first = !store.know[sg];
+      if (first) { store.know[sg] = { by: a.id, t: tick }; if (TECHPAY) store.insight = (store.insight || 0) + 2; } else if (TECHPAY) store.insight = (store.insight || 0) + 0.5;
+      return sg;
+    };
+    const remStep = (a) => {
+      const dy = a.dy, cand = dy.ev.slice(), R = a.relc || {};
+      for (const k of ['hunt', 'build', 'craft', 'fish', 'gather']) { const n = ((a.work || {})[k] || 0) - (dy.w0[k] || 0); if (n > 0) cand.push({ k, w: 0.15 + 0.05 * Math.min(4, n) }); }
+      for (const id in R) { const d = R[id] - (dy.r0[id] || 0); if (d < -0.03) cand.push({ k: 'feud', who: id, w: 0.45 }); else if (d > 0.04) cand.push({ k: 'bond', who: id, w: 0.3 }); }
+      // 1. sort: salience = emotional weight, sharpened by stress; top 3 kept, the rest fade
+      for (const c of cand) c.s = c.w * (1 + 0.5 * (a.stress || 0)) + r() * 0.05;
+      cand.sort((x, y) => y.s - x.s);
+      const keep = cand.slice(0, 3);
+      a.ltm = (a.ltm || []).map((m) => ({ ...m, w: m.w * 0.92 })).filter((m) => m.w > 0.12);
+      for (const c of keep) a.ltm.push(c.who ? { k: c.k, who: c.who, t: dy.t0, w: +c.w.toFixed(3) } : { k: c.k, t: dy.t0, w: +c.w.toFixed(3) });
+      a.ltm.sort((x, y) => y.w - x.w); if (a.ltm.length > 10) a.ltm.length = 10;
+      // 2. feel: stress eases, kept losses become grief, unruminated grudges soften, kept bonds deepen
+      a.stress = Math.max(0, (a.stress || 0) - 0.08);
+      a.grief = a.ltm.filter((m) => m.k === 'loss').reduce((t, m) => t + m.w, 0);
+      const ruminate = new Set(a.ltm.filter((m) => m.k === 'feud').map((m) => m.who));
+      for (const id in R) { if (R[id] < 0 && !ruminate.has(id)) R[id] *= 0.85; }
+      for (const c of keep) if (c.k === 'bond' && R[c.who] !== undefined) R[c.who] = Math.min(3, R[c.who] + 0.02);
+      a.hap = Math.min(1, (a.hap || 0.6) + 0.02);
+      // 3. solve: the day's unmet needs, replayed against what they handled
+      const need = { food: dy.ev.some((e) => e.k === 'hunger'), cold: dy.ev.some((e) => e.k === 'cold'), hurt: dy.ev.some((e) => e.k === 'hurt') };
+      if ((need.food || need.cold || need.hurt) && r() < 0.35) { const sg = dreamTinker(a, need); if (sg) log.push({ t: tick, text: a.id + ' wakes with an idea: ' + A.lore.label(sg).toLowerCase(), kind: 'info' }); }
+      const big = keep.find((c) => c.w >= 0.7 && c.who);
+      if (big && r() < 0.3) log.push({ t: tick, text: a.id + (big.k === 'loss' ? ' dreams of ' + big.who + ', who is gone' : big.k === 'child' ? ' dreams of their newborn, ' + big.who : ' dreams of ' + big.who), kind: 'info' });
+      a.remD = Math.floor(tick / 50); a.dy = dyNew(a);
     };
     const tinker = (a, atBench) => {
       const has = [], add = (k) => { if (k && !has.includes(k)) has.push(k); };
@@ -6537,12 +6583,20 @@ class Component extends DCLogic {
         const nearP = agents.filter((b) => b !== a && b.alive && cheb(b, a) <= 4).length, pet = animals.some((q) => q.own === a.id && cheb(q, a) <= 4);
         const grief = agents.some((b) => !b.alive && b.dtick >= 0 && tick - b.dtick < 150 && cheb(b, a) <= 6);
         const sheltered = shelt(a.x, a.y) || cheb(a, { x: HEARTH[0], y: HEARTH[1] }) <= 3, comfort = Math.max(0, 1 - Math.abs(a.temp) * 1.5), soc = 0.4 + a.pers[1];
-        const hapT = 0.25 * a.sat + 0.15 * a.hyd + 0.15 * a.ene + 0.2 * comfort + 0.15 * (1 - a.inj) + 0.12 * Math.min(1, nearP / 2) * soc + (sheltered ? 0.06 : 0) + (pet ? 0.08 : 0) - (grief ? 0.15 : 0) - 0.2 * a.stress - (a.infection ? 0.1 : 0);
+        const hapT = 0.25 * a.sat + 0.15 * a.hyd + 0.15 * a.ene + 0.2 * comfort + 0.15 * (1 - a.inj) + 0.12 * Math.min(1, nearP / 2) * soc + (sheltered ? 0.06 : 0) + (pet ? 0.08 : 0) - (grief ? 0.15 : 0) - 0.2 * a.stress - (a.infection ? 0.1 : 0) - (REM ? 0.08 * Math.min(1, a.grief || 0) : 0);
         a.hap = Math.max(0, Math.min(1, a.hap + (Math.max(0, Math.min(1, hapT)) - a.hap) * 0.02));
         const sk = A.traitFx(a, 'stressK');
         let dS = (a.stress < 0.3 ? 0.0015 : 0) + (act === 'sleep' ? 0.006 : 0) + (a.hap > 0.7 ? 0.002 : 0) + (nearP ? 0.001 : 0) + (pet ? 0.001 : 0) + (sheltered ? 0.001 : 0);
         dS -= sk * ((a.stress > 0.5 ? 0.004 * a.stress : 0) + (grief ? 0.004 : 0) + (night && !inCamp(a.x, a.y) && !nearP ? 0.0015 : 0) + (a.inj > 0.5 || a.infection ? 0.001 : 0) + (a.sat < 0.1 || a.hyd < 0.1 ? 0.002 : 0));
         a.san = Math.max(0, Math.min(1, a.san + dS));
+        if (REM && !a.fac) {
+          if (!a.dy) a.dy = dyNew(a);
+          if (a.sat < 0.15) dyNote(a, 'hunger', 0.5); if ((a.temp || 0) < -0.5) dyNote(a, 'cold', 0.5); if ((a.inj || 0) - a.dy.i0 > 0.15) dyNote(a, 'hurt', 0.6);
+          if (tick % 10 === 0 && a.dy.m.length < 10) { const add = (k) => { if (k && !a.dy.m.includes(k) && a.dy.m.length < 10) a.dy.m.push(k); }; for (const mk of Object.keys(a.mats)) if (a.mats[mk] > 0) add(A.lore.MAT2T[mk]); const t0 = terAt(a.x, a.y); add(t0 === 2 ? 'tree' : t0 === 3 ? 'rock' : t0 === 4 ? 'water' : null); }
+          a.slT = act === 'sleep' ? (a.slT || 0) + 1 : 0;
+          if (act === 'sleep' && night && a.slT >= 6 && a.remD !== Math.floor(tick / 50) && tick - a.dy.t0 >= 30) remStep(a);
+          else if (tick - a.dy.t0 > 100) a.san = Math.max(0, a.san - 0.001); // two days unprocessed: the mind frays
+        }
         if (a.san < 0.3) { a.stress = Math.min(1, a.stress + 0.012 * (0.3 - a.san) / 0.3); if (a.san < 0.2 && a.act !== 'sleep' && r() < 0.05) { a.bub = 'flee'; a.bubT = 2; } }
         // unhinged agents stumble about at random
         if (a.san < 0.2 && a.act !== 'sleep' && r() < 0.15) { const ds = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]; const d0 = ds[Math.floor(r() * 8)]; if (canStep(a, d0[0], d0[1])) place(a, d0[0], d0[1]); }
@@ -6585,7 +6639,7 @@ class Component extends DCLogic {
       }
       a.act = actNow; // a downed colonist lies on the ground in the sleeping pose; a.dn marks it
       a.held = act === 'eat' || act === 'gather' ? 'berries' : act === 'drink' ? 'waterskin' : act === 'sleep' ? 'none' : act === 'craft' || act === 'strike' || a.inv.tool || a.gear.weapon ? 'tool' : 'none';
-      { const fc = fatalCause(a); if (fc) { (window.AGON_LOG = window.AGON_LOG || []).push({ t: tick, id: a.id, ev: 'death', cause: fc, act: a.act, sat: +a.sat.toFixed(2), hyd: +a.hyd.toFixed(2), x: a.x, y: a.y, bub: a.bub }); a.alive = false; a.dtick = tick; a.cause = fc; a.act = 'dead'; if (s.learn) learnDie(a); log.push({ t: tick, text: a.id + (PERS2 && !a.fac ? ', ' + epithet(a) + ',' : '') + ' died of ' + a.cause, kind: 'bad' }); } }
+      { const fc = fatalCause(a); if (fc) { (window.AGON_LOG = window.AGON_LOG || []).push({ t: tick, id: a.id, ev: 'death', cause: fc, act: a.act, sat: +a.sat.toFixed(2), hyd: +a.hyd.toFixed(2), x: a.x, y: a.y, bub: a.bub }); a.alive = false; a.dtick = tick; a.cause = fc; a.act = 'dead'; if (REM && !a.fac) for (const q of agents) if (q !== a && q.alive && !q.fac && ((q.relc || {})[a.id] || 0) > 0.2) dyNote(q, 'loss', 0.5 + 0.4 * Math.min(1, q.relc[a.id]), a.id); if (s.learn) learnDie(a); log.push({ t: tick, text: a.id + (PERS2 && !a.fac ? ', ' + epithet(a) + ',' : '') + ' died of ' + a.cause, kind: 'bad' }); } }
     }
     animals = animals.filter((q) => !q.dead || tick - q.dt < 4);
     // relations between the home colony and rival camps: trespass breeds friction, chance meetings can turn into trade (fights come from conflictThink)
@@ -6655,6 +6709,7 @@ class Component extends DCLogic {
           const n = agents.length, ln = (sg) => Math.min(4, Math.max(0.25, Math.exp(sg * (r() + r() + r() - 1.5) * 1.6))), kid = (syncNames(agents), mkChild(mom, dad, n, r, ln, tick));
           mom.birthT = tick + 400; dad.birthT = tick + 150;
           if (BONDS && !mom.fac) { (mom.relc = mom.relc || {})[dad.id] = Math.min(3, (mom.relc[dad.id] || 0) + 0.5); (dad.relc = dad.relc || {})[mom.id] = Math.min(3, (dad.relc[mom.id] || 0) + 0.5); } if (mom.fac) { kid.fac = mom.fac; kid.home = mom.home; kid.id = 'R' + String(n + 1).padStart(2, '0'); } agents.push(kid); if (mindOn) A.mind.inherit(kid, mom, dad, tick);
+          if (REM && !mom.fac) { dyNote(mom, 'child', 0.85, kid.id); dyNote(dad, 'child', 0.85, kid.id); }
           log.push({ t: tick, text: kid.id + ' is born to ' + mom.id + ' and ' + dad.id + (kid.muts.length ? ' (' + kid.muts.map((k) => A.MUT_BY[k].label).join(', ') + ')' : ''), kind: 'info' });
         }
       }
