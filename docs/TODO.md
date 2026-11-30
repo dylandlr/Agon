@@ -2907,3 +2907,5 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   significant harm to alive, extinctions or techs. Losses reported, not judged (they fall by design).
 - Then r78 APPRENTICESHIP v2 (real-life, see DESIGN-keep-teach.md). Dyl chose BOTH yardsticks:
   primary = experience held by survivors right after a die-off; second check = harsher worlds.
+- r78 code landed opt-in (AGON_P.appr2): apprLearn at hunt/fish/spearfish/gather sites; old APPR's
+  spearfish share now fires only on spear catches. Smoke: nokeep + appr2 off 2/2 byte-MATCH vs ab_rem B.
