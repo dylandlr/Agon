@@ -6616,7 +6616,10 @@ class Component extends DCLogic {
     // for tier 2+, its paid insight), the pool gains a little insight, and the pair warms a
     // touch. The r71a census found 47 losses across 24 worlds, clustered at death waves,
     // with single carriers the failure mode; teaching is prevention, not resurrection.
-    const TEACH = !(window.AGON_P || {}).noteach;
+    // r71 verdict: PARKED as opt-in (AGON_P.teach). Losses 47 -> 49 (ns): loss keys on the
+    // colony's summed lived-experience counters (q.work), which die with their bodies and which
+    // teaching cannot copy — it only copies lore patterns. Kept for the experience-transfer round.
+    const TEACH = !!(window.AGON_P || {}).teach;
     if (TEACH && tick % 5 === 3) {
       const live2 = agents.filter((q) => q.alive && !q.fac && q.act !== 'sleep' && !q.dn && q.sat > 0.25 && q.hyd > 0.25);
       let taught = false;

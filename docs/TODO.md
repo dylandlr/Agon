@@ -2749,3 +2749,19 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   1 -> 0; tundra21 6 -> 6 but alive 6->10. Carriers-per-pattern 3.6-12.
 - Panel runner now counts lost/regained per arm (pre-registered criteria: losses DOWN
   paired A->B; alive/techs not significantly down; extinct/24 not worse).
+
+## r71 verdict — TEACH PARKED (opt-in AGON_P.teach); reference stays ab_births
+- Panel: 24/24 inert; every metric ns incl. the pre-registered PRIMARY: losses 47 -> 49
+  (d +0.08, t 0.14), regained 26 -> 29. Worlds with any loss 16 -> 13, extinct 2 -> 1,
+  mean alive 14.33 -> 13.42 (ns). The census-world spot wins (tundra3 7->1) were
+  single-seed rotation. Primary criterion FAILED -> parked, not shipped.
+- WHY (structural, verified in code): loreDerive's colony check uses the UNION of live
+  heads' patterns (uni) AND the SUM of live colonists' lived-experience counters
+  (ev: hunt/gather/craft/fish/cold/sheltered/sawwall from q.work). Death waves remove
+  experienced bodies, the summed counters drop under thresholds, and the tech drops.
+  Teaching copies patterns, never experience — it cannot touch the loss mechanism.
+  My recommendation at the gate rested on the single-carrier hypothesis; the census
+  data supported it only superficially. Owned.
+- The real lever: experience must become transmissible (stories / oral tradition /
+  teaching that carries a share of the teller's counters). Candidate home: the REM
+  sleep design (memory consolidation is where lived days become retellable).
