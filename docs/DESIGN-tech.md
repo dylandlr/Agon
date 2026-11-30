@@ -107,6 +107,12 @@ defer; TEACHING is where the headroom is — it spreads patterns across heads BE
 wave (prevention), targets the single-carrier failure the census shows, and belongs to
 the social arc (status r54 + warmth r55) as designed. Awaiting Dyl's call.
 
+**MEASURED (r71-r75, four spread levers, all parked):** teaching (r71), stories (r73),
+apprenticeship (r74) and proud hunt/fish memories (r75) each failed to lower the raw loss
+count; all four moved it up (47->49, 39->52, 39->46, 46->50; none significant alone). The
+raw loss count is confounded with success (more techs held = more to lose) and is noisy
+(MDE 1.45/world vs mean ~1.9). No further spread lever until the loss yardstick is fixed.
+
 ## Assumptions to validate
 
 - [ ] Insight flow at current rates can pay tier-2 costs by year 2–3 — tune on 2 worlds

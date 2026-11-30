@@ -5071,12 +5071,12 @@ class Component extends DCLogic {
     // of a kill or a catch — a hunting partner, a watching child — gains half a kill's worth of
     // that experience. Targets the measured loss mechanism (r73b): hunt/fish techs sit on tiny
     // lifetime-kill thresholds held by one or two specialists. No r() draws. AGON_P.noappr opts out.
-    const APPR = !(window.AGON_P || {}).noappr;
+    const APPR = !!(window.AGON_P || {}).appr;   // parked r74: opt-in
     const apprShare = (a, k) => { if (!APPR || a.fac) return; for (const q of agents) if (q !== a && q.alive && !q.fac && !q.dn && q.act !== 'sleep' && Math.max(Math.abs(q.x - a.x), Math.abs(q.y - a.y)) <= 2) q.work[k] = Math.round(((q.work[k] || 0) + 0.5) * 100) / 100; };
     // r75 PRIDE (Dyl: proud memories): REM weighs a hunt or a catch as something that matters —
     // a FIRST kill as much as a birth — so hunters keep those memories (r73b: colonists kept
     // zero hunt memories, so stories had nothing to tell). AGON_P.nopride opts out.
-    const PRIDE = !(window.AGON_P || {}).nopride;
+    const PRIDE = !!(window.AGON_P || {}).pride;   // parked r75: opt-in
     // r73 STORY: experience outlives the people who lived it. Each evening, before night, the
     // colonists gathered by the hearth hear ONE story from the teller with the strongest tale:
     // their own vivid memory (REM's long-term memories) or a tale of someone now dead. Listeners

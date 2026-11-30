@@ -2863,3 +2863,25 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   default -> ab_pride.json (A must hash-match r74 B); run in parallel at Semaphore(2)
   each. r76 after. Pre-registered for all three: PRIMARY losses down; alive, techs and
   extinctions not significantly worse.
+
+## r74/r75 verdict — APPRENTICESHIP AND PROUD MEMORIES BOTH PARKED (opt-in); reference stays ab_rem
+- Inertness: r74 A 24/24 byte-MATCH vs ab_rem B; r75 A 24/24 vs ab_appr B. No page errors.
+- r74 APPR: PRIMARY FAILED. Losses 39 -> 46 (d=+0.29/world, t=+0.59, ns). Techs +0.54 ns,
+  alive -0.33 ns, extinctions 3 -> 1 (rescued forest3 + wetland3, McNemar p=0.50).
+- r75 PRIDE (on top of APPR): PRIMARY FAILED. Losses 46 -> 50 (d=+0.17, t=+0.70, ns).
+  Techs +0.29 ns, alive +0.21 ns, killed forest3 (6 -> 0, p=1.0).
+- Smoke spots did not generalize: highlands21 and tundra3 (5 -> 2 each) were single-world
+  luck. That is exactly the "don't tune to single seeds" rule.
+- Flags flipped to opt-in: AGON_P.appr, AGON_P.pride. Default is byte-identical to ab_rem B
+  (verified on temperate21, tundra21, forest3); opt-in still diverges.
+- r76 (STORY re-test on top of APPR+PRIDE) is CANCELLED: its premise was both shipping.
+- PATTERN (honest, not significant): four experience-spreading levers in a row moved
+  losses UP: TEACH 47->49, STORY 39->52, APPR 39->46, PRIDE 46->50 (4/4, sign test
+  one-sided p=0.06). Two readings, untested: (a) spreading knowledge raises techs held
+  (APPR +0.54, PRIDE +0.29, STORY was the exception) and every held tech is exposure, so
+  a raw loss COUNT punishes success; (b) the lost metric is too noisy to judge a lever:
+  MDE 1.45/world against a mean of ~1.9/world, and the same-code arm-to-arm swing is +-8.
+- NEXT (needs Dyl): fix the yardstick before another lever. Candidate primary: tech-ticks
+  held divided by tech-ticks reached (share of time a reached tech is actually held), or
+  losses per held tech. Pre-register it, re-score ab_rem/ab_appr/ab_pride from techLog-
+  style in-loop samples (needs the panel to record held-set over time), then decide.
