@@ -2909,3 +2909,12 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   primary = experience held by survivors right after a die-off; second check = harsher worlds.
 - r78 code landed opt-in (AGON_P.appr2): apprLearn at hunt/fish/spearfish/gather sites; old APPR's
   spearfish share now fires only on spear catches. Smoke: nokeep + appr2 off 2/2 byte-MATCH vs ab_rem B.
+
+## r77 verdict — KEEP SHIPS (default-on); NEW REFERENCE ab_keep.json arm B
+- Inertness 24/24 byte-MATCH vs ab_rem B (desert21 arm A crashed on an out-of-memory page timeout
+  while a smoke ran alongside; rerun alone and patched; 0 errors after).
+- Bar met (no significant harm): alive +0.17 ns, techs +0.04 ns, extinctions 3 -> 2 (wetland3 rescued,
+  0 -> 3 alive; McNemar p=1.0). Losses 39 -> 32, regains 19 -> 13 (fewer losses to regain).
+- Losses fell less than the probe's 18 -> 1 suggested: that probe counted only experience-gated
+  losses; know-how (pattern) losses and prerequisite cascades are untouched by KEEP, as designed.
+- Lesson: never run a smoke alongside a 4-page panel on this 8 GB box (OOM killed 3 pages).
