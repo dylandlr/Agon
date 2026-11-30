@@ -2918,3 +2918,15 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - Losses fell less than the probe's 18 -> 1 suggested: that probe counted only experience-gated
   losses; know-how (pattern) losses and prerequisite cascades are untouched by KEEP, as designed.
 - Lesson: never run a smoke alongside a 4-page panel on this 8 GB box (OOM killed 3 pages).
+
+## r78 — APPRENTICESHIP v2 panels (pre-registered before launch)
+- Smoke (4 worlds, KEEP vs KEEP+appr2): pairings form everywhere (5-20 colonists with a teacher at
+  the end), 0 page errors. Log counts undercount (500-event ring). Retention mixed on 4 worlds.
+- PRIMARY (Dyl: "skill left after deaths"): when a colonist holding >=10% of a skill's pooled
+  experience (hunt, fish, spearfish, gather) dies, the share of that pool survivors still hold
+  right after; per-world mean (`ret`). Bar: B > A (intended direction), paired over worlds with
+  events in both arms. Guards: alive, techs, extinctions not significantly worse.
+- SECOND CHECK (Dyl: harsher worlds): same 24 worlds at 12000 ticks (more die-offs and losses);
+  report losses and ret; guards as above.
+- Arms: A default (KEEP) must hash-match ab_keep B; B appr2:1. Runs sequential, Semaphore(4), nothing
+  else alongside (r77 OOM lesson). Outputs ab_appr2.json, ab_appr2_long.json.
