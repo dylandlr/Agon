@@ -2784,3 +2784,18 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   adjudicates (bar: design-ordered feature — no significant alive/extinction harm).
 - Next lever this enables: ltm 'hunt'/'cold'/'loss' memories are the raw material for
   STORIES — transmissible experience, the actual fix for knowledge loss (r71 finding).
+
+## r72 verdict — REM SHIPS; NEW REFERENCE ab_rem.json arm B
+- 24/24 inert (norem byte-MATCH vs ab_births B); zero errors. Every metric ns.
+  alive -1.42 (t -1.27, MDE 3.26), extinctions 0 rescued / 1 killed (forest3 10->0),
+  McNemar p=1.000; losses 47 -> 39 (ns), regained 26 -> 19. Chain: extinct 2 -> 3/24,
+  mean alive 14.33 -> 12.92.
+- Pre-registered bar (design-ordered feature: no SIGNIFICANT alive/extinction harm) is
+  met, consistent with DAGFIX's ship under the same bar. Honest caveat: the lean is
+  negative and matches the spot direction; the panel cannot rule out a true cost up to
+  ~3 colonists per world. WATCH: if the stories round (next) or any later panel shows
+  the REM lean persisting, run component attribution (sort / feel / solve sub-flags)
+  before anything else.
+- Stack ledger vs pre-stack: alive +3.92*, techs +2.83* (first significant techs gain
+  on the ledger), spoiled -17.08*, peak +8.67*; residual extinctions alpine21, forest3,
+  wetland3.
