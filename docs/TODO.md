@@ -3029,3 +3029,18 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - Inertness: fresh-page temperate21 byte-MATCH ab_rare B. Screenshots docs/chrome-candidates/phase3_structures_*.png.
 - Next UI: Phase 4 (Ecology panel, overlay picker, relationship beams, remaining event grammar).
   Open bug from part 2: second world in the same page diverges from a fresh load.
+
+## UI Phase 4 (part 1) — Ecology panel (render-only; design-guide pass)
+- Wildlife tab -> "Ecology". Problems fixed: unicode-block sparklines rendered as misaligned blobs;
+  hunter bars in red (blood is crisis-only per spec); two redundant bars per species; "Dwindling"
+  summary truncated; no predation view; fish bars red/blue as decoration; herd line truncated.
+- Now: one aligned bone-ink curve per species (own scale for shape; live count + trend beside it;
+  3-sample average — counts of 0-7 otherwise read as step noise; heavier smoothing rejected as
+  dishonest), grouped by food-web level with ember headers. Dwindling species: ember curve plus a
+  "DWINDLING" word tag under the name (never colour alone). "Recent hunts" feed (last 6 "X brings
+  down a Y" lines, pack hunts kept). Remaining rows (soil, rivers, sea, herd, born/died) in muted ink.
+- Inertness: fresh-page temperate21 byte-MATCH ab_rare B. Screenshots docs/chrome-candidates/phase4_ecology_*.png.
+- Design rules applied (record): semantic colours never decorate; any colour state also carries a word;
+  small multiples share an x origin and width; numbers right-aligned with tabular figures.
+- Next Phase 4: overlay picker (fertility, shelter/roof, warmth, territory), relationship beams on
+  Inspector Bonds hover, remaining event grammar (repelled-attack recoil, defection walk-out).

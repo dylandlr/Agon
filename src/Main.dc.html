@@ -190,6 +190,8 @@ body.agon-paused *{animation-play-state:paused !important}
         <sc-if value="{{hud.open}}" hint-placeholder-val="{{ false }}"><div style="pointer-events: auto; flex-shrink: 0; width: 330px; max-height: 460px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #9a8a76 rgba(0,0,0,0.25); box-sizing: border-box; padding: 8px 12px 10px; background: rgba(48,35,27,0.96); border: 1px solid #1c110b; border-radius: 4px 4px 0 4px; color: #e9dcc8">
           <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #ffd23f; margin-bottom: 4px">{{hud.title}} <span style="color: #9a8a76; font-weight: 600">{{hud.goalsDone}}</span></div>
           <sc-if value="{{hud.empty}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: #9a8a76">Nothing yet.</div></sc-if>
+          <sc-if value="{{hud.hasEco}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; margin: 2px 0 6px"><sc-for list="{{hud.eco}}" as="e" hint-placeholder-count="4"><sc-if value="{{e.head}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: baseline; gap: 6px; padding: 8px 0 2px; border-bottom: 1px solid #6b5038"><span style="font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #d8a43b">{{e.l}}</span><span style="font-size: 11px; color: #b5a48c">{{e.sub}}</span><span style="margin-left: auto; font-size: 12px; font-weight: 700; color: #ece2cf">{{e.n}}</span></div></sc-if><sc-if value="{{e.isRow}}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; gap: 8px; padding: 2px 0"><span style="flex: 0 0 112px; display: flex; flex-direction: column; min-width: 0"><span style="{{e.lSt}}">{{e.l}}</span><span style="font-size: 10px; line-height: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #d8a43b">{{e.tag}}</span></span><span style="{{e.spark}}"></span><span style="flex: 0 0 auto; width: 38px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; color: #ece2cf">{{e.n}}</span></div></sc-if></sc-for></div></sc-if>
+          <sc-if value="{{hud.hasHunts}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; margin: 4px 0 6px"><div style="padding: 6px 0 2px; border-bottom: 1px solid #6b5038; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #d8a43b">Recent hunts</div><sc-for list="{{hud.hunts}}" as="h" hint-placeholder-count="3"><div style="display: flex; gap: 8px; padding: 2px 0; font-size: 12px; line-height: 16px"><span style="flex: 1; min-width: 0; color: #ece2cf">{{h.l}}</span><span style="color: #b5a48c; font-variant-numeric: tabular-nums">{{h.r}}</span></div></sc-for></div></sc-if>
           <sc-if value="{{hud.hasStats}}" hint-placeholder-val="{{ false }}"><div style="display: flex; justify-content: space-between; gap: 4px; margin: 4px 0 8px"><sc-for list="{{hud.stats}}" as="t" hint-placeholder-count="5"><div style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px"><span style="{{t.tok}}"></span><span style="font-size: 14px; line-height: 16px; font-weight: 700; color: #ece2cf">{{t.n}}</span><span style="font-size: 11px; line-height: 13px; color: #b5a48c">{{t.lab}}</span></div></sc-for></div></sc-if>
           <sc-if value="{{hud.isTech}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; margin: 2px 0 8px"><sc-for list="{{hud.tl}}" as="e" hint-placeholder-count="3"><div title="{{e.tip}}" style="{{e.row}}"><span style="{{e.tok}}"></span><span style="display: flex; flex-direction: column; min-width: 0"><span style="{{e.lSt}}">{{e.l}}</span><span style="font-size: 11px; line-height: 14px; color: #b5a48c">{{e.r}}</span><sc-if value="{{e.hasBar}}" hint-placeholder-val="{{ false }}"><span style="{{e.b1.bar}}"><span style="{{e.b1.fill}}"></span></span></sc-if><sc-if value="{{e.hasB2}}" hint-placeholder-val="{{ false }}"><span style="{{e.b2.bar}}"><span style="{{e.b2.fill}}"></span></span></sc-if></span></div></sc-for></div></sc-if>
           <sc-for list="{{hud.rows}}" as="q" hint-placeholder-count="3"><div onClick="{{q.pick}}" style="{{q.rowStyle}}"><span style="{{q.lStyle}}">{{q.l}}</span><sc-if value="{{q.hasB}}" hint-placeholder-val="{{ false }}"><span style="{{q.b1.bar}}"><span style="{{q.b1.fill}}"></span></span></sc-if><sc-if value="{{q.hasB4}}" hint-placeholder-val="{{ false }}"><span style="{{q.b2.bar}}"><span style="{{q.b2.fill}}"></span></span><span style="{{q.b3.bar}}"><span style="{{q.b3.fill}}"></span></span><span style="{{q.b4.bar}}"><span style="{{q.b4.fill}}"></span></span></sc-if><span style="color: #9a8a76; min-width: 44px; text-align: right">{{q.r}}</span></div></sc-for>
@@ -7632,6 +7634,7 @@ class Component extends DCLogic {
       ['Survive 3 years', s.tick >= 6000, Math.min(1, s.tick / 6000)],
     ];
     let hudStats = [];
+    let hudEco = [], hudHunts = [];
     let hudTl = [];
     const hudTab = s.hudTab || '';
     const rowSt = 'display: flex; gap: 8px; align-items: center; font-size: 12px; line-height: 18px; padding: 1px 0';
@@ -7646,33 +7649,39 @@ class Component extends DCLogic {
     } else if (hudTab === 'goals') hudRows = GOALS.map((g) => ({ l: (g[1] ? '✓ ' : '• ') + g[0], r: g[1] ? 'done' : Math.round(g[2] * 100) + '%', b1: barO(g[2], g[1] ? '#7fbf8e' : '#d4c63c'), done: g[1] }));
     else if (hudTab === 'events') hudRows = (s.story && s.story.hist || []).slice(-8).reverse().map((e) => ({ l: e.text, r: 'Y' + (Math.floor(e.t / 2000) + 1) + ' d' + (Math.floor((e.t % 2000) / 50) + 1) }));
     if (hudTab === 'wild') {
-      // wildlife: live counts with a sparkline of the last stretch, so rises and crashes show up as the seasons turn
-      const eh = (s.eco && s.eco.hist) || [], AKr = AK, ANKm = this.E.ANK, bars = '▁▂▃▄▅▆▇█', last = eh.slice(-12), cnt = {};
+      // Ecology panel (UI Phase 4, design-guide pass): one aligned curve per species (its own scale,
+      // so the shape reads; the count gives the size; a 3-sample average so a count of 2-7 animals shows a trend, not
+      // step noise), grouped by level in the food web. A species is
+      // DWINDLING (ember curve + tag) when its deaths, eaten included, run past three times its births
+      // and its count sits below where it stood six samples ago. Recent hunts come from the log.
+      const eh = (s.eco && s.eco.hist) || [], ANKm = this.E.ANK, last = eh.slice(-12), cnt = {};
       for (const q of s.animals) if (!q.dead && !q.own) cnt[q.k] = (cnt[q.k] || 0) + 1;
       const ks = Object.keys(ANKm).filter((k) => cnt[k] || last.some((h) => h.c[k]));
-      const mx = Math.max(1, ...last.map((h) => Math.max(0, ...Object.values(h.c))));
-      const spark = (k) => last.map((h) => bars[Math.min(7, Math.floor(((h.c[k] || 0) / mx) * 7.99))]).join('');
       const bi = (s.eco && s.eco.births) || {}, di = (s.eco && s.eco.deaths) || {};
       const TN = { 1: 'Plant eaters', 2: 'Small hunters and scavengers', 3: 'Mid hunters', 4: 'Apex hunters' }, per = [0, 0, 0, 0, 0], nm = (x) => ANKm[x];
       for (const k of Object.keys(cnt)) per[SPX[k].tr] += cnt[k];
       const gn = (s.eco && s.eco.gn) || {}, gk = Object.keys(gn).filter((k) => gn[k][4] >= 3).sort((x, y) => gn[y][0] - gn[x][0]);
-      hudRows = [{ l: 'Wild food patches (the base of the web)', r: String(s.bushes.length) }];
+      const dwSet = new Set(Object.keys(ANKm).filter((k) => { const d2 = (di[k] || 0) + (di[k + '_eaten'] || 0), b2 = bi[k] || 0, pv = last.length > 6 ? last[last.length - 7].c[k] || 0 : 0; return d2 > 3 * b2 && d2 >= 4 && (cnt[k] || 0) < pv; }));
+      const curve = (k, warm) => { const v0 = eh.map((h) => h.c[k] || 0), v = v0.map((x, ix) => { const w = v0.slice(Math.max(0, ix - 1), ix + 2); return w.reduce((a3, b3) => a3 + b3, 0) / w.length; }), mxk = Math.max(1, ...v), n = Math.max(1, v.length - 1);
+        const pts = v.map((x, ix) => (ix * 118 / n + 1).toFixed(1) + ',' + (20 - (x / mxk) * 18).toFixed(1)).join(' '), col = warm ? '#d8a43b' : '#ece2cf';
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 22"><path d="M1 20.5 H119" stroke="#6b5038" stroke-width="1"/>' + (v.length > 1 ? '<polygon points="1,20 ' + pts + ' 119,20" fill="' + col + '" fill-opacity="0.12"/><polyline points="' + pts + '" fill="none" stroke="' + col + '" stroke-width="1.5" stroke-linejoin="round"/>' : '') + '</svg>';
+        return 'flex: 0 0 auto; width: 120px; height: 22px; background: url(\'data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '\') no-repeat center / 120px 22px'; };
+      hudEco = [{ head: 1, l: 'Wild food patches', n: String(s.bushes.length), sub: 'the base of the web' }];
       for (const tr of [1, 2, 3, 4]) {
         const ksT = ks.filter((k) => SPX[k].tr === tr).sort((x, y) => (cnt[y] || 0) - (cnt[x] || 0));
         if (!ksT.length) continue;
-        hudRows.push({ l: TN[tr], r: String(per[tr]), on: true });
-        for (const k of ksT) { const prev = last.length > 6 ? last[last.length - 7].c[k] || 0 : (cnt[k] || 0), now = cnt[k] || 0; hudRows.push({ l: '\u00a0\u00a0' + ANKm[k], r: spark(k) + ' ' + now + (now > prev ? ' ↑' : now < prev ? ' ↓' : ''), b1: barO(now / Math.max(mx, 1), tr >= 2 ? '#e08a78' : '#7fbf8e') }); }
+        hudEco.push({ head: 1, l: TN[tr], n: String(per[tr]), sub: '' });
+        for (const k of ksT) { const prev = last.length > 6 ? last[last.length - 7].c[k] || 0 : (cnt[k] || 0), now = cnt[k] || 0, dw = dwSet.has(k);
+          hudEco.push({ isRow: 1, l: ANKm[k], lSt: 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: ' + (dw ? '#d8a43b' : '#ece2cf'), spark: curve(k, dw), n: now + (now > prev ? ' ↑' : now < prev ? ' ↓' : ''), tag: dw ? 'dwindling' : '' }); }
       }
-      // ecology study rows (UI Phase 2): soil state and hunting pressure. A kind is 'dwindling'
-      // when its deaths (eaten included) run past three times its births AND its count sits
-      // below where it stood six samples ago — the observer's overhunting warning.
+      const hunts = []; for (const e of (s.events || [])) { if (e.t > s.tick) continue; const m = /^(.+?) brings down an? (.+)$/.exec(e.text || ''); if (m) hunts.push({ t: e.t, who: m[1], prey: m[2] }); }
+      hudHunts = hunts.slice(-6).reverse().map((h) => { const c = calOf(h.t); return { l: h.who + ' → ' + h.prey, r: 'Y' + c.year + ' ' + SEASONS[c.season].slice(0, 3) + ' d' + c.sday }; });
+      hudRows = [];
       const sNv = Object.values((s.eco && s.eco.soilN) || {}).filter((v) => typeof v === 'number'), sOv = Object.values((s.eco && s.eco.soilO) || {}).filter((v) => typeof v === 'number');
       if (sNv.length) hudRows.push({ l: 'Soil (nutrients / organics)', r: Math.round(sNv.reduce((a2, v) => a2 + v, 0) / sNv.length * 100) + '% / ' + (sOv.length ? Math.round(sOv.reduce((a2, v) => a2 + v, 0) / sOv.length * 100) + '%' : '-') });
-      const dwind = Object.keys(ANKm).filter((k) => { const d2 = (di[k] || 0) + (di[k + '_eaten'] || 0), b2 = bi[k] || 0, pv = last.length > 6 ? last[last.length - 7].c[k] || 0 : 0; return d2 > 3 * b2 && d2 >= 4 && (cnt[k] || 0) < pv; });
-      if (dwind.length) hudRows.push({ l: 'Dwindling (deaths far outrun births)', r: dwind.map((k) => ANKm[k]).join(', '), on: true });
-      if (s.eco && s.eco.fish) { const fk = Object.keys(s.eco.fish).filter((k) => s.eco.fish[k] >= 0.5 && SEA[k]).sort((x, y) => s.eco.fish[y] - s.eco.fish[x]); if (fk.length) { hudRows.push({ l: 'Lakes and rivers', r: String(Math.round(fk.reduce((t, k) => t + s.eco.fish[k], 0))), on: true }); for (const k of fk) hudRows.push({ l: '\u00a0\u00a0' + SEA[k].n, r: s.eco.fish[k].toFixed(1), b1: barO(Math.min(1, s.eco.fish[k] / 12), SEA[k].role && /hunter|predator/i.test(SEA[k].role) ? '#e08a78' : '#7fb0df') }); } }
-      if (s.eco && s.eco.mar && this.E.seaN > 0) { const K0 = this.E.mar0(), M = s.eco.mar, mk = Object.keys(MAR).filter((k) => K0[k] > 0).sort((x, y) => M[y] / K0[y] - M[x] / K0[x]); hudRows.push({ l: 'Open sea (plankton ' + Math.round((M._phy + M._zoo) * 50) + '%, weed ' + Math.round(Math.max(M._kelp, M._grass, M._coral) * 100) + '%)', r: String(mk.length), on: true }); for (const k of mk) hudRows.push({ l: '\u00a0\u00a0' + MAR[k].n, r: Math.round(M[k] / K0[k] * 100) + '%', b1: barO(Math.min(1, M[k] / K0[k]), MAR[k].tl === 'top' || MAR[k].tl === 'meso' ? '#e08a78' : '#7fb0df') }); }
-      if (gk.length > 1) hudRows.push({ l: 'Boldest / shyest herd', r: nm(gk[0]) + ' ' + gn[gk[0]][0].toFixed(2) + ' / ' + nm(gk[gk.length - 1]) + ' ' + gn[gk[gk.length - 1]][0].toFixed(2) });
+      if (s.eco && s.eco.fish) { const fk = Object.keys(s.eco.fish).filter((k) => s.eco.fish[k] >= 0.5 && SEA[k]).sort((x, y) => s.eco.fish[y] - s.eco.fish[x]); if (fk.length) { hudRows.push({ l: 'Lakes and rivers', r: String(Math.round(fk.reduce((t, k) => t + s.eco.fish[k], 0))), on: true }); for (const k of fk) hudRows.push({ l: '\u00a0\u00a0' + SEA[k].n, r: s.eco.fish[k].toFixed(1), b1: barO(Math.min(1, s.eco.fish[k] / 12), SEA[k].role && /hunter|predator/i.test(SEA[k].role) ? '#b5a48c' : '#b5a48c') }); } }
+      if (s.eco && s.eco.mar && this.E.seaN > 0) { const K0 = this.E.mar0(), M = s.eco.mar, mk = Object.keys(MAR).filter((k) => K0[k] > 0).sort((x, y) => M[y] / K0[y] - M[x] / K0[x]); hudRows.push({ l: 'Open sea (plankton ' + Math.round((M._phy + M._zoo) * 50) + '%, weed ' + Math.round(Math.max(M._kelp, M._grass, M._coral) * 100) + '%)', r: String(mk.length), on: true }); for (const k of mk) hudRows.push({ l: '\u00a0\u00a0' + MAR[k].n, r: Math.round(M[k] / K0[k] * 100) + '%', b1: barO(Math.min(1, M[k] / K0[k]), MAR[k].tl === 'top' || MAR[k].tl === 'meso' ? '#b5a48c' : '#b5a48c') }); }
+      if (gk.length > 1) hudRows.push({ wrap: true, l: 'Boldest / shyest herd: ' + nm(gk[0]) + ' ' + gn[gk[0]][0].toFixed(2) + ' / ' + nm(gk[gk.length - 1]) + ' ' + gn[gk[gk.length - 1]][0].toFixed(2), r: '' });
       if (s.eco && (s.eco.away || s.eco.back)) hudRows.push({ l: 'Migrants away / returned', r: (s.eco.away || 0) + ' / ' + (s.eco.back || 0) });
       hudRows = hudRows.concat([{ l: 'Born / died (all kinds)', r: Object.values(bi).reduce((n, v) => n + v, 0) + ' / ' + Object.entries(di).reduce((n, [k, v]) => n + (k.endsWith('_eaten') ? 0 : v), 0) + ' (+' + Object.entries(di).reduce((n, [k, v]) => n + (k.endsWith('_eaten') ? v : 0), 0) + ' eaten)' }]);
     }
@@ -7772,9 +7781,9 @@ class Component extends DCLogic {
       alerts: hudAlerts.slice(0, 7).map((q) => ({ text: q.text, style: q.style, click: () => { if (q.idx >= 0) { this._jp = { idx: q.idx, t0: Date.now() }; this.setState({ sel: q.idx, follow: true, zoom: Math.max(this.state.zoom || 1, 2.4) }); } } })),
       vitalsClick: () => this.setState({ hudTab: 'colony' }),
       res: resList.map((q) => ({ label: q.l, num: String(q.v), spark: q.sp, numStyle: 'min-width: 34px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: ' + (q.warn ? '#ff9a8a' : '#e9dcc8'), dot: 'display: inline-block; width: 8px; height: 8px; border: 1px solid #1c110b; background: ' + q.c })),
-      tabs: [hudBtn('colony', 'Colony'), hudBtn('stock', 'Stock'), hudBtn('works', 'Works'), hudBtn('goals', 'Goals'), hudBtn('events', 'Events'), hudBtn('wild', 'Wildlife'), hudBtn('tech', 'Tech')],
-      isTech: hudTab === 'tech', tl: hudTl, hasStats: hudStats.length > 0, stats: hudStats,
-      open: !!hudTab, title: { colony: 'Colony', stock: 'Stockpile', goals: 'Goals', events: 'Events', wild: 'Wildlife', tech: 'Technology', works: 'Structures' }[hudTab] || '',
+      tabs: [hudBtn('colony', 'Colony'), hudBtn('stock', 'Stock'), hudBtn('works', 'Works'), hudBtn('goals', 'Goals'), hudBtn('events', 'Events'), hudBtn('wild', 'Ecology'), hudBtn('tech', 'Tech')],
+      isTech: hudTab === 'tech', tl: hudTl, hasEco: hudEco.length > 0, eco: hudEco, hasHunts: hudHunts.length > 0, hunts: hudHunts, hasStats: hudStats.length > 0, stats: hudStats,
+      open: !!hudTab, title: { colony: 'Colony', stock: 'Stockpile', goals: 'Goals', events: 'Events', wild: 'Ecology', tech: 'Technology', works: 'Structures' }[hudTab] || '',
       rows: hudRows.map((q) => ({ ...q, rowStyle: rowSt + (q.on ? '; background: rgba(255,210,63,0.18)' : '') + (q.pick ? '; cursor: pointer' : '') + (q.done ? '; opacity: 0.6' : ''), pick: q.pick || (() => {}), hasB: !!q.b1, hasB4: !!q.b4, lStyle: q.wrap ? 'flex: 1; min-width: 0; white-space: normal; color: #b8a890; font-size: 11px; line-height: 15px; padding-bottom: 3px' : 'flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap', b1: q.b1 || barO(0, '#000'), b2: q.b2 || barO(0, '#000'), b3: q.b3 || barO(0, '#000'), b4: q.b4 || barO(0, '#000') })),
       empty: hudRows.length === 0,
       goalsDone: hudTab === 'goals' ? GOALS.filter((g) => g[1]).length + '/' + GOALS.length : '',
