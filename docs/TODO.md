@@ -2950,3 +2950,17 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - Techs +1.21 ns: the r78 6000-tick lean (-1.29) reversed at 12000 ticks. Not harm.
 - Flip verified: noappr2 2/2 byte-MATCH ab_keep B; default 2/2 byte-MATCH ab_appr2 B.
 - Lesson: 12000-tick pages need ~1.4 GB each; Semaphore(4) on 8 GB still OOMs occasionally. Use 3.
+
+## r79 — RECIPE KNOWLEDGE: RARE (flag norare) — "pass on what would otherwise be lost"
+- Probe v2 (docs/panels/recipe_probe_v2.json; v1 compared tick-to-tick while derivation runs every
+  4 ticks, so it saw no recipe deaths — my error): 6/25 losses = a recipe dying with its ONLY holder;
+  in every case only one person EVER held it and it was never marked down (a lone cook, 4641 ticks).
+- Teaching picked a random recipe the learner lacked, blind to rarity; idle-next-to-someone is ~4% of
+  colonist time, so teaching rarely reached rare recipes.
+- RARE: (1) teaching and marking weight each recipe by 1/(living holders); (2) the evening fire
+  (tick%50==23): the rarest useful recipe in the circle is shown by a holder to the circle member who
+  lacks it and likes them most; sticks with p=0.5*intel. Bubble is display-only.
+- Smoke: norare 2/2 byte-MATCH ab_appr2 B. Single-holder recipe share 0.55->0.15 (jungle3, losses
+  8->0), 0.47->0.28, 0.33->0.05. ALIVE LOWER in 3/3 (7->5, 6->0 alpine21, 24->9): flagged, panel decides.
+- PRE-REGISTERED: PRIMARY single-holder recipe share (`solo`, every 100 ticks) DOWN. Guards: alive,
+  techs, extinctions not significantly worse. A norare must match ab_appr2 B. Output ab_rare.json.

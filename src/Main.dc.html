@@ -5094,6 +5094,14 @@ class Component extends DCLogic {
         const gap = tw - qw;
         if (gap <= 0.1 * tw) { delete q.mtr[k]; if (!Object.keys(q.mtr).length) delete q.mtr; log.push({ t: tick, text: q.id + ' has learned ' + SKL[k] + ' from ' + t.id, kind: 'info' }); continue; }
         q.work[k] = Math.round((qw + 0.5 * gap / tw) * 100) / 100; } };
+    // r79 RARE (Dyl: recipe knowledge). Probe (docs/panels/recipe_probe_v2.json): 6/25 losses were a
+    // recipe dying with the ONLY person who ever knew it, never shown and never marked down — one cook
+    // held cooking alone for 4641 ticks. Teaching and marking now favour the rarest recipe (weight
+    // divided by its living holders). Holder counts are recomputed once per tick, read-only.
+    const RARE = !(window.AGON_P || {}).norare;
+    let rareT = -1, rareH = null;
+    const rareU = {}, rareUse = (sg) => (sg in rareU) ? rareU[sg] : (rareU[sg] = Object.keys(A.lore.LORE).some((t) => A.lore.LORE[t].p.some((p) => A.lore.hit(sg, p))));
+    const rareHeld = () => { if (rareT !== tick) { rareT = tick; rareH = {}; for (const q of agents) if (q.alive && !q.fac) for (const k in (q.know || {})) rareH[k] = (rareH[k] || 0) + 1; } return rareH; };
     const PRIDE = !!(window.AGON_P || {}).pride;   // parked r75: opt-in
     // r73 STORY: experience outlives the people who lived it. Each evening, before night, the
     // colonists gathered by the hearth hear ONE story from the teller with the strongest tale:
@@ -6565,11 +6573,11 @@ class Component extends DCLogic {
       // teaching: an idle colonist shows a neighbour something they do not know yet; children and the less clever learn more slowly
       if (disc === 'emergent' && !a.fac && a.alive && (act === 'idle' || act === 'craft') && r() < ((window.AGON_P || {}).teachP ?? 0.05)) {
         const stu = agents.filter((q) => q !== a && q.alive && !q.fac && cheb(a, q) <= 2 && Object.keys(a.know).some((k) => !q.know[k]));
-        if (stu.length) { const q = stu[Math.floor(r() * stu.length)], sg = A.lore.teach(a.know, q.know, store.know, r); if (sg && r() < ((window.AGON_P || {}).teachK ?? 0.4) * (q.g.intel || 1) * iK) { q.know[sg] = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' shows ' + q.id + ': ' + A.lore.label(sg).toLowerCase(), kind: 'info' }); } }
+        if (stu.length) { const q = stu[Math.floor(r() * stu.length)], sg = A.lore.teach(a.know, q.know, store.know, r, RARE ? rareHeld() : null); if (sg && r() < ((window.AGON_P || {}).teachK ?? 0.4) * (q.g.intel || 1) * iK) { q.know[sg] = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' shows ' + q.id + ': ' + A.lore.label(sg).toLowerCase(), kind: 'info' }); } }
       }
       // records: with marks and tallies known, an idle colonist at camp sets down something they know; another reads it back, so knowledge can outlive its holders
       if (disc === 'emergent' && !a.fac && a.alive && techs.includes('markmaking') && (act === 'idle' || act === 'craft') && inCamp(a.x, a.y) && !((window.AGON_P || {}).noRec)) {
-        if (r() < ((window.AGON_P || {}).recP ?? 0.08)) { const sg = A.lore.teach(a.know, store.rec, store.know, r); if (sg) { store.rec[sg] = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' marks down: ' + A.lore.label(sg).toLowerCase(), kind: 'info' }); } }
+        if (r() < ((window.AGON_P || {}).recP ?? 0.08)) { const sg = A.lore.teach(a.know, store.rec, store.know, r, RARE ? rareHeld() : null); if (sg) { store.rec[sg] = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' marks down: ' + A.lore.label(sg).toLowerCase(), kind: 'info' }); } }
         else if (r() < ((window.AGON_P || {}).readP ?? 0.05)) { const sg = A.lore.teach(store.rec, a.know, store.know, r); if (sg && r() < 0.4 * (a.g.intel || 1) * iK) { a.know[sg] = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' reads the marks: ' + A.lore.label(sg).toLowerCase(), kind: 'info' }); } }
       }
       // talking: a neighbour passes on the belief they are surest of (kin and elders are believed more; norms pull deviants in)
@@ -6717,6 +6725,19 @@ class Component extends DCLogic {
     // r71 verdict: PARKED as opt-in (AGON_P.teach). Losses 47 -> 49 (ns): loss keys on the
     // colony's summed lived-experience counters (q.work), which die with their bodies and which
     // teaching cannot copy — it only copies lore patterns. Kept for the experience-transfer round.
+    // r79 RARE, part 2: the evening fire. Once a day, among the awake colonists within 4 tiles of the
+    // hearth, the useful recipe held by the FEWEST living people is shown by one who knows it to the
+    // circle member who lacks it and likes the teller most (never someone feuding with them). It
+    // sticks half the time (scaled by the learner's wit). Real life: the fire is where know-how passes.
+    if (RARE && tick % 50 === 23 && s.disc === 'emergent') {
+      const hp = { x: HEARTH[0], y: HEARTH[1] }, ring = agents.filter((q) => q.alive && !q.fac && q.act !== 'sleep' && !q.dn && cheb(q, hp) <= 4);
+      if (ring.length >= 2) { const H = rareHeld(); let best = null;
+        for (const t of ring) for (const sg in (t.know || {})) { if (!rareUse(sg)) continue; const lack = ring.filter((q) => q !== t && !(q.know || {})[sg] && ((q.relc || {})[t.id] || 0) >= 0); if (!lack.length) continue;
+          const sc = (H[sg] || 1) + r() * 0.01; if (!best || sc < best.sc) best = { sc, t, sg, lack }; }
+        if (best) { const L2 = best.lack.reduce((x, y) => (((y.relc || {})[best.t.id] || 0) > ((x.relc || {})[best.t.id] || 0) ? y : x));
+          best.t.bub = 'talk'; best.t.bubT = 3;
+          if (r() < 0.5 * ((L2.g || {}).intel || 1)) { (L2.know = L2.know || {})[best.sg] = tick; log.push({ t: tick, text: 'By the fire, ' + best.t.id + ' shows ' + L2.id + ' ' + A.lore.label(best.sg).toLowerCase(), kind: 'info' }); } } }
+    }
     if (STORY && tick % 50 === 23) {
       const hp = { x: HEARTH[0], y: HEARTH[1] }, circle = agents.filter((q) => q.alive && !q.fac && q.act !== 'sleep' && !q.dn && cheb(q, hp) <= 4);
       if (circle.length >= 2) {
