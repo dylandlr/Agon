@@ -190,6 +190,7 @@ body.agon-paused *{animation-play-state:paused !important}
         <sc-if value="{{hud.open}}" hint-placeholder-val="{{ false }}"><div style="pointer-events: auto; flex-shrink: 0; width: 330px; max-height: 460px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #9a8a76 rgba(0,0,0,0.25); box-sizing: border-box; padding: 8px 12px 10px; background: rgba(48,35,27,0.96); border: 1px solid #1c110b; border-radius: 4px 4px 0 4px; color: #e9dcc8">
           <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #ffd23f; margin-bottom: 4px">{{hud.title}} <span style="color: #9a8a76; font-weight: 600">{{hud.goalsDone}}</span></div>
           <sc-if value="{{hud.empty}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: #9a8a76">Nothing yet.</div></sc-if>
+          <sc-if value="{{hud.isTech}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; margin: 2px 0 8px"><sc-for list="{{hud.tl}}" as="e" hint-placeholder-count="3"><div title="{{e.tip}}" style="{{e.row}}"><span style="{{e.tok}}"></span><span style="display: flex; flex-direction: column; min-width: 0"><span style="{{e.lSt}}">{{e.l}}</span><span style="font-size: 11px; line-height: 14px; color: #b5a48c">{{e.r}}</span><sc-if value="{{e.hasBar}}" hint-placeholder-val="{{ false }}"><span style="{{e.b1.bar}}"><span style="{{e.b1.fill}}"></span></span></sc-if><sc-if value="{{e.hasB2}}" hint-placeholder-val="{{ false }}"><span style="{{e.b2.bar}}"><span style="{{e.b2.fill}}"></span></span></sc-if></span></div></sc-for></div></sc-if>
           <sc-for list="{{hud.rows}}" as="q" hint-placeholder-count="3"><div onClick="{{q.pick}}" style="{{q.rowStyle}}"><span style="{{q.lStyle}}">{{q.l}}</span><sc-if value="{{q.hasB}}" hint-placeholder-val="{{ false }}"><span style="{{q.b1.bar}}"><span style="{{q.b1.fill}}"></span></span></sc-if><sc-if value="{{q.hasB4}}" hint-placeholder-val="{{ false }}"><span style="{{q.b2.bar}}"><span style="{{q.b2.fill}}"></span></span><span style="{{q.b3.bar}}"><span style="{{q.b3.fill}}"></span></span><span style="{{q.b4.bar}}"><span style="{{q.b4.fill}}"></span></span></sc-if><span style="color: #9a8a76; min-width: 44px; text-align: right">{{q.r}}</span></div></sc-for>
         </div></sc-if>
         <div style="display: flex; gap: 2px; flex-shrink: 0"><sc-for list="{{hud.tabs}}" as="t" hint-placeholder-count="4"><button onClick="{{t.click}}" style="{{t.style}}">{{t.label}}</button></sc-for></div>
@@ -6901,7 +6902,14 @@ class Component extends DCLogic {
     // history nothing in the sim reads (top-level state, outside agents/store, so the panel
     // hash excludes it by construction). Rewind can re-push entries; the Chronicle view
     // dedupes by (t, text) and shows only e.t <= tick.
-    this.setState({ tick, lex: lexOut, eco: EC, story, agents, animals, bushes, carc, plots, store, fires, tents: (s.tents || []).filter((q) => q.t > tick), burnt: [...burnt], strike, rel, log: log.slice(-5), events: (s.events || []).concat(log.slice(s.log.length)).slice(-500), history, hEnd: tick, keys, shiftTick, jump: false, cdisc: cdiscOut, crub: crubOut });
+    // UI Phase 3: s.events and s.techHist belong to ONE world (evWid). Before this, the ring was never
+    // cleared on a world change, so a new world's Chronicle and Knowledge panels picked up the old
+    // world's entries once its clock passed theirs. techHist is the permanent discovery/loss record
+    // the Knowledge timeline reads (the 500-entry ring drops early discoveries). Both are top-level,
+    // outside agents/store, and nothing in the sim reads them.
+    const evWid = (s.biome || '') + ':' + (s.wseed || 0), evSame = s.evWid === evWid;
+    const thNew = []; for (const e of log.slice(s.log.length)) { const m1 = /^The colony now knows (.+?):/.exec(e.text || ''), m2 = /^The knowledge of (.+?) is lost/.exec(e.text || ''); const lab = m1 ? m1[1] : m2 ? m2[1] : null; if (!lab) continue; const tk = A.TECH.find((t) => t.label.toLowerCase() === lab); if (tk) thNew.push({ t: e.t, k: tk.key, lost: m2 ? 1 : 0 }); }
+    this.setState({ tick, lex: lexOut, eco: EC, story, agents, animals, bushes, carc, plots, store, fires, tents: (s.tents || []).filter((q) => q.t > tick), burnt: [...burnt], strike, rel, log: log.slice(-5), evWid, events: (evSame ? (s.events || []) : []).concat(log.slice(s.log.length)).slice(-500), techHist: (evSame ? (s.techHist || []) : []).concat(thNew), history, hEnd: tick, keys, shiftTick, jump: false, cdisc: cdiscOut, crub: crubOut });
   }
   // Move the camera so a point on the minimap ends up in the middle of the view.
   miniGoTo(fx01, fy01) {
@@ -7613,6 +7621,7 @@ class Component extends DCLogic {
       ['Survive a winter', s.tick >= 2000, Math.min(1, s.tick / 2000)],
       ['Survive 3 years', s.tick >= 6000, Math.min(1, s.tick / 6000)],
     ];
+    let hudTl = [];
     const hudTab = s.hudTab || '';
     const rowSt = 'display: flex; gap: 8px; align-items: center; font-size: 12px; line-height: 18px; padding: 1px 0';
     const barO = (v, col) => ({ bar: 'display: block; width: 46px; height: 5px; background: rgba(0,0,0,0.45); border: 1px solid #1c110b; box-sizing: border-box', fill: 'display: block; height: 100%; width: ' + Math.round(Math.max(0, Math.min(1, v)) * 100) + '%; background: ' + col });
@@ -7676,26 +7685,46 @@ class Component extends DCLogic {
     }
     if (hudTab === 'tech') {
       // discovered technology: what the colony knows (and what it lets people do), what is within reach and how far along it is, and what is still out of sight
-      const emergent = s.disc === 'emergent', stT = (s.store || {}).techs || [], known = emergent ? stT : A.TECH.map((t) => t.key), kn = (s.store || {}).know || {};
+      const emergent = s.disc === 'emergent', stT = (s.store || {}).techs || [], known = emergent ? stT : A.TECH.map((t) => t.key), kn = {};
+      // signs counted the way the sim counts them: what living colonists know, plus the marks while markmaking is held
+      // (store.know is every recipe ever found, so a dead keeper's recipe used to read as a sign still in hand)
+      for (const q of s.agents) if (q.alive && !q.fac) Object.assign(kn, q.know || {}); if (stT.includes('markmaking')) for (const k in ((s.store || {}).rec || {})) kn[k] = 1;
       const ev = { hunt: 0, gather: 0, craft: 0, fish: 0, spearfish: 0 }; for (const q of s.agents) if (q.alive && !q.fac && q.work) for (const k in ev) ev[k] += q.work[k] || 0;
-      const sum = (t) => { const o = []; if (t.schem.length) o.push('lets people make ' + t.schem.map((x) => x.split('.')[1]).join(', ')); if (t.machines.length) o.push('machines: ' + t.machines.join(', ')); if (t.moves && t.moves.length) o.push('moves: ' + t.moves.join(', ')); return (o.length ? o.join('; ') + '. ' : '') + t.text; };
       const kt = A.TECH.filter((t) => known.includes(t.key));
       // Knowledge panel (UI Phase 2): fog of knowledge. Known techs render with their
       // discovery tick (recovered from the chronicle ring); reachable ones render half-known
       // with lived-evidence and understanding (paid/cost) fills; everything else does NOT
       // render — the tree's shape is not leaked, so no totals and no locked-tech listing.
-      const discT = {}; for (const e2 of (s.events || [])) { const m2 = /^The colony now knows (.+?):/.exec(e2.text || ''); if (m2) { const tk2 = A.TECH.find((t) => t.label.toLowerCase() === m2[1]); if (tk2 && discT[tk2.key] === undefined) discT[tk2.key] = e2.t; } }
       const payOn = !(window.AGON_P || {}).notechpay, tpr = (s.store || {}).techProg || {};
-      hudRows = [{ l: 'Known', r: String(kt.length), on: true }];
-      if (!kt.length) hudRows.push({ l: 'Nothing yet: techs appear as colonists try things with what they hold.', wrap: true, r: '' });
-      for (const t of kt) { const d2 = discT[t.key]; hudRows.push({ l: t.label, r: 'tier ' + t.tier + (d2 !== undefined ? ' · learned tick ' + d2 : '') }); hudRows.push({ l: sum(t), wrap: true, r: '' }); }
+      // UI Phase 3: the Knowledge panel is a DISCOVERY TIMELINE (Dyl's pick): carved tokens down one
+      // line in the order the colony learned them, a cracked token where knowledge was lost, a fresh
+      // one where it was found again. Reads s.techHist (permanent, one world); techs held with no
+      // record (known from the start) head the line. Within-reach rows (with progress) follow.
+      const tokSvg = (k, mode) => { const P = (A.techIcon || {})[k] || [], lost = mode === 'lost', far = mode === 'reach';
+        const body = far ? '<path d="M8 1 H28 L35 8 V28 L28 35 H8 L1 28 V8 Z" fill="none" stroke="#b5a48c" stroke-width="1.2" stroke-dasharray="3 2"/>'
+          : '<path d="M8 1 H28 L35 8 V28 L28 35 H8 L1 28 V8 Z" fill="' + (lost ? '#33251a' : '#57402c') + '" stroke="#241709" stroke-width="1.5"/>';
+        const ink = lost ? '#7d6e5c' : far ? '#b5a48c' : '#ece2cf', ic = '<g transform="translate(7,7) scale(1.1)" fill="none" stroke="' + ink + '" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"' + (far ? ' opacity="0.6"' : '') + '>' + P.map((d) => '<path d="' + d + '"/>').join('') + '</g>';
+        const crack = lost ? '<path d="M14 1 L17 10 L13 16 L19 23 L16 35" fill="none" stroke="#1a1009" stroke-width="2.2" stroke-linejoin="round"/>' : '';
+        return 'flex: 0 0 auto; width: 36px; height: 36px; background: url(\'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">' + body + ic + crack + '</svg>') + '\') no-repeat center / 36px 36px'; };
+      const when = (t) => { const c = calOf(t); return 'Year ' + c.year + ' · ' + SEASONS[c.season] + ', day ' + c.sday; };
+      const seenH = new Set(), hist = (s.techHist || []).filter((e) => e.t <= s.tick && !seenH.has(e.t + e.k + e.lost) && seenH.add(e.t + e.k + e.lost)).sort((x, y) => x.t - y.t);
+      const recorded = new Set(hist.map((e) => e.k)), lostOnce = new Set();
+      const rowSt = 'display: flex; gap: 10px; align-items: center; padding: 3px 0; background: linear-gradient(#6b5038, #6b5038) no-repeat 17px 0 / 2px 100%';
+      hudTl = kt.filter((t) => !recorded.has(t.key)).map((t) => ({ row: rowSt, tok: tokSvg(t.key, 'known'), l: t.label, lSt: 'font-size: 13px; line-height: 16px; font-weight: 700; color: #ece2cf', r: 'Known from the start', tip: t.text }));
+      for (const e of hist) { const t = A.techOf(e.k); if (!t) continue; const again = !e.lost && lostOnce.has(e.k); if (e.lost) lostOnce.add(e.k);
+        hudTl.push({ row: rowSt, tok: tokSvg(e.k, e.lost ? 'lost' : 'known'), l: e.lost ? t.label + ' — forgotten' : again ? t.label + ' — found again' : t.label,
+          lSt: 'font-size: 13px; line-height: 16px; font-weight: 700; color: ' + (e.lost ? '#b5a48c' : '#ece2cf'), r: when(e.t), tip: e.lost ? 'No one alive remembered how.' : t.text }); }
+      if (!hudTl.length) hudTl.push({ row: rowSt, tok: 'flex: 0 0 auto; width: 36px; height: 36px', l: 'Nothing yet', lSt: 'font-size: 13px; color: #b5a48c', r: 'Techs appear as colonists try things with what they hold.' });
+      hudRows = [];
       if (emergent) {
         const reach = A.TECH.filter((t) => !known.includes(t.key) && t.req.every((r) => known.includes(r)));
-        hudRows.push({ l: 'Within reach', r: String(reach.length), on: true });
-        for (const t of reach) { const h = A.lore.have(t.key, kn, ev); hudRows.push({ l: t.label, r: h.min ? h.have + '/' + h.min : '', b1: barO(h.min ? h.have / h.min : 0, '#d4c63c') });
-          if (payOn && t.tier >= 2) hudRows.push({ l: 'understanding', r: Math.round(tpr[t.key] || 0) + '/' + t.cost, b1: barO((tpr[t.key] || 0) / t.cost, '#d8a43b') });
-          hudRows.push({ l: 'Needs ' + (t.req.length ? t.req.map((r) => (A.techOf(r) || {}).label).join(' + ') : 'nothing else') + '. ' + t.text, wrap: true, r: '' }); }
-        hudRows.push({ l: 'Beyond these lies fog: no one has yet lived what would reveal it.', wrap: true, r: '' });
+        const bar = (v, c) => ({ bar: 'display: block; width: 120px; height: 5px; margin-top: 3px; background: rgba(0,0,0,0.35); border-radius: 1px', fill: 'display: block; height: 100%; width: ' + Math.round(100 * Math.max(0, Math.min(1, v))) + '%; background: ' + c });
+        if (reach.length) hudTl.push({ row: 'display: flex; padding: 8px 0 2px', tok: 'display: none', l: 'Within reach', lSt: 'font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #d8a43b', r: '' });
+        for (const t of reach) { const h = A.lore.have(t.key, kn, ev), b1 = bar(h.min ? h.have / h.min : 0, '#b5a48c'), two = payOn && t.tier >= 2;
+          hudTl.push({ row: 'display: flex; gap: 10px; align-items: center; padding: 3px 0', tok: tokSvg(t.key, 'reach'), l: t.label, lSt: 'font-size: 13px; line-height: 16px; font-weight: 600; color: #b5a48c',
+            r: 'Needs ' + (t.req.length ? t.req.map((r) => (A.techOf(r) || {}).label).join(' + ') : 'nothing else') + (h.min ? ' · signs ' + h.have + '/' + h.min : '') + (two ? ' · understood ' + Math.round(tpr[t.key] || 0) + '/' + t.cost : ''),
+            tip: t.text, hasBar: true, b1, hasB2: two, b2: bar((tpr[t.key] || 0) / t.cost, '#d8a43b') }); }
+        hudTl.push({ row: 'display: flex; padding: 8px 0 0', tok: 'display: none', l: 'Beyond these lies fog: no one has yet lived what would reveal it.', lSt: 'font-size: 12px; line-height: 16px; font-style: italic; color: #b5a48c', r: '' });
       }
     }
     const hudBtn = (k, label) => ({ label, on: hudTab === k, click: () => this.setState({ hudTab: hudTab === k ? '' : k }), style: 'pointer-events: auto; cursor: pointer; height: 28px; padding: 0 14px; border: 1px solid #1c110b; border-bottom: 0; border-radius: 4px 4px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: ' + (hudTab === k ? '#1c110b' : '#e9dcc8') + '; background: ' + (hudTab === k ? '#ffd23f' : 'rgba(35,24,15,0.95)') });
@@ -7722,6 +7751,7 @@ class Component extends DCLogic {
       vitalsClick: () => this.setState({ hudTab: 'colony' }),
       res: resList.map((q) => ({ label: q.l, num: String(q.v), spark: q.sp, numStyle: 'min-width: 34px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: ' + (q.warn ? '#ff9a8a' : '#e9dcc8'), dot: 'display: inline-block; width: 8px; height: 8px; border: 1px solid #1c110b; background: ' + q.c })),
       tabs: [hudBtn('colony', 'Colony'), hudBtn('stock', 'Stock'), hudBtn('works', 'Works'), hudBtn('goals', 'Goals'), hudBtn('events', 'Events'), hudBtn('wild', 'Wildlife'), hudBtn('tech', 'Tech')],
+      isTech: hudTab === 'tech', tl: hudTl,
       open: !!hudTab, title: { colony: 'Colony', stock: 'Stockpile', goals: 'Goals', events: 'Events', wild: 'Wildlife', tech: 'Technology' }[hudTab] || '',
       rows: hudRows.map((q) => ({ ...q, rowStyle: rowSt + (q.on ? '; background: rgba(255,210,63,0.18)' : '') + (q.pick ? '; cursor: pointer' : '') + (q.done ? '; opacity: 0.6' : ''), pick: q.pick || (() => {}), hasB: !!q.b1, hasB4: !!q.b4, lStyle: q.wrap ? 'flex: 1; min-width: 0; white-space: normal; color: #b8a890; font-size: 11px; line-height: 15px; padding-bottom: 3px' : 'flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap', b1: q.b1 || barO(0, '#000'), b2: q.b2 || barO(0, '#000'), b3: q.b3 || barO(0, '#000'), b4: q.b4 || barO(0, '#000') })),
       empty: hudRows.length === 0,

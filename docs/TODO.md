@@ -2993,3 +2993,24 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - Inertness: default 2/2 byte-MATCH ab_rare B.
 - Next: a permanent discovery/loss record (s.events caps at 500 and drops early discoveries; new
   top-level s.techHist outside the hash, nothing in the sim reads it), then the timeline panel.
+
+## UI Phase 3 (part 2) — Knowledge DISCOVERY TIMELINE (render + one inert record)
+- Knowledge tab is now carved tokens down one line in learned order (Year/season/day); a lost tech is
+  a cracked, darkened token ("Shelter — forgotten") at the moment lost; a later return reads
+  "found again". Techs known with no record head the line ("Known from the start"). Within reach:
+  dashed outline tokens with a signs bar (and an understanding bar for tier 2+); full descriptions
+  moved to hover tooltips. Fog line closes the list. Screenshots: docs/chrome-candidates/phase3_*.png.
+- New top-level s.techHist: every discovery/loss from the log, permanent (the 500-entry s.events
+  ring dropped early discoveries). Outside agents/store; nothing in the sim reads it.
+- BUG FIXED (pre-existing): s.events was never cleared on a world change, so a new world's Chronicle
+  and Knowledge picked up the old world's entries once its clock passed theirs. s.events and
+  s.techHist are now tagged with s.evWid (biome:wseed) and restart on a new world.
+- BUG FIXED (pre-existing): Knowledge "signs" counted store.know (every recipe ever found), so a dead
+  keeper's recipe read as a sign in hand ("Shaping signs 2/1" while not known). Now counts living
+  colonists' know plus marks while markmaking is held, as the sim does.
+- Inertness: fresh-page default 3/3 byte-MATCH ab_rare B (highlands21, temperate21, wetland3).
+- FOUND, NOT FIXED (pre-existing, confirmed on the pre-change build): loading a second world in the
+  same page diverges from that world loaded fresh (highlands21 after 300 ticks of temperate21 does not
+  hash-match). Something module-level carries across worlds (candidates: window.__HARV/AGON_LOG-style
+  globals, cached closures). Players who switch worlds get a different run. Needs its own round.
+- Remaining Phase 3: Structures panel (Works tab exists; spec asks rooms, builder credits, timeline).
