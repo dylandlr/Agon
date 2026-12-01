@@ -168,6 +168,7 @@ body.agon-paused *{animation-play-state:paused !important}
       </sc-for>
     </div>
     <div class="agon-topo" style="{{topoStyle}}"></div>
+    <div style="{{ovlStyle}}"></div>
     <div style="{{rainStyle}}"></div>
     <sc-if value="{{bolt.show}}" hint-placeholder-val="{{ false }}"><div style="{{bolt.flash}}"></div>
 <div style="{{bolt.scorch}}"></div><div style="{{bolt.ring}}"></div><div style="{{bolt.burst}}"></div><sc-for list="{{bolt.spk}}" as="q" hint-placeholder-count="0"><div style="{{q.style}}"></div></sc-for>
@@ -234,6 +235,11 @@ body.agon-paused *{animation-play-state:paused !important}
       <div style="{{miniViewBox}}"></div>
       <sc-for list="{{miniDots}}" as="d" hint-placeholder-count="20"><div style="{{d.style}}"></div></sc-for>
     </div>
+    <!-- map layers (UI Phase 4): one at a time, with a legend in words; lives with the map it changes -->
+    <div role="group" aria-label="Map layer" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px">
+      <sc-for list="{{ovl.btns}}" as="ob" hint-placeholder-count="6"><button onClick="{{ob.pick}}" aria-pressed="{{ob.on}}" style="{{ob.style}}">{{ob.label}}</button></sc-for>
+    </div>
+    <sc-if value="{{ovl.hasNote}}" hint-placeholder-val="{{ false }}"><div style="font-size: 11px; line-height: 14px; color: #ece2cf">{{ovl.note}}</div></sc-if>
     <div style="position: relative; height: 10px; border: 1px solid #1c110b; border-radius: 2px; display: flex; overflow: visible">
       <sc-for list="{{dnSegs}}" as="g" hint-placeholder-count="4"><div style="{{g.style}}"></div></sc-for>
       <div style="{{dnMarker}}"></div>
@@ -7636,6 +7642,28 @@ class Component extends DCLogic {
     let hudStats = [];
     let hudEco = [], hudHunts = [];
     let hudTl = [];
+    // ---- map layer picker (UI Phase 4). Render-only: reads world state, writes only s.ovl (UI state)
+    // and the existing s.topo. Each layer is one SVG in tile units, cached until its inputs change.
+    const ovlMode = s.topo ? 'topo' : (s.ovl || ''), E5 = this.E, W5 = E5.W, H5 = E5.H;
+    const ovlSvg = () => {
+      const R = (x, y, w, h, f, o) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + f + '" fill-opacity="' + o + '"/>';
+      if (ovlMode === 'fert') { const bk = ['', '', '', '', '']; for (let y = 0; y < H5; y++) for (let x = 0; x < W5; x++) { const t = E5.TER[y * W5 + x]; if ((t !== 0 && t !== 1) || E5.inCamp(x, y)) continue; const v = Math.max(0, Math.min(0.999, (E5.FERTN(x, y) - 0.15) / 0.7)), b = Math.floor(v * 5); if (b === 0) continue; const rr = (0.05 + b * 0.055).toFixed(3); bk[b] += 'M' + (x + 0.5 - rr) + ' ' + (y + 0.5) + 'a' + rr + ' ' + rr + ' 0 1 0 ' + (2 * rr) + ' 0a' + rr + ' ' + rr + ' 0 1 0 ' + (-2 * rr) + ' 0z'; }
+        return bk.map((d) => d ? '<path d="' + d + '" fill="#ece2cf" fill-opacity="0.6" stroke="#241709" stroke-width="0.025"/>' : '').join(''); }
+      if (ovlMode === 'shelter') { let o = ''; for (const k of E5.FLOORS) { const [x, y] = k.split(',').map(Number); o += R(x, y, 1, 1, '#ece2cf', 0.28); } for (const k of (E5.ROOF || [])) { const [x, y] = k.split(',').map(Number); o += R(x + 0.15, y + 0.15, 0.7, 0.7, '#ece2cf', 0.45); } return o; }
+      if (ovlMode === 'warm') { let o = ''; if (((s.store || {}).techs || []).includes('firecraft')) o += R(E5.HEARTH[0] - 3, E5.HEARTH[1] - 3, 7, 7, '#d8a43b', 0.38) + '<rect x="' + (E5.HEARTH[0] - 3) + '" y="' + (E5.HEARTH[1] - 3) + '" width="7" height="7" fill="none" stroke="#d8a43b" stroke-width="0.14"/>';
+        for (const f of (s.fires || [])) if (f.t > 0) o += R(f.x - 2, f.y - 2, 5, 5, '#b5543b', 0.3); return o; }
+      if (ovlMode === 'terr') { let o = ''; for (let y = 0; y < H5; y++) for (let x = 0; x < W5; x++) if (E5.inCamp(x, y)) o += R(x, y, 1, 1, '#ece2cf', 0.2);
+        const homes = new Set(); for (const a of s.agents) if (a.alive && a.fac && a.home) homes.add(a.home.join(','));
+        for (const h of homes) { const [x, y] = h.split(',').map(Number); o += '<circle cx="' + (x + 0.5) + '" cy="' + (y + 0.5) + '" r="6" fill="none" stroke="#ece2cf" stroke-width="0.1" stroke-dasharray="0.4 0.3"/>'; }
+        const dens = new Set(); for (const q of s.animals) if (!q.dead && q.dn) dens.add(q.dn.join(','));
+        for (const d of dens) { const [x, y] = d.split(',').map(Number); o += '<circle cx="' + (x + 0.5) + '" cy="' + (y + 0.5) + '" r="8" fill="#b5a48c" fill-opacity="0.07" stroke="#b5a48c" stroke-width="0.08" stroke-dasharray="0.15 0.25"/>'; }
+        return o; }
+      return ''; };
+    const ovlKey = ovlMode + '|' + (s.evWid || '') + '|' + (ovlMode === 'shelter' ? E5.FLOORS.size + ':' + (E5.ROOF ? E5.ROOF.size : 0) : ovlMode === 'warm' ? E5.HEARTH.join(',') + ':' + ((s.store || {}).techs || []).includes('firecraft') + ':' + (s.fires || []).filter((f) => f.t > 0).map((f) => f.x + ',' + f.y).join(';') : ovlMode === 'terr' ? Math.floor(s.tick / 50) : '');
+    if (!this._ovlC || this._ovlC.key !== ovlKey) { const inner = ovlMode && ovlMode !== 'topo' ? ovlSvg() : ''; this._ovlC = { key: ovlKey, uri: inner ? 'url(\'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W5 + ' ' + H5 + '">' + inner + '</svg>') + '\')' : '' }; }
+    const ovlStyle = 'position: absolute; left: 0; top: 0; width: ' + (W5 * TS) + 'px; height: ' + (H5 * TS) + 'px; pointer-events: none; z-index: 58; background: ' + (this._ovlC.uri ? this._ovlC.uri + ' no-repeat 0 0 / 100% 100%' : 'none') + '; opacity: ' + (this._ovlC.uri ? 1 : 0) + '; transition: opacity 200ms linear';
+    const OVL = [['', 'Off', ''], ['topo', 'Height', 'Shaded bands and contour lines show height.'], ['fert', 'Soil', 'Bigger dots: richer soil. No dot: poor ground.'], ['shelter', 'Shelter', 'Pale: floors, out of wind and rain. Bright: roofed.'], ['warm', 'Warmth', 'Amber: the hearth warms 3 tiles round once fire is known. Red: wildfire.'], ['terr', 'Range', 'Pale: our camp. Dashed: rival camps. Dotted: predator dens, 8 tiles of home ground.']];
+    const ovlV = { btns: OVL.map(([k, lab]) => ({ label: lab, on: ovlMode === k, pick: () => this.setState({ topo: k === 'topo', ovl: k === 'topo' ? '' : k }), style: 'min-width: 0; height: 22px; padding: 0 2px; border-radius: 4px; border: 1px solid ' + (ovlMode === k ? '#1c110b' : '#3a2a1e') + '; background: ' + (ovlMode === k ? '#d8a43b' : 'transparent') + '; color: ' + (ovlMode === k ? '#1c110b' : '#ece2cf') + '; font-family: inherit; font-size: 11px; line-height: 1; font-weight: 600; cursor: pointer' })), hasNote: !!ovlMode, note: (OVL.find((o) => o[0] === ovlMode) || ['', '', ''])[2] };
     const hudTab = s.hudTab || '';
     const rowSt = 'display: flex; gap: 8px; align-items: center; font-size: 12px; line-height: 18px; padding: 1px 0';
     const barO = (v, col) => ({ bar: 'display: block; width: 46px; height: 5px; background: rgba(0,0,0,0.45); border: 1px solid #1c110b; box-sizing: border-box', fill: 'display: block; height: 100%; width: ' + Math.round(Math.max(0, Math.min(1, v)) * 100) + '%; background: ' + col });
@@ -7793,6 +7821,7 @@ class Component extends DCLogic {
       vigBg: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(12,7,4,' + (0.55 * Math.max(0, 1 - (this._sat ? this._sat.m : 0) / 0.2)).toFixed(3) + ') 100%)',
       rootStyle: 'position: fixed; left: 0; top: 0; width: ' + VP.w + 'px; height: ' + VP.h + 'px; transform: scale(' + VP.u.toFixed(4) + '); transform-origin: 0 0; overflow: hidden; background: #1c110b; color: var(--ink); font-family: system-ui, -apple-system, \'Segoe UI\', sans-serif; font-size: 15px; line-height: 22px',
       worldStyle: 'position: absolute; left: 0; top: 0; width: ' + WPX + 'px; height: ' + HPX + 'px; z-index: 0; transform-origin: 0 0; transition: ' + (folA ? 'transform ' + ms + 'ms linear' : 'none') + '; transform: translate(' + (fx + zpx).toFixed(1) + 'px, ' + (fy + zpy).toFixed(1) + 'px) scale(' + (fit * zk).toFixed(4) + '); --wk: ' + (this._wkv = this._wkv === undefined || Math.abs(WND.sp / 10 - this._wkv) > 0.25 ? Math.round(WND.sp / 10 * 10) / 10 : this._wkv).toFixed(1) + '; --wdx: ' + (this._wdv = this._wdv === undefined || Math.abs(WND.dx - this._wdv) > 0.3 ? Math.round(WND.dx * 4) / 4 : this._wdv).toFixed(2) + '; --ww: ' + WPX + 'px; --wh: ' + HPX + 'px; --wc: ' + W + '; cursor: ' + (s.armed ? 'crosshair' : this._pd && this._pd.moved ? 'grabbing' : insp ? 'crosshair' : 'default') + ';' + this._sat.worldStyle(this._geo),
+      ovlStyle: ovlStyle, ovl: ovlV,
       topoStyle: 'position: absolute; left: 0; top: 0; width: ' + WPX + 'px; height: ' + HPX + 'px; pointer-events: none; z-index: 58; opacity: ' + (s.topo ? 1 : 0) + '; transition: opacity 250ms linear',
       hud, hoverBox, hoverTip, descText, descStyle, pinBox, card, legend, bolt, fireGlows: fireGlows.concat(fireSparks), embers, burnTiles,
       logoOpen: lo, logoClosed: !lo, closeLogo: () => this.setState({ logo: false }), openLogo: () => this.setState({ logo: true }),

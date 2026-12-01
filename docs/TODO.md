@@ -3044,3 +3044,22 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   small multiples share an x origin and width; numbers right-aligned with tabular figures.
 - Next Phase 4: overlay picker (fertility, shelter/roof, warmth, territory), relationship beams on
   Inspector Bonds hover, remaining event grammar (repelled-attack recoil, defection walk-out).
+
+## UI Phase 4 (part 2) — map layer picker (render-only)
+- Lives in the Map panel under the minimap (first draft sat above the bottom-left taskbar; the
+  Inspector covers that corner whenever a colonist is selected). Six chips in a 3x2 grid: Off,
+  Height (the existing topology view; the Tools button still works and stays in sync), Soil,
+  Shelter, Warmth, Range. A one-line legend in words under the chips.
+- Layers (one cached SVG in tile units, rebuilt only when inputs change): Soil = bone dots sized by
+  the map's fertility field (green tint was invisible on grass; dots read on any ground). Shelter =
+  floor tiles pale, roofed tiles bright. Warmth = the hearth's 3-tile zone in amber once firecraft
+  is known; wildfires in blood red (the one crisis colour). Range = our camp pale, rival camps as
+  dashed 6-tile rings, predator dens as dotted 8-tile rings (the sim's den home advantage).
+- Verified: layer aligns with world tiles (a colonist at tile 33,12 renders exactly where the layer
+  puts that tile); toggling all four layers mid-run leaves temperate21 byte-MATCH ab_rare B.
+- CSS bug found: `font: 600 12px/1 inherit` is invalid (a shorthand cannot take `inherit` as the
+  family), so the browser drops the whole rule. Fixed in the new chips (separate properties); one
+  pre-existing instance remains in the taskbar CSS — logged, not changed this round.
+- Screenshots: docs/chrome-candidates/phase4_layers_*.png.
+- Next Phase 4: relationship beams on Inspector Bonds hover; event grammar (repelled-attack recoil,
+  defection walk-out).
