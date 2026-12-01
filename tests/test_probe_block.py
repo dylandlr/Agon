@@ -191,6 +191,7 @@ def built():
     return net, runner, pop, obs, mask
 
 
+@pytest.mark.slow
 def test_the_probe_moves_the_inputs_the_agents_own_needs_arrive_on(built):
     """If the observation layout ever changes, the probe would silently poke the wrong input."""
     _, runner, _, _, _ = built
@@ -200,6 +201,7 @@ def test_the_probe_moves_the_inputs_the_agents_own_needs_arrive_on(built):
         np.testing.assert_allclose(o[:, ps.need_index(need, ENV)], np.asarray(field), rtol=1e-6, err_msg=need)
 
 
+@pytest.mark.slow
 def test_the_probe_set_is_the_same_every_time_and_holds_only_the_living_and_awake(built):
     _, _, pop, obs, mask = built
     again, mask2 = ps.make_probe_set(ENV, pop, n=40, seed=123, ticks=30)

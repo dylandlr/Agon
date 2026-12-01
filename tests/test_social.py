@@ -1,3 +1,4 @@
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -55,6 +56,7 @@ def test_gather_demo_reads_the_watched_agents_data():
     np.testing.assert_array_equal(np.asarray(out[:, 0]), np.asarray(x[:, 2]))
 
 
+@pytest.mark.slow
 def test_training_runs_with_social_learning():
     env_cfg = EnvConfig(grid_size=12, n_agents=3)
     cfg = MAConfig(num_worlds=4, num_steps=16, total_ticks=32, num_minibatches=2,

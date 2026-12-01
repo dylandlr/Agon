@@ -1,6 +1,7 @@
 """World model and ideas: it learns to predict its own next state, imagination only nudges choices
 as far as the learned trust allows, and the learner is identical whether experience comes from
 the trainer's own rollout or from outside (the continuous world)."""
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -35,6 +36,7 @@ def test_zero_trust_means_ideas_change_nothing():
     assert (up > 0).all()
 
 
+@pytest.mark.slow
 def test_world_model_learns_to_predict_its_own_state():
     cfg = MAConfig(num_worlds=4, num_steps=32, total_ticks=10 ** 6, num_minibatches=2, encoder="mlp",
                    hidden=32, world_model=True, sleep_learning=False, update_epochs=4)
@@ -50,6 +52,7 @@ def test_world_model_learns_to_predict_its_own_state():
     assert float(m["wm_own"]) < 0.7 * first           # predicting its own next needs gets better
 
 
+@pytest.mark.slow
 def test_learner_on_outside_experience_matches_learning_with_acting_values():
     """learn_outside recomputes values and log-probs from the weights that acted; that must equal
     learning from the values recorded while acting (as the trainer does). This is what lets the

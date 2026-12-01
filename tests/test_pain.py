@@ -1,5 +1,6 @@
 """Pain shock and finishing off the downed (EnvConfig.pain_shock, downed_hit_mult, coup_prob).
 RimWorld's model: pain past a threshold drops one; the downed cannot defend themselves."""
+import pytest
 import dataclasses
 
 import jax
@@ -36,6 +37,7 @@ def test_pain_past_the_threshold_drops_one_and_the_sensitive_drop_sooner():
     assert not np.asarray(E.downed_of(s._replace(pain=jnp.array([1.5, 1.5])), off)).any()
 
 
+@pytest.mark.slow
 def test_blows_hurt_and_the_shock_passes_as_the_pain_fades():
     s = _world()
     s1, _, _, info = E.step(s, jnp.array([E.STRIKE_N + 2, E.REST]), CFG)
@@ -87,6 +89,7 @@ def test_the_world_model_learns_to_expect_pain():
     assert DECODE_NAMES[DECODE_INDEX.index(23)] == "pain"
 
 
+@pytest.mark.slow
 def test_an_old_wound_flares_with_no_new_hurt():
     s = _world()._replace(lasting_injury=jnp.array([CFG.max_lasting_injury, 0.0]),
                           injury=jnp.array([CFG.max_lasting_injury, 0.0]))

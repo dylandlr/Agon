@@ -1,5 +1,6 @@
 """Sleep consolidation: the day waits for sleep, each step is learned exactly once, unslept
 experience is partly forgotten, and the long-term store holds what the agent chose then."""
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -42,6 +43,7 @@ def test_carried_steps_are_learned_once_then_only_give_context():
 ENV = EnvConfig(grid_size=12, n_agents=3)
 
 
+@pytest.mark.slow
 def test_the_trainer_carries_its_day_and_fills_the_long_term_store():
     cfg = MAConfig(num_worlds=2, num_steps=16, total_ticks=10 ** 6, num_minibatches=1, encoder="mlp",
                    hidden=16, update_epochs=1, memory_span=8, reservoir_size=8, reservoir_refresh=0.5,
@@ -76,6 +78,7 @@ def test_the_trainer_carries_its_day_and_fills_the_long_term_store():
         assert not np.allclose(np.asarray(probs)[old], np.asarray(res.probs)[old], atol=1e-6)
 
 
+@pytest.mark.slow
 def test_without_sleep_learning_nothing_is_carried():
     cfg = MAConfig(num_worlds=2, num_steps=8, total_ticks=10 ** 6, num_minibatches=1, encoder="mlp",
                    hidden=16, update_epochs=1, sleep_learning=False)

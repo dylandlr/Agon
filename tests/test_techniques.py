@@ -1,5 +1,6 @@
 """How a blow is delivered (EnvConfig.techniques): limb x mode x part, and what pushes and holds do.
 Agent 0 stands west of agent 1 and acts east (STRIKE_N + 2)."""
+import pytest
 import dataclasses
 
 import jax
@@ -34,6 +35,7 @@ def test_the_joint_index_keeps_a_hand_strike_at_part_k_as_k():
     assert E.N_HOW == 60
 
 
+@pytest.mark.slow
 def test_a_kick_lands_less_often_than_a_punch_but_hits_harder():
     s, _, _ = _world()
     res = {}
@@ -49,6 +51,7 @@ def test_a_kick_lands_less_often_than_a_punch_but_hits_harder():
                - CFG.part_hit[E.PART_HEAD] * CFG.limb_accuracy[E.LIMB_FOOT] * CFG.kick_high_accuracy) < 0.07
 
 
+@pytest.mark.slow
 def test_a_shove_moves_and_staggers_and_a_heavier_body_resists_it():
     s, west, mid = _world()
     st, _, _, info = _many(s, _how(E.PART_TORSO, E.LIMB_BODY, E.MODE_PUSH))
@@ -113,6 +116,7 @@ def test_a_headbutt_jars_ones_own_head():
     assert (np.asarray(st2.part_damage[:, 0, E.PART_HEAD]) == 0).all()
 
 
+@pytest.mark.slow
 def test_without_techniques_every_blow_is_a_hand_strike():
     s, _, _ = _world()
     off = dataclasses.replace(CFG, techniques=False)

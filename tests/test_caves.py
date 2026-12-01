@@ -1,5 +1,6 @@
 """The underground layer (EnvConfig.underground): cave geography and formations, delving, layers
 kept apart, darkness, animals that follow, and what lies on the cave floor."""
+import pytest
 from collections import deque
 
 import jax
@@ -51,6 +52,7 @@ def test_off_by_default_nothing_changes():
     assert not any(bool((an.species == bat).any()) for an in (s.small, s.large, s.predators))
 
 
+@pytest.mark.slow
 def test_every_passage_connects_to_a_mouth():
     for seed in range(3):
         s = E.reset(jax.random.PRNGKey(seed), CFG)
@@ -88,6 +90,7 @@ def test_formations_set_minerals_and_air():
     assert ice < 5.0 < karst < lava
 
 
+@pytest.mark.slow
 def test_delving_down_and_up_and_walking_only_along_passages():
     s = _world()
     mouth, nxt, mv = _mouth_and_next(s)
@@ -105,6 +108,7 @@ def test_delving_down_and_up_and_walking_only_along_passages():
     assert not bool(s.below[0])
 
 
+@pytest.mark.slow
 def test_the_layers_do_not_meet():
     s = _world()
     mouth, nxt, mv = _mouth_and_next(s)

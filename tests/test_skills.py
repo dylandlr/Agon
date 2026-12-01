@@ -1,4 +1,5 @@
 """Given skills (caveman slate) and rare selflessness."""
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -21,6 +22,7 @@ def _water_dist(s, p):
     return int(np.abs(w - np.asarray(p)).max(1).min())
 
 
+@pytest.mark.slow
 def test_blank_slate_has_no_skills_and_caveman_does():
     s = _world()
     assert np.asarray(E.action_mask(s, CFG))[0, E.SEEK_WATER:E.SEEK_SHELTER + 1].all()
@@ -29,6 +31,7 @@ def test_blank_slate_has_no_skills_and_caveman_does():
     assert not np.asarray(E.action_mask(s, blank))[0, E.SEEK_WATER:E.SEEK_SHELTER + 1].any()
 
 
+@pytest.mark.slow
 def test_seek_water_uses_only_remembered_water_and_gets_there():
     s = _world()
     step = jax.jit(lambda st: E.step(st, jnp.array([E.SEEK_WATER, E.REST]), CFG))
@@ -52,6 +55,7 @@ def test_seek_water_uses_only_remembered_water_and_gets_there():
     assert drank and _water_dist(st, st.pos[0]) == 1
 
 
+@pytest.mark.slow
 def test_seek_food_gathers_then_eats():
     s = _world()
     r, c = map(int, np.asarray(s.pos[0]))
@@ -106,6 +110,7 @@ def test_selflessness_is_rare_not_inherited_and_counts_strangers():
     assert float(child.selflessness.max()) == 0.0                           # not passed on
 
 
+@pytest.mark.slow
 def test_seek_shelter_walks_to_a_remembered_forest_and_rests_there():
     s = _world()
     t = np.asarray(s.terrain)
@@ -130,6 +135,7 @@ def test_seek_shelter_walks_to_a_remembered_forest_and_rests_there():
     assert int(info.skill[0]) == 4
 
 
+@pytest.mark.slow
 def test_seek_food_leaves_a_thinned_patch_for_a_better_known_one():
     """Charnov's marginal value theorem (cfg.patch_leave): a patch much poorer than the average one
     knows is left, not grazed to the bone; with patch_leave=0 the old skill stays and gathers."""

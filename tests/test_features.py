@@ -1,3 +1,4 @@
+import pytest
 import random
 
 import jax
@@ -64,6 +65,7 @@ def test_naming_index_finds_nothing_in_random_speech():
     assert abs(m["naming"]["index_bits"]) < 0.3 and m["naming"]["names"] == [] and m["names_given"] == []
 
 
+@pytest.mark.slow
 def test_replay_is_exact_with_speech():
     cfg = EnvConfig(grid_size=16, n_agents=3, max_steps=150)
 
@@ -81,6 +83,7 @@ def test_replay_is_exact_with_speech():
     assert all("name" in ev for ev in rec.events if ev["agent"] >= 0)
 
 
+@pytest.mark.slow
 def test_alpha_group_reward_trains_and_counters_are_logged():
     env_cfg = EnvConfig(grid_size=12, n_agents=3)
     cfg = MAConfig(num_worlds=4, num_steps=16, total_ticks=32, num_minibatches=2,
@@ -130,6 +133,7 @@ def _body_at(years, **genes):
     return cfg, s._replace(weight=ideal)
 
 
+@pytest.mark.slow
 def test_traits_manifest_with_age():
     out = {}
     for years in (8, 25, 65):
@@ -140,6 +144,7 @@ def test_traits_manifest_with_age():
     assert abs(out[25]["strength"] - 1.0) < 1e-6 and abs(out[25]["height_cm"] - 165.0) < 1e-3
 
 
+@pytest.mark.slow
 def test_fat_reserves_buffer_starvation():
     cfg, s = _body_at(25, metabolism=1.0)
     dead = lambda an: an._replace(alive=jnp.zeros_like(an.alive))       # no predators, no disease sources
@@ -170,6 +175,7 @@ def test_inheritance_is_heritable_but_random():
 
 
 
+@pytest.mark.slow
 def test_baselines_run_in_the_multi_agent_setting():
     import importlib.util, pathlib
     spec = importlib.util.spec_from_file_location("eb", pathlib.Path("scripts/eval_baselines.py"))

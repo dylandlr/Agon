@@ -103,6 +103,7 @@ def world():
     return cfg, update, runner, pop
 
 
+@pytest.mark.slow
 def test_felt_wellbeing_is_the_potential_the_reward_uses_and_zero_for_the_dead(world):
     _, _, runner, _ = world
     s = jax.tree_util.tree_map(lambda x: x[0], runner[2])
@@ -150,6 +151,7 @@ def logs(world):
     return cfg, traj, learn(traj), learn(absent), learn(traj._replace(phi=jnp.zeros_like(traj.phi)))
 
 
+@pytest.mark.slow
 def test_every_transition_carries_the_wellbeing_it_started_from(logs):
     _, traj, *_ = logs
     assert traj.phi.shape == traj.reward.shape and float(traj.phi.min()) > 0

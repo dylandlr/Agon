@@ -1,4 +1,5 @@
 """Sleep: a built-in need with real costs (unawareness) and real benefits (energy, calm, healing)."""
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -32,6 +33,7 @@ def _day_and_night():
     return s, day, night
 
 
+@pytest.mark.slow
 def test_sleepiness_builds_awake_faster_at_night_and_sleep_removes_it():
     s, day, night = _day_and_night()
     d, *_ = act(s._replace(t=jnp.int32(day)), E.REST)
@@ -98,6 +100,7 @@ def test_being_struck_or_touched_wakes_a_sleeper():
     assert bool(calm.asleep[0]) and not bool(info.woken[0])
 
 
+@pytest.mark.slow
 def test_sleep_restores_energy_calms_and_heals():
     s = _world()._replace(sleepiness=jnp.full(2, 0.8), stress=jnp.full(2, 0.3), health=jnp.full(2, 0.6),
                           sleep_depth=jnp.full(2, CFG.sleep_deep_ticks, jnp.int32), asleep=jnp.ones(2, bool))

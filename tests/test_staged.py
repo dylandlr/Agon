@@ -1,5 +1,6 @@
 """Staged conditions (EnvConfig.staged_conditions): hypothermia, heat illness, dehydration and starvation
 are graded, persistent conditions that do the damage over time, instead of a flat drain past a line."""
+import pytest
 import dataclasses
 
 import jax
@@ -45,6 +46,7 @@ def _run(cfg, s, ticks, body=None, satiety=None, hydration=None):
     return out
 
 
+@pytest.mark.slow
 def test_off_by_default_no_severity_and_the_flat_drain_is_unchanged():
     assert BASE.staged_conditions is False
     s = _world(BASE)
@@ -55,6 +57,7 @@ def test_off_by_default_no_severity_and_the_flat_drain_is_unchanged():
     assert float(run[-1][0].health[0]) < 0.99                  # past it: flat damage from the first tick
 
 
+@pytest.mark.slow
 def test_cold_is_graded_it_builds_slowly_and_recovers_slower_than_it_builds():
     s = _world(STAGED)
     run = _run(STAGED, s, 60, body=-0.5)                       # halfway between onset (-0.3) and the old line (-0.7)
@@ -69,6 +72,7 @@ def test_cold_is_graded_it_builds_slowly_and_recovers_slower_than_it_builds():
     assert (built - fall[-1]) < (sev[19] - sev[0])             # (20 ticks of fall < 20 ticks of rise)
 
 
+@pytest.mark.slow
 def test_deep_cold_freezes_legs_and_arms_and_hurts_before_it_kills():
     s = _world(STAGED)
     run = _run(STAGED, s, 400, body=-1.0)
@@ -84,6 +88,7 @@ def test_deep_cold_freezes_legs_and_arms_and_hurts_before_it_kills():
     assert bool(run[-1][0].alive[1])                           # the agent held at ease lives
 
 
+@pytest.mark.slow
 def test_severity_scales_the_damage_of_every_cause_and_names_its_cause():
     for ail, kw, name in [(E.AIL_HEAT, dict(body=1.2), "heat"), (E.AIL_THIRST, dict(hydration=0.0), "thirst"),
                           (E.AIL_HUNGER, dict(satiety=0.0), "starvation")]:

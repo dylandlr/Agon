@@ -1,4 +1,5 @@
 """Body parts and aimed blows (EnvConfig.body_parts), and the physiology of needs and force."""
+import pytest
 import dataclasses
 
 import jax
@@ -38,6 +39,7 @@ def _swings(s, part, cfg=CFG, k=400, actions=(E.STRIKE_N + 2, E.REST)):
     return jax.vmap(lambda kk: E.step(s._replace(key=kk), jnp.array(actions), cfg, _aim(part, len(actions))))(keys)
 
 
+@pytest.mark.slow
 def test_where_a_blow_is_aimed_sets_whether_it_lands_and_what_it_does():
     s, _, _ = _world()
     for part, p in zip(range(E.N_PARTS), CFG.part_hit):
@@ -57,6 +59,7 @@ def test_where_a_blow_is_aimed_sets_whether_it_lands_and_what_it_does():
     assert abs(ratio - CFG.part_lethality[E.PART_NECK] / CFG.part_lethality[E.PART_ARMS]) < 0.6
 
 
+@pytest.mark.slow
 def test_the_downed_are_hit_wherever_one_aims_and_a_ruined_neck_kills():
     s, _, _ = _world()
     down = s._replace(pain=jnp.array([0.0, 1.5]))
@@ -83,6 +86,7 @@ def test_hurt_arms_weaken_and_ruined_legs_stop_walking():
     assert mask[0, E.MOVE_N:E.MOVE_N + 8].any()
 
 
+@pytest.mark.slow
 def test_a_blow_to_a_leg_lames_an_animal():
     from test_byproducts import CFG as ONE, _put, _world as one_world
     s, west, mid = one_world()
@@ -113,6 +117,7 @@ def test_bigger_frames_and_harder_work_need_more():
     assert walk[1] > rest[1] and abs(flat[1] - flat[0] * (rest[1] / rest[0])) < 1e-9 or flat[1] < walk[1]
 
 
+@pytest.mark.slow
 def test_heavier_practised_people_hit_harder_and_no_two_blows_are_alike():
     s, _, _ = _world()
     cfg = dataclasses.replace(CFG, downed=False, pain_shock=0.0)

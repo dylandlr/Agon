@@ -1,4 +1,5 @@
 """MAConfig.entropy_target: an entropy floor keeps a policy from collapsing to a few acts."""
+import pytest
 import jax
 import numpy as np
 
@@ -21,6 +22,7 @@ def _final_entropy(target, updates=10):
     return ents
 
 
+@pytest.mark.slow
 def test_floor_holds_entropy_up():
     free = _final_entropy(0.0)
     floored = _final_entropy(1.5)

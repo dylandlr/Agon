@@ -86,6 +86,7 @@ def test_the_label_is_per_slot_not_shared():
     assert np.asarray(y)[:, 1].astype(int).tolist() == [0, 0, 0, 1, 1, 0]
 
 
+@pytest.mark.slow
 def test_the_head_is_off_by_default_and_creates_no_parameters():
     assert MAConfig().hazard_coef == 0.0
     assert MAConfig().hazard_k == 48

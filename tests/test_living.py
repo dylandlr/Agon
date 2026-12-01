@@ -1,5 +1,6 @@
 """The downed (EnvConfig.downed) and grazing animals with hungry predators (EnvConfig.grazing):
 both off by default, on in the living world."""
+import pytest
 import dataclasses
 
 import jax
@@ -23,6 +24,7 @@ def test_off_by_default_on_in_the_living_world():
     assert not living_world(EnvConfig(), downed=False, grazing=False).downed
 
 
+@pytest.mark.slow
 def test_the_downed_cannot_stand_but_can_eat_and_call_out():
     cfg = _calm(living_world(EnvConfig(grid_size=16, n_agents=3)))
     s = E.reset(jax.random.PRNGKey(0), cfg)
@@ -40,6 +42,7 @@ def test_the_downed_cannot_stand_but_can_eat_and_call_out():
     assert int(info.pos[0, 0]) == int(s.pos[0, 0]) and int(info.pos[0, 1]) == int(s.pos[0, 1])   # did not move
 
 
+@pytest.mark.slow
 def test_grazers_eat_the_ground_and_starve_without_it():
     cfg = _calm(living_world(EnvConfig(grid_size=16, n_agents=1), downed=False))
     s = E.reset(jax.random.PRNGKey(1), cfg)
@@ -64,6 +67,7 @@ def test_grazers_eat_the_ground_and_starve_without_it():
     assert float(bare.large.hp[0]) < hp0
 
 
+@pytest.mark.slow
 def test_a_kill_sates_a_predator_and_hunger_weakens_it():
     # what a kill does, not how often one lands: no dozing, no hunting penalty on the odds
     cfg = dataclasses.replace(_calm(living_world(EnvConfig(grid_size=16, n_agents=1), downed=False)),
@@ -95,6 +99,7 @@ def test_a_kill_sates_a_predator_and_hunger_weakens_it():
     assert sated
 
 
+@pytest.mark.slow
 def test_clothing_differs_by_founder_babies_are_bare_and_it_keeps_heat_in():
     cfg = _calm(living_world(EnvConfig(grid_size=16, n_agents=6)))
     s = E.reset(jax.random.PRNGKey(4), cfg)

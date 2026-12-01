@@ -1,4 +1,5 @@
 """Biomes, dynamic weather and climate (the living world), and that the classic world is unchanged."""
+import pytest
 import dataclasses
 
 import jax
@@ -12,6 +13,7 @@ LIVING = living_world(EnvConfig(grid_size=32, n_agents=2))
 CLASSIC = EnvConfig(grid_size=32, n_agents=2)
 
 
+@pytest.mark.slow
 def test_classic_world_has_only_the_four_old_grounds_and_no_weather_fields_in_use():
     s = E.reset(jax.random.PRNGKey(1), CLASSIC)
     assert set(np.unique(np.asarray(s.terrain))) <= {E.GRASS, E.FOREST, E.ROCK, E.WATER}
@@ -40,6 +42,7 @@ def test_biome_temperatures_and_the_climate_cycle():
     assert float(E.climate_offset(jnp.int32(quarter), 0.0, CLASSIC)) == 0.0
 
 
+@pytest.mark.slow
 def test_rain_is_local_and_moves_with_the_wind():
     cfg = LIVING
     s = E.reset(jax.random.PRNGKey(4), cfg)._replace(alive=jnp.zeros(2, bool))
@@ -58,6 +61,7 @@ def test_rain_is_local_and_moves_with_the_wind():
     assert np.argmax(cols) > 11                                                 # drifted east with the wind
 
 
+@pytest.mark.slow
 def test_drinking_marsh_desert_thirst_and_snow_slows_walking():
     cfg = LIVING
     s = E.reset(jax.random.PRNGKey(4), cfg)

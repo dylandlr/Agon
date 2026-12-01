@@ -1,5 +1,6 @@
 """Tick length (config.with_tick_minutes): finer ticks keep every rate in game time, and the
 learner keeps consolidating in sleep when a day no longer fits in a rollout (pending change)."""
+import pytest
 import dataclasses
 
 import jax
@@ -32,6 +33,7 @@ def test_scale_and_calendar():
     assert rep.max_age == with_tick_minutes(with_reproduction(base), 1).max_age == 1440 * 70
 
 
+@pytest.mark.slow
 def test_a_day_of_hunger_thirst_and_tiredness_is_the_same_at_any_tick():
     out = {}
     for minutes in (30, 2):
@@ -47,6 +49,7 @@ def test_a_day_of_hunger_thirst_and_tiredness_is_the_same_at_any_tick():
     assert np.allclose(out[30], out[2], atol=0.02), out
 
 
+@pytest.mark.slow
 def test_sleep_consolidates_a_pending_change_when_the_day_does_not_fit():
     env_cfg = with_tick_minutes(_calm(EnvConfig(grid_size=12, n_agents=2, reward_mode="survival")), 2)
     cfg = MAConfig(num_worlds=2, num_steps=32, total_ticks=10 ** 6, hidden=16, encoder="mlp", num_minibatches=1,

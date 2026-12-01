@@ -1,4 +1,5 @@
 """Convex felt needs and the cognitive map."""
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -26,6 +27,7 @@ def _state():
     return s._replace(pos=jnp.array([[16, 16], [2, 2]], jnp.int32), t=jnp.int32(24))
 
 
+@pytest.mark.slow
 def test_map_holds_only_what_was_seen_and_fades():
     s = _state()
     m = E.update_mind_map(jnp.zeros_like(s.mind_map), s.pos, s.alive, s.terrain, s.plants,
@@ -61,6 +63,7 @@ def test_map_is_read_relative_to_self_and_is_part_of_the_observation():
     assert tail[0, 0, :, 3].max() == 0.0 and tail[1, 0, 0, 3] == 0.0           # beyond the world's edge
 
 
+@pytest.mark.slow
 def test_step_updates_the_map():
     s = _state()
     out, _, _, _ = jax.jit(lambda st: E.step(st, jnp.full(2, E.REST, jnp.int32), CFG))(s)

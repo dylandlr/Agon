@@ -1,5 +1,6 @@
 """Shared AND selfish reward: per-agent heritable alpha, a local group, and which agents the group
 mean divides by -- every slot (the proposal's 1/N, the default) or the living only (opt-in)."""
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -77,6 +78,7 @@ def test_sharing_is_inherited_and_mutates_inside_its_range():
     assert jumps.shape[-1] == len(gt._FIELDS)
 
 
+@pytest.mark.slow
 def test_training_runs_with_heritable_local_sharing_and_logs_it():
     env_cfg = EnvConfig(grid_size=12, n_agents=4)
     cfg = MAConfig(num_worlds=2, num_steps=16, total_ticks=32, num_minibatches=2, encoder="mlp", hidden=32,

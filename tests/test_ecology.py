@@ -1,4 +1,5 @@
 """Honest sleep, the plant ecology (EnvConfig.ecology) and camp fouling (EnvConfig.fouling)."""
+import pytest
 import dataclasses
 
 import jax
@@ -30,6 +31,7 @@ def _day_night():
 
 
 # ---------------------------------------------------------------- honest sleep
+@pytest.mark.slow
 def test_sleep_needs_sleep_pressure_lower_at_night():
     s = _calm(E.reset(jax.random.PRNGKey(0), CFG))
     day, night = _day_night()
@@ -45,6 +47,7 @@ def test_sleep_needs_sleep_pressure_lower_at_night():
     assert bool(out.asleep[0])
 
 
+@pytest.mark.slow
 def test_no_free_sleep_benefits():
     s = _calm(E.reset(jax.random.PRNGKey(1), CFG))
     day, _ = _day_night()
@@ -127,6 +130,7 @@ def test_regrowth_is_logistic_seasonal_and_fire_spares_roots():
     assert bool(jnp.all(grow(K, 1) <= K + 1e-6))
 
 
+@pytest.mark.slow
 def test_dropped_food_is_loose_and_kept_apart_from_what_grows():
     s = _calm(E.reset(jax.random.PRNGKey(5), CFG))
     r, c = _cell(s, E.GRASS)
@@ -158,6 +162,7 @@ def test_grazers_eat_greens_not_roots():
 
 
 # ---------------------------------------------------------------- camp fouling
+@pytest.mark.slow
 def test_without_excretion_refuse_builds_where_people_stay_and_fades():
     cfg = dataclasses.replace(CFG, excretion=False)
     step = jax.jit(lambda st, a: E.step(st, a, cfg))
@@ -175,6 +180,7 @@ def test_without_excretion_refuse_builds_where_people_stay_and_fades():
     assert float(gone.foul[r, c]) < built
 
 
+@pytest.mark.slow
 def test_drinking_beside_waste_makes_people_ill():
     s = _calm(E.reset(jax.random.PRNGKey(8), CFG))
     w = np.argwhere(np.asarray(s.terrain) == E.WATER)
@@ -202,6 +208,7 @@ def test_a_patch_feeds_everyone_gathering_it_but_loose_food_goes_to_one():
 
 
 # ---------------------------------------------------------------- excretion
+@pytest.mark.slow
 def test_urge_builds_relief_leaves_waste_and_holding_too_long_soils():
     s = _calm(E.reset(jax.random.PRNGKey(11), CFG))
     r, c = _cell(s, E.GRASS)
@@ -245,6 +252,7 @@ def _two(s, a=(5, 5), b=(5, 7)):
     return _calm(s)._replace(pos=jnp.array([a, b], jnp.int32), mind_map=jnp.zeros_like(s.mind_map))
 
 
+@pytest.mark.slow
 def test_a_phrase_about_water_puts_the_place_in_listeners_maps():
     s = _two(E.reset(jax.random.PRNGKey(20), LANG))
     msg = jnp.stack([_phrase("water", "east", "far"), _phrase()])
@@ -296,6 +304,7 @@ def test_writing_needs_a_tool_and_something_to_write_on():
     assert not bool(jnp.any(out.marks[5, 5] > 0))
 
 
+@pytest.mark.slow
 def test_a_sign_goes_with_its_wood():
     s = _with_tool(_board(_two(E.reset(jax.random.PRNGKey(23), LANG), a=(5, 5), b=(12, 12)), 5, 5))
     out, _, _, info = LSTEP(s, jnp.array([E.WRITE, E.REST]), jnp.stack([_phrase("water", "east"), _phrase()]))

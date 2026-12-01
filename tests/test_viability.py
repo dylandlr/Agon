@@ -1,11 +1,13 @@
 """The world can be lived in: a competent scripted band, using only the given skills and what each
 agent has seen, keeps its numbers up and raises children who grow up able to have their own."""
+import pytest
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 
+@pytest.mark.slow
 def test_a_competent_band_persists_and_its_children_reproduce():
     import argparse
     import viability as V

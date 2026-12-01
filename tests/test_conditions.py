@@ -1,4 +1,5 @@
 """Conditions: inborn (inherited), with age, from events, earned by use; each with real effects."""
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -44,6 +45,7 @@ def test_effects_reach_the_body():
     assert int(E.dark_radius(with_cond(s, 0, "keen eyes"), CFG)[0]) == CFG.night_view_radius + 1
 
 
+@pytest.mark.slow
 def test_events_and_use_bring_conditions():
     s = _world()
     step = jax.jit(lambda st, a: E.step(st, a, CFG))
@@ -54,6 +56,7 @@ def test_events_and_use_bring_conditions():
     assert (not moved) or bool(info.new_conditions[0, C.IDX["enduring"]])
 
 
+@pytest.mark.slow
 def test_age_brings_stiff_joints_eventually():
     import dataclasses
     from lifesim.config import with_reproduction

@@ -1,4 +1,5 @@
 """Hierarchy and culture analyses on worlds built by hand, where the answer is known."""
+import pytest
 import gzip
 import json
 import sys
@@ -128,6 +129,7 @@ def test_dialects_show_as_divergence_beyond_drift_and_own_words(tmp_path):
     assert words == {"world0": [1, 1, 1], "world1": [2, 2, 2], "world2": [3, 3, 3]}
 
 
+@pytest.mark.slow
 def test_the_continuous_world_trace_records_what_the_analyses_read(tmp_path):
     import argparse
     import jax

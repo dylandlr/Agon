@@ -44,6 +44,7 @@ def run(cfg, s, actions, ticks):
 REST, MATE = E.REST, E.MATE
 
 
+@pytest.mark.slow
 def test_unborn_slots_are_empty_invisible_and_feel_nothing():
     cfg, s = _world()
     assert list(np.asarray(s.alive)) == [True, True, False, False]
@@ -57,6 +58,7 @@ def test_unborn_slots_are_empty_invisible_and_feel_nothing():
     assert all(float(r[2]) == 0.0 and float(r[3]) == 0.0 for r, _ in infos)
 
 
+@pytest.mark.slow
 def test_conception_takes_both_choosing_to_mate():
     cfg, s = _world()
     assert bool(E.action_mask(s, cfg)[0, MATE]) and bool(E.action_mask(s, cfg)[1, MATE])
@@ -69,6 +71,7 @@ def test_conception_takes_both_choosing_to_mate():
     assert not bool(E.action_mask(same, cfg)[0, MATE])                   # needs a partner of the other sex
 
 
+@pytest.mark.slow
 def test_no_conception_when_too_young_too_thin_sick_or_already_pregnant():
     cfg, s = _world()
     young = s._replace(birth_age=s.birth_age.at[0].set(int(10 * cfg.ticks_per_bio_year)))
@@ -80,6 +83,7 @@ def test_no_conception_when_too_young_too_thin_sick_or_already_pregnant():
     assert not bool(E.action_mask(pregnant, cfg)[0, MATE])
 
 
+@pytest.mark.slow
 def test_no_conception_without_a_free_slot():
     cfg, s = _world(n=2, founders=2)
     out, _ = run(cfg, s, [MATE, MATE], 1)
@@ -93,6 +97,7 @@ def _pregnant_until_birth(cfg, s):
     return s, infos
 
 
+@pytest.mark.slow
 def test_pregnancy_ends_in_a_birth_with_inherited_traits_and_kinship():
     cfg, s = _world()
     s, infos = _pregnant_until_birth(cfg, s)
@@ -111,6 +116,7 @@ def test_pregnancy_ends_in_a_birth_with_inherited_traits_and_kinship():
         assert np.isfinite(v) and v > 0
 
 
+@pytest.mark.slow
 def test_infants_cannot_walk_or_forage_and_are_nursed_by_their_mother():
     cfg, s = _world()
     s, _ = _pregnant_until_birth(cfg, s)
@@ -128,6 +134,7 @@ def test_infants_cannot_walk_or_forage_and_are_nursed_by_their_mother():
     assert not bool(info.nursed[2]) and float(alone.satiety[2]) < 0.3
 
 
+@pytest.mark.slow
 def test_relatives_survival_counts_in_the_reward():
     cfg, s = _world()
     s, _ = _pregnant_until_birth(cfg, s)
@@ -141,6 +148,7 @@ def test_relatives_survival_counts_in_the_reward():
     assert float(info.genetic_reward[3]) == 0.0                                 # unborn: nothing
 
 
+@pytest.mark.slow
 def test_childbirth_can_kill_the_mother_and_the_child_still_lives():
     cfg, s = _world(maternal_death=1.0)
     s, infos = _pregnant_until_birth(cfg, s)
@@ -149,6 +157,7 @@ def test_childbirth_can_kill_the_mother_and_the_child_still_lives():
     assert bool(s.alive[2])
 
 
+@pytest.mark.slow
 def test_a_reused_slot_forgets_its_previous_occupant():
     cfg, s = _world(n=3, founders=3)
     s = s._replace(memory=s.memory.at[0, 2, E.MEM_STRUCK_ME].set(3.0),
@@ -166,6 +175,7 @@ def _mate_once(cfg, s, actions):
     return out, info
 
 
+@pytest.mark.slow
 def test_intimacy_calms_both_partners_by_their_libido():
     cfg, s = _world(conception_prob=0.0)
     s = s._replace(stress=jnp.full(4, 0.5), genotype=s.genotype._replace(libido=jnp.array([1.0, 2.0, 1.0, 1.0])))
@@ -179,6 +189,7 @@ def test_intimacy_calms_both_partners_by_their_libido():
     assert float(out.stress[0]) >= 0.0                                   # nothing to gain when already calm
 
 
+@pytest.mark.slow
 def test_intimacy_fades_with_repetition_and_recovers_with_time_apart():
     cfg, s = _world(conception_prob=0.0)
     s = s._replace(stress=jnp.full(4, 0.8), genotype=s.genotype._replace(libido=jnp.ones(4)))
@@ -193,6 +204,7 @@ def test_intimacy_fades_with_repetition_and_recovers_with_time_apart():
     assert float(base.stress[0] - later.stress[0]) > 0.9 * r1
 
 
+@pytest.mark.slow
 def test_a_fed_child_grows_lean_mass_and_a_starving_one_is_stunted():
     """Children grow into their frame; before this, weight could only rise as fat (0.01 kg a tick)
     and every child born grew up below the weight needed to conceive."""
@@ -219,6 +231,7 @@ def test_a_fed_child_grows_lean_mass_and_a_starving_one_is_stunted():
     assert ratio[1] < 0.9                                # starving: stunted
 
 
+@pytest.mark.slow
 def test_a_stunted_child_catches_up_once_fed():
     """Catch-up growth (EnvConfig.catch_up_years): a 6-year-old at 70% of its frame's weight, then
     well fed, regains most of it within a couple of years; an adult past catch_up_until_years does not."""
@@ -252,6 +265,7 @@ def _seq(cfg, s, plan):
     return s, infos
 
 
+@pytest.mark.slow
 def test_a_choice_to_mate_stays_open_for_a_few_ticks_and_is_seen():
     cfg, s = _world()                                                    # mate_window 4 by default
     she = [MATE, REST, REST, REST]
@@ -274,6 +288,7 @@ def test_a_choice_to_mate_stays_open_for_a_few_ticks_and_is_seen():
     assert not any(bool(i.mated.any()) for i in infos)
 
 
+@pytest.mark.slow
 def test_a_sleeping_partner_is_not_courting():
     cfg, s = _world()
     s = s._replace(sleepiness=s.sleepiness.at[0].set(0.5))         # tired enough to sleep (sleep is honest)
@@ -281,6 +296,7 @@ def test_a_sleeping_partner_is_not_courting():
     assert not any(bool(i.mated.any()) for i in infos)
 
 
+@pytest.mark.slow
 def test_doing_anything_else_withdraws_an_offer():
     """Consent is current: an offer stays open only while one stays with it (resting or touching);
     any other act withdraws it, so no one is mated without having chosen it themselves."""
@@ -328,6 +344,7 @@ def test_there_is_no_fixed_death_age():
     assert 60 < np.median(a) < 72 and np.percentile(a, 10) < 50 and np.percentile(a, 99) > 85
 
 
+@pytest.mark.slow
 def test_a_nursing_mother_does_not_conceive_until_her_child_is_weaned():
     cfg, s = _world()
     tpy = cfg.ticks_per_bio_year
@@ -341,6 +358,7 @@ def test_a_nursing_mother_does_not_conceive_until_her_child_is_weaned():
     assert bool(infos[0][1].conceived[0])
 
 
+@pytest.mark.slow
 def test_a_conception_the_slot_cap_stopped_is_counted():
     cfg, s = _world(n=2, founders=2)
     _, infos = run(cfg, s, [MATE, MATE], 1)
@@ -348,6 +366,7 @@ def test_a_conception_the_slot_cap_stopped_is_counted():
     assert bool(i.mated[0]) and not bool(i.conceived.any()) and bool(i.no_room[0])
 
 
+@pytest.mark.slow
 def test_a_world_can_grow_its_slots_mid_run_and_children_fill_them():
     """lifesim/grow.py: everyone keeps who they are, where they are, whom they know and are related
     to; the new slots are unborn; the bigger world steps on, and a birth can land in a new slot."""
@@ -394,6 +413,7 @@ def test_children_need_less_food_and_water_by_kleibers_law():
     assert abs(flat[0] - flat[1]) < 1e-6 and abs(flat[1] - adult) < 1e-6
 
 
+@pytest.mark.slow
 def test_same_sex_intimacy_calms_and_bonds_but_never_conceives():
     """Attraction (genotype.same_sex): two men both drawn to their own sex can mate; it relieves
     stress like any intimacy and never starts a pregnancy. A straight man and a gay one cannot."""

@@ -1,5 +1,6 @@
 """Care of infants (EnvConfig.carry_infants, wet_nursing): carried by whoever nurses them, and an
 orphan nursed by a woman nursing her own child. Slots 3 and 4 are infants of women 0 and 2."""
+import pytest
 import dataclasses
 
 import jax
@@ -28,6 +29,7 @@ def _band():
     return cfg, fed(s), (r, c)
 
 
+@pytest.mark.slow
 def test_an_infant_goes_where_its_mother_goes_and_she_pays_for_it():
     cfg, s, (r, c) = _band()
     acts = jnp.array([EAST, E.REST, E.REST, E.REST, E.REST])

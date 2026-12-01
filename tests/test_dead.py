@@ -1,6 +1,7 @@
 """The dead: what one carries falls where one dies; the body decomposes, faster in warmth, giving off
 rot (sickness to those beside it, flies, foul ground) until only bones remain; earth or stone heaped
 on it, or fire, ends that. Nothing tells anyone to bury."""
+import pytest
 import dataclasses
 
 import jax
@@ -31,6 +32,7 @@ def _two(cfg=CFG, apart=False):
     return s, (r, c)
 
 
+@pytest.mark.slow
 def test_what_one_carries_falls_where_one_dies():
     s, (r, c) = _two()
     s = s._replace(alive=jnp.array([True, True]), health=jnp.array([-1.0, 1.0]),
@@ -52,6 +54,7 @@ def test_a_body_rots_faster_warm_and_hardly_at_all_frozen():
     assert rates[-10.0] < 0.1 * rates[20.0]
 
 
+@pytest.mark.slow
 def test_a_rotting_body_sickens_those_beside_it_unless_covered():
     s, (r, c) = _two()
     s = s._replace(rot=jnp.array([0.5, 0.0]))

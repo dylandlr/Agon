@@ -1,5 +1,6 @@
 """Cause and effect: the recorder links events by the simulation's mechanics, and the story script
 tells the linked events as chains."""
+import pytest
 import sys
 from pathlib import Path
 
@@ -35,6 +36,7 @@ def _strike(info, t, a, b):
                          hits=info.hits.at[a, b].set(True), struck_by_agent=info.struck_by_agent.at[b].set(True))
 
 
+@pytest.mark.slow
 def test_a_feud_and_a_death_are_linked_by_their_mechanics():
     s, info = _base()
     mem, evs = {}, []

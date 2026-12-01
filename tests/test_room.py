@@ -1,5 +1,6 @@
 """Room (EnvConfig.cell_room): each cell holds so much body. A step into a cell without room fails;
 those lying down take twice the room; animals take room by kind; the observation shows how full."""
+import pytest
 import dataclasses
 
 import jax
@@ -37,6 +38,7 @@ def _step_east(s, cfg=CFG):
     return E.step(s, acts, cfg)
 
 
+@pytest.mark.slow
 def test_a_full_cell_turns_a_step_away_and_one_with_room_does_not():
     s, a, b = _row(4)                                         # four standing adults: the cell is full
     s2, _, _, info = _step_east(s)
@@ -58,6 +60,7 @@ def test_lying_down_takes_twice_the_room():
     assert bool(info.crowded[5])
 
 
+@pytest.mark.slow
 def test_two_cannot_squeeze_into_the_last_place():
     s, a, b = _row(3)                                         # room for one more
     c = (a[0], a[1] + 2)                                      # agent 4 east of the cell, stepping west into it

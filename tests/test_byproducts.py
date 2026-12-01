@@ -1,5 +1,6 @@
 """Byproducts of the living world: leaves, fiber, feathers, hides, bones, and the spear they allow.
 Each does only what its physics allows; nothing tells an agent what any of it is for."""
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -38,6 +39,7 @@ def _put(an, name, cell, hp):
                        hp=an.hp.at[0].set(hp), species=an.species.at[0].set(k))
 
 
+@pytest.mark.slow
 def test_a_killed_deer_leaves_hide_and_bone_and_a_fowl_feathers():
     s, west, mid = _world()
     s = _hold(s, E.STONE)._replace(large=_put(s.large, "deer", mid, 0.01))
@@ -67,6 +69,7 @@ def test_fiber_placed_on_a_stick_and_a_point_binds_a_spear():
         assert not bool(info.bound[0])
 
 
+@pytest.mark.slow
 def test_a_spear_keeps_a_struck_boar_off():
     s, west, mid = _world()
     s = s._replace(large=_put(s.large, "boar", mid, 50.0))
@@ -77,6 +80,7 @@ def test_a_spear_keeps_a_struck_boar_off():
     assert with_spear < 0.7 * with_bone and with_bone > 0.2
 
 
+@pytest.mark.slow
 def test_carried_hides_keep_warm_and_leaves_make_a_bed():
     cold = EnvConfig(**{**CFG.__dict__, "season_temp": (-10.0,) * 4})
     s, west, mid = _world(cold)
@@ -90,6 +94,7 @@ def test_carried_hides_keep_warm_and_leaves_make_a_bed():
     assert bool(info.bedded[0])
 
 
+@pytest.mark.slow
 def test_leaves_fall_under_trees_most_in_autumn_and_rot():
     s = E.reset(jax.random.PRNGKey(2), CFG)
     s = s._replace(minerals=jnp.zeros_like(s.minerals))

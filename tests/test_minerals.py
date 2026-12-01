@@ -1,4 +1,5 @@
 """Minerals, ores and metals: each does only what its physics allows."""
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -29,6 +30,7 @@ def _hold(s, mat, amount=1.0):
     return s._replace(inv=jnp.zeros_like(s.inv).at[0, mat].set(amount), hand=jnp.array([mat], jnp.int32))
 
 
+@pytest.mark.slow
 def test_deposits_follow_geology():
     cfg = living_world(EnvConfig(grid_size=48, n_agents=2))
     s = E.reset(jax.random.PRNGKey(1), cfg)
@@ -43,6 +45,7 @@ def test_deposits_follow_geology():
     assert float(none.minerals.sum()) == 0.0
 
 
+@pytest.mark.slow
 def test_pyrite_struck_on_flint_lights_dry_grass_far_more_often_than_stone_on_stone():
     s, west, mid, _ = _world()
     s = s._replace(plants=s.plants.at[mid].set(2.0), weather=jnp.int32(E.CLEAR))
@@ -71,6 +74,7 @@ def test_an_edge_hits_harder_and_cuts_more_meat():
     assert took(_hold(meat, MI("flint"))) > 1.4 * took(_hold(meat, E.STONE)) > 1.4 * bare_hands * 0.8
 
 
+@pytest.mark.slow
 def test_heat_fires_clay_but_only_coal_heat_smelts_ore_and_makes_bronze():
     s, _, mid, _ = _world()
     step = jax.jit(lambda st: E.step(st, jnp.array([E.REST]), CFG))
@@ -90,6 +94,7 @@ def test_heat_fires_clay_but_only_coal_heat_smelts_ore_and_makes_bronze():
     assert m[mn.IDX["copper ore"]] < 3.0
 
 
+@pytest.mark.slow
 def test_salt_slows_spoiling_of_carried_meat():
     s, *_ = _world()
     step = jax.jit(lambda st: E.step(st, jnp.array([E.REST]), CFG))

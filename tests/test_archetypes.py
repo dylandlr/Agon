@@ -26,6 +26,7 @@ def test_parse_and_unknown_names():
     assert arch.slots((("tyrant", 1), ("saint", 2))) == ["tyrant", "saint", "saint"]
 
 
+@pytest.mark.slow
 def test_archetypes_set_founders_traits_and_only_theirs():
     cfg = with_reproduction(EnvConfig(grid_size=16, n_agents=6, archetypes=arch.parse("tyrant:1,matriarch:1,saint:1")),
                             n_founders=4)
@@ -41,6 +42,7 @@ def test_archetypes_set_founders_traits_and_only_theirs():
             EnvConfig(grid_size=16, n_agents=6, archetypes=arch.parse("tyrant:5")), n_founders=4))
 
 
+@pytest.mark.slow
 def test_deaths_are_logged_by_season():
     cfg = EnvConfig(grid_size=16, n_agents=2)
     s = E.reset(jax.random.PRNGKey(0), cfg)
@@ -85,6 +87,7 @@ def test_every_archetype_stays_in_range_and_says_what_it_tests():
             assert lo <= v <= hi, (name, trait, v)
 
 
+@pytest.mark.slow
 def test_learner_traits_of_an_archetype_reach_the_trainer():
     """A sage learns more from watching: social_learning is read by the learner, not the world,
     so the trainer's population must carry it too."""

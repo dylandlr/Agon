@@ -1,5 +1,6 @@
 """MAConfig.share_trunk: the trunk (encoder, memory, world model) is one for the population, kept
 as tied copies; the heads stay each agent's own."""
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -20,6 +21,7 @@ def _spread(params, names):
     return out
 
 
+@pytest.mark.slow
 def test_tied_trunk_stays_identical_while_heads_part():
     cfg = MAConfig(num_worlds=2, num_steps=16, total_ticks=10 ** 6, num_minibatches=2, encoder="mlp",
                    hidden=32, world_model=True, sleep_learning=False, update_epochs=2, share_trunk=True)
@@ -42,6 +44,7 @@ def test_untied_trunks_part():
     assert _spread(runner[0], TRUNK) > 1e-3                     # their own from the start
 
 
+@pytest.mark.slow
 def test_tied_trunk_holds_with_sleep_consolidation():
     """The pending-gradient path (learning applied on sleep) keeps the copies together too."""
     cfg = MAConfig(num_worlds=2, num_steps=16, total_ticks=10 ** 6, num_minibatches=2, encoder="mlp",

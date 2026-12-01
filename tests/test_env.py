@@ -1,3 +1,4 @@
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -22,12 +23,14 @@ def _rollout(seed, cfg=CFG, steps=200):
     return state
 
 
+@pytest.mark.slow
 def test_determinism_same_seed():
     s1, s2 = _rollout(3), _rollout(3)
     for a, b in zip(jax.tree_util.tree_leaves(s1), jax.tree_util.tree_leaves(s2)):
         np.testing.assert_array_equal(np.asarray(a), np.asarray(b))
 
 
+@pytest.mark.slow
 def test_different_seeds_differ():
     s1, s2 = _rollout(3), _rollout(4)
     assert not np.array_equal(np.asarray(s1.terrain), np.asarray(s2.terrain))
@@ -42,6 +45,7 @@ def test_terrain_has_all_types_and_spawns_on_land():
         assert not np.any(terr_at == E.WATER)
 
 
+@pytest.mark.slow
 def test_masked_moves_never_enter_water_or_leave_grid():
     s = _rollout(7, steps=300)
     p = np.asarray(s.pos)
@@ -49,6 +53,7 @@ def test_masked_moves_never_enter_water_or_leave_grid():
     assert not np.any(np.asarray(s.terrain)[p[:, 0], p[:, 1]] == E.WATER)
 
 
+@pytest.mark.slow
 def test_invalid_action_becomes_rest():
     s = E.reset(jax.random.PRNGKey(0), CFG)
     s = s._replace(inv=jnp.zeros((CFG.n_agents, E.N_MAT)))
@@ -74,6 +79,7 @@ def test_contested_gather_single_winner_and_conservation():
     assert np.isclose(float(s2.inv[:, E.PLANT].sum()), float(info.gathered.sum()))
 
 
+@pytest.mark.slow
 def test_starvation_kills_with_cause():
     cfg = EnvConfig(grid_size=12, n_agents=1, max_steps=5000, season_temp=(18.0,) * 4,
                     day_temp_swing=0.0, climate_volatility=0.0, predators_per_1000=0.0,
@@ -99,6 +105,7 @@ def test_observation_shape_and_bounds():
     assert np.all(np.isfinite(np.asarray(o)))
 
 
+@pytest.mark.slow
 def test_rewind_reproduces_exact_state():
     cfg = EnvConfig(grid_size=16, n_agents=3, max_steps=250)
     rec = record_episode(random_policy, None, seed=11, cfg=cfg, snapshot_every=50)
@@ -201,6 +208,7 @@ def test_strike_on_agent_is_violence():
     assert int(info.outcome[0]) == E.OUT_STRIKE_AGENT
 
 
+@pytest.mark.slow
 def test_disease_runs_its_course_then_immunity():
     cfg, s, _ = _quiet_world(n=1, disease_duration=20)
     s = s._replace(infection=jnp.array([20], jnp.int32))
@@ -221,6 +229,7 @@ def test_contact_transmission():
     assert bool(info.newly_infected[1])
 
 
+@pytest.mark.slow
 def test_winter_cold_kills_in_the_open():
     cfg = EnvConfig(grid_size=12, n_agents=1, max_steps=5000, climate_volatility=0.0,
                     season_temp=(-15.0,) * 4, forest_fraction=0.0, lightning_prob=0.0)
@@ -237,6 +246,7 @@ def test_winter_cold_kills_in_the_open():
     assert cause == E.CAUSE_COLD
 
 
+@pytest.mark.slow
 def test_weather_spells_have_bounded_duration():
     cfg = EnvConfig(grid_size=12, n_agents=1, max_steps=3000, climate_volatility=0.5)
     s = E.reset(jax.random.PRNGKey(9), cfg)
@@ -262,6 +272,7 @@ def test_trauma_raises_pain_aversion_phenotype():
     assert float(s2.stress[1]) > 0.0
 
 
+@pytest.mark.slow
 def test_huddling_keeps_agents_warmer():
     cfg = EnvConfig(grid_size=12, n_agents=2, max_steps=1000, climate_volatility=0.0,
                     season_temp=(0.0,) * 4, day_temp_swing=0.0, forest_fraction=0.0)
@@ -422,6 +433,7 @@ def test_stone_struck_on_rock_with_wood_can_start_a_fire():
     assert float(s3.fire[east]) == 0 and int(info.ignited[0]) == 0
 
 
+@pytest.mark.slow
 def test_heat_cooks_meat_and_cooked_meat_carries_no_infection():
     cfg, s, west, mid, east = _fire_world(raw_meat_infection=1.0)
     s = s._replace(pos=jnp.asarray([west], jnp.int32), fire=s.fire.at[east].set(500.0),
@@ -504,6 +516,7 @@ def test_darkness_hides_distant_things_unless_fire_lights_them():
     assert terrain_mid.sum() == 1.0            # terrain shapes stay visible at night
 
 
+@pytest.mark.slow
 def test_events_carry_timestamps_and_resolution_phase():
     from lifesim.recorder import PHASES
     cfg = EnvConfig(grid_size=16, n_agents=3, max_steps=200)
@@ -709,6 +722,7 @@ def test_camp_starts_near_water():
 
 
 
+@pytest.mark.slow
 def test_repeated_feelings_fade_and_recover_but_acts_are_never_blocked():
     cfg, s, _ = _quiet_world(n=2)
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -801,6 +815,7 @@ def _juggle(effort_costs=True):
     return juggle, idle
 
 
+@pytest.mark.slow
 def test_survival_mode_cannot_be_farmed_by_juggling_food():
     # Felt changes telescope, so the return depends only on how well off agents end up: passing the
     # same food back and forth earns nothing extra. With effort free, exactly nothing; with
@@ -866,6 +881,7 @@ def _company_world(n_agents, together, sociability=1.0, ticks=400, health=0.5):
     return cfg, s
 
 
+@pytest.mark.slow
 def test_loneliness_stresses_company_calms_first_companion_matters_most():
     cfg, alone = _company_world(1, together=False)
     _, pair = _company_world(2, together=True)
@@ -876,6 +892,7 @@ def test_loneliness_stresses_company_calms_first_companion_matters_most():
     assert (a - p) > 2 * (p - f)                          # the first companion matters most
 
 
+@pytest.mark.slow
 def test_lonely_sociable_agents_heal_slower_but_loneliness_alone_never_kills():
     _, alone = _company_world(1, together=False, sociability=1.5)
     _, pair = _company_world(2, together=True, sociability=1.5)
@@ -900,6 +917,7 @@ def _impression_world():
     return cfg, s, step, place, in_view, away
 
 
+@pytest.mark.slow
 def test_harm_out_of_sight_is_felt_on_the_next_sighting():
     cfg, s, step, place, in_view, away = _impression_world()
     s = place(s, away)._replace(health=jnp.array([1.0, 0.4]))         # hurt while the observer is away
@@ -912,6 +930,7 @@ def test_harm_out_of_sight_is_felt_on_the_next_sighting():
     assert np.isclose(felt, cfg.care_empathy * (float(s.impression[0, 1]) - before), atol=1e-5)
 
 
+@pytest.mark.slow
 def test_harm_healed_unseen_is_never_felt():
     cfg, s, step, place, in_view, away = _impression_world()
     s = place(s, away)._replace(health=jnp.array([1.0, 0.4]))
@@ -921,6 +940,7 @@ def test_harm_healed_unseen_is_never_felt():
     assert abs(float(info.moral_reward[0])) < 1e-3
 
 
+@pytest.mark.slow
 def test_hunger_and_stress_cannot_be_seen():
     cfg, s, step, place, in_view, away = _impression_world()
     s = place(s, in_view)
@@ -931,6 +951,7 @@ def test_hunger_and_stress_cannot_be_seen():
     assert abs(float(info.moral_reward[0])) < 1e-3                      # inner states don't show
 
 
+@pytest.mark.slow
 def test_a_death_is_felt_on_seeing_the_body():
     cfg, s, step, place, in_view, away = _impression_world()
     s = place(s, away)._replace(alive=jnp.array([True, False]), health=jnp.array([1.0, 0.0]))
@@ -946,6 +967,7 @@ def test_a_death_is_felt_on_seeing_the_body():
     assert abs(float(info.moral_reward[0])) < 1e-6                      # felt once, not every tick
 
 
+@pytest.mark.slow
 def test_a_healthy_friend_in_view_earns_nothing_by_presence():
     cfg, s, step, place, in_view, away = _impression_world()
     s = place(s, in_view)
@@ -967,6 +989,7 @@ def _healing_run(injury, ticks=1200):
     return cfg, s
 
 
+@pytest.mark.slow
 def test_minor_injuries_heal_severe_ones_leave_a_lasting_part():
     cfg, minor = _healing_run(0.3)
     assert float(minor.injury[0]) < 1e-3 and float(minor.lasting_injury[0]) == 0.0
@@ -990,6 +1013,7 @@ def test_a_lasting_injury_weakens_strikes_for_life():
     assert float(s_lame.health[1]) > float(s_ok.health[1])               # the blow lands softer
 
 
+@pytest.mark.slow
 def test_wounds_leave_scars_hunger_does_not_and_scars_never_fade():
     cfg, s, _ = _quiet_world(n=2)
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -1009,6 +1033,7 @@ def test_wounds_leave_scars_hunger_does_not_and_scars_never_fade():
     assert float(t.health[1]) > 0.99 and np.isclose(float(t.scars[1]), scarred)   # healed, still scarred
 
 
+@pytest.mark.slow
 def test_scars_are_seen_and_felt_after_a_wound_healed_out_of_sight():
     cfg, s, step, place, in_view, away = _impression_world()
     s = place(s, away)._replace(scars=jnp.array([0.0, 0.4]))             # healed while away, but marked
@@ -1080,6 +1105,7 @@ def test_a_fall_hurts_injures_and_scars_in_proportion():
     assert np.allclose(scars[ok], cfg.scar_per_wound * lost, atol=0.005)  # scars by health lost, like any wound
 
 
+@pytest.mark.slow
 def test_falls_are_likelier_at_high_edges_in_the_dark_and_when_injured():
     cfg, s, dest = _cliff_world(injury_move_fail=0.0)                    # everyone reaches the rock
     rate = lambda **kw: float((_fall_outcomes(cfg, s, dest, n=4000, **kw)[4] > kw.get("injury", 0.0) + 1e-6).mean())

@@ -1,6 +1,7 @@
 """Taming (EnvConfig.taming) is emergent: no act tames. An animal comes to be at ease with a person
 who feeds it and does it no harm; then it neither flees nor hunts them, a tame predator stands guard
 beside them, and one closer still follows them. A blow breaks it; some species never take to it."""
+import pytest
 import dataclasses
 
 import jax
@@ -28,6 +29,7 @@ def _with_bond(an, i, agent, value):
     return an._replace(bond=an.bond.at[i, agent].set(value))
 
 
+@pytest.mark.slow
 def test_a_hungry_wolf_fed_meat_comes_to_be_at_ease_with_who_dropped_it():
     s, land = _world()
     (cell,) = _cells(land, 1)
@@ -49,6 +51,7 @@ def test_a_hungry_wolf_fed_meat_comes_to_be_at_ease_with_who_dropped_it():
     assert tamed_at == 3                                     # 0.2, 0.36, 0.49, 0.59: at ease on the 4th meal
 
 
+@pytest.mark.slow
 def test_a_snake_never_takes_to_people():
     s, land = _world()
     (cell,) = _cells(land, 1)
@@ -60,6 +63,7 @@ def test_a_snake_never_takes_to_people():
     assert float(s2.predators.bond[0, 0]) == 0.0
 
 
+@pytest.mark.slow
 def test_a_wolf_at_ease_with_someone_does_not_attack_them():
     s, land = _world()
     a, w = _cells(land, 2)
@@ -105,6 +109,7 @@ def test_a_rabbit_at_ease_does_not_run_and_one_close_follows():
     assert follow < alone - 0.3, (follow, alone)             # close: it comes west, to the person
 
 
+@pytest.mark.slow
 def test_a_blow_breaks_the_bond():
     s, land = _world()
     a, r = _cells(land, 2)
@@ -131,6 +136,7 @@ def test_bonds_fade_apart_and_reset_with_a_new_animal():
     assert float(reborn.bond[0].max()) == 0.0
 
 
+@pytest.mark.slow
 def test_a_tame_wolf_turns_on_whoever_strikes_its_person_not_a_bystander():
     """Cells west to east: the striker, its person, the wolf, a bystander. The striker hits the
     person (strike east). The wolf's anger is aimed at the striker: over the ticks that follow it

@@ -1,4 +1,5 @@
 """Animals and bugs: each species does what its kind does."""
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -39,6 +40,7 @@ def _many(s, actions):
     return jax.vmap(lambda k: E.step(s._replace(key=k), jnp.asarray(actions, jnp.int32), CFG))(KEYS)
 
 
+@pytest.mark.slow
 def test_every_species_lives_in_its_habitat_and_slot_zero_keeps_the_classic_animal():
     s = E.reset(jax.random.PRNGKey(1), living_world(EnvConfig(grid_size=48, n_agents=2)))
     t = np.asarray(s.terrain)
@@ -50,6 +52,7 @@ def test_every_species_lives_in_its_habitat_and_slot_zero_keeps_the_classic_anim
     assert {"fish", "aurochs", "mammoth", "big cat", "bear"} <= names
 
 
+@pytest.mark.slow
 def test_a_fish_dodges_bare_hands_far_more_than_a_spear_point():
     s, land = _world()
     t = np.asarray(s.terrain)
@@ -96,6 +99,7 @@ def test_a_wolf_pack_overcomes_two_people_standing_together():
     assert att(one) == 0.0 and att(pack) > 0.1
 
 
+@pytest.mark.slow
 def test_bees_sting_robbers_unless_smoke_calms_them():
     s, land = _world()
     a = land[0]
@@ -141,6 +145,7 @@ def test_agents_see_an_animals_size_and_fangs_not_its_name():
     assert mam[0] == 1.0 and wolf[1] == 1.0 and wolf[0] < mam[0]
 
 
+@pytest.mark.slow
 def test_wolves_stalk_deer_and_deer_run_from_them():
     """cfg.animal_hunting with stalk_large: a hunting predator closes on prey it can take, and the
     prey moves away; without hunting, neither notices the other. People are far off."""
@@ -183,6 +188,7 @@ def test_a_hungry_wolf_stalks_deer_a_fed_one_leaves_them():
     assert abs(drift(top)) < 0.1                      # fed: it only wanders
 
 
+@pytest.mark.slow
 def test_hunters_take_the_sleeping_and_the_weak():
     """kill_asleep_mult, kill_weak_mult: a rabbit on a hunting wolf's cell dies far more often when
     it is asleep or half-starved than when it is sound and awake."""
@@ -203,6 +209,7 @@ def test_hunters_take_the_sleeping_and_the_weak():
     assert weak > 1.5 * sound and asleep > 1.5 * sound, (sound, weak, asleep)
 
 
+@pytest.mark.slow
 def test_a_wolf_prefers_a_deer_to_a_nearer_person():
     import dataclasses
     s, land = _world()
@@ -223,6 +230,7 @@ def _night_and_day():
     return 0, CFG.day_length // 2
 
 
+@pytest.mark.slow
 def test_animals_sleep_in_their_resting_half_of_the_day():
     """cfg.animal_sleep: a day-active deer sleeps a bout around midnight and then notices only what is
     beside it, so a person 2 cells off rarely makes it run; a nocturnal wolf sleeps around noon and does

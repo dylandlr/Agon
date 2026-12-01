@@ -1,4 +1,5 @@
 """Attachment: survival felt toward particular others, grown from evidence they keep one alive."""
+import pytest
 import jax
 import jax.numpy as jnp
 import numpy as np
@@ -28,6 +29,7 @@ def run(s, actions, ticks):
     return jax.jit(lambda st: jax.lax.scan(body, st, None, ticks))(s)
 
 
+@pytest.mark.slow
 def test_grows_from_shared_survival_and_needs_no_reward_of_its_own():
     together, _ = run(_world(1), [E.REST, E.REST], 200)
     cold, _ = run(_world(1)._replace(body_temp=jnp.full(2, -0.5)), [E.REST, E.REST], 1)
@@ -37,6 +39,7 @@ def test_grows_from_shared_survival_and_needs_no_reward_of_its_own():
     assert float(apart.attachment.max()) == 0.0                                  # strangers out of sight: nothing
 
 
+@pytest.mark.slow
 def test_blows_cut_it_and_time_apart_fades_it():
     s = _world(1)._replace(attachment=jnp.full((2, 2), 0.5) * (1 - jnp.eye(2)))
     west = E.MOVE_W - E.MOVE_N
@@ -47,6 +50,7 @@ def test_blows_cut_it_and_time_apart_fades_it():
     assert np.isclose(float(later.attachment[0, 1]), 0.25, atol=0.01)
 
 
+@pytest.mark.slow
 def test_their_harm_is_felt_and_their_company_calms():
     s = _world(1)
     look = s.impression
@@ -61,6 +65,7 @@ def test_their_harm_is_felt_and_their_company_calms():
     assert float(calm_with.stress[0]) < float(calm_without.stress[0])
 
 
+@pytest.mark.slow
 def test_alike_and_fit_partners_bond_faster_and_danger_shared_binds():
     s = _world(1)
     g = s.genotype

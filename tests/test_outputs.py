@@ -1,5 +1,6 @@
 """What a brain puts out besides its action: the aim, the symbols said and the symbols written, from
 their own branch (policy.ActorCritic.msg_net), with the Lowe et al. (2019) controls."""
+import pytest
 import dataclasses
 
 import jax
@@ -65,6 +66,7 @@ def _one_update(**kw):
     return moved, m, update, runner
 
 
+@pytest.mark.slow
 def test_a_frozen_message_head_never_learns_and_stopgrad_keeps_messages_out_of_the_trunk():
     moved_f, _, _, _ = _one_update(msg_frozen=True)
     moved_s, _, _, _ = _one_update(msg_net="stopgrad")
@@ -74,6 +76,7 @@ def test_a_frozen_message_head_never_learns_and_stopgrad_keeps_messages_out_of_t
     assert np.asarray(m["clip_fraction"]).shape == (4,)
 
 
+@pytest.mark.slow
 def test_an_output_with_no_effect_carries_no_log_probability():
     _, _, update, runner = _one_update()
     params, _, states, obs, mask, reset, carry, key, _ = runner

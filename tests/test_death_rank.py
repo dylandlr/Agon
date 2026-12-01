@@ -168,6 +168,7 @@ def _kill(traj, agent, tick):
     return traj._replace(died=died, done=traj.done | died, valid=valid)
 
 
+@pytest.mark.slow
 def test_with_no_deaths_the_log_has_no_ranking_and_says_so(lived):
     traj, learn = lived
     assert not bool(np.asarray(traj.died).any()), "the fixture world is expected to be quiet for ten ticks"

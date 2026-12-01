@@ -1,5 +1,6 @@
 """Trees (lifesim/trees.py): kinds by climate, in stands; they grow, fall when old (leaving wood),
 burn back, bear fruit and nuts by kind; agents see only height and leaf tone."""
+import pytest
 import dataclasses
 
 import jax
@@ -45,6 +46,7 @@ def test_fruit_and_nut_trees_bear_when_grown():
     assert abs(c[:, 1].mean() - 1.0) < 1e-5 and abs(c[:, 2].mean() - 1.0) < 1e-5   # the forest's total kept
 
 
+@pytest.mark.slow
 def test_agents_see_a_stands_height_and_leaves_and_the_world_wires_it():
     cfg = living_world(EnvConfig(grid_size=20, n_agents=1))
     s = E.reset(jax.random.PRNGKey(2), cfg)
