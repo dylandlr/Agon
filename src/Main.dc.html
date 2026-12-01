@@ -5094,14 +5094,18 @@ class Component extends DCLogic {
         const gap = tw - qw;
         if (gap <= 0.1 * tw) { delete q.mtr[k]; if (!Object.keys(q.mtr).length) delete q.mtr; log.push({ t: tick, text: q.id + ' has learned ' + SKL[k] + ' from ' + t.id, kind: 'info' }); continue; }
         q.work[k] = Math.round((qw + 0.5 * gap / tw) * 100) / 100; } };
-    // r79 RARE (Dyl: recipe knowledge). Probe (docs/panels/recipe_probe_v2.json): 6/25 losses were a
-    // recipe dying with the ONLY person who ever knew it, never shown and never marked down — one cook
-    // held cooking alone for 4641 ticks. Teaching and marking now favour the rarest recipe (weight
-    // divided by its living holders). Holder counts are recomputed once per tick, read-only.
+    // r79 RARE (Dyl: "recipe sharing should come from agents' decisions"). Probe (docs/panels/
+    // recipe_probe_v2.json): 6/25 losses were a recipe dying with the ONLY person who ever knew it.
+    // Each colonist now remembers who they have SEEN know a recipe (a.kw: shown it, been shown it,
+    // watched them find it). From that private memory alone they decide: WHETHER to teach (kind and
+    // sociable people more; more again if they believe nobody else knows something they know; more
+    // again by the evening fire when fed and watered), WHAT (the recipe they believe fewest know) and
+    // WHOM (the nearby person they like most who, as far as they know, lacks it). No global counts.
     const RARE = !(window.AGON_P || {}).norare;
-    let rareT = -1, rareH = null;
-    const rareU = {}, rareUse = (sg) => (sg in rareU) ? rareU[sg] : (rareU[sg] = Object.keys(A.lore.LORE).some((t) => A.lore.LORE[t].p.some((p) => A.lore.hit(sg, p))));
-    const rareHeld = () => { if (rareT !== tick) { rareT = tick; rareH = {}; for (const q of agents) if (q.alive && !q.fac) for (const k in (q.know || {})) rareH[k] = (rareH[k] || 0) + 1; } return rareH; };
+    const kwAdd = (a, sg, id) => { if (!RARE || a.fac) return; const K = (a.kw = a.kw || {}), L = (K[sg] = K[sg] || []); if (!L.includes(id)) { L.push(id); if (L.length > 8) L.shift(); } };
+    const kwLive = (a, sg) => ((a.kw || {})[sg] || []).filter((id) => agents.some((z) => z.id === id && z.alive)).length;
+    const kwThinks = (a, q, sg) => ((a.kw || {})[sg] || []).includes(q.id);
+    const kwBelief = (a) => { const o = {}; for (const sg in (a.know || {})) o[sg] = 1 + kwLive(a, sg); return o; };
     const PRIDE = !!(window.AGON_P || {}).pride;   // parked r75: opt-in
     // r73 STORY: experience outlives the people who lived it. Each evening, before night, the
     // colonists gathered by the hearth hear ONE story from the teller with the strongest tale:
@@ -5344,7 +5348,7 @@ class Component extends DCLogic {
       a.know[sg] = tick; a.bub = 'craft'; a.bubT = 3; const first = !store.know[sg]; if (first) { store.know[sg] = { by: a.id, t: tick }; if (TECHPAY) store.insight = (store.insight || 0) + 2; } else if (TECHPAY) store.insight = (store.insight || 0) + 0.5; // independent rediscovery keeps the pool alive once the easy firsts dry up
       log.push({ t: tick, text: a.id + (first ? ' discovers: ' : ' works out for themself: ') + A.lore.label(sg).toLowerCase(), kind: 'info' });
       for (const y of A.lore.yields(sg)) { if (y[0] === 'berries') a.inv.berries = Math.min(9, a.inv.berries + 1); else if (A.MATS[y[0]]) a.mats[y[0]] = (a.mats[y[0]] || 0) + 1; }
-      for (const q of agents) if (q !== a && q.alive && !q.fac && !q.know[sg] && cheb(a, q) <= 3 && r() < 0.15 * (q.g.intel || 1) * iK) { q.know[sg] = tick; log.push({ t: tick, text: q.id + ' watches ' + a.id + ' and copies it', kind: 'info' }); }
+      for (const q of agents) if (q !== a && q.alive && !q.fac && !q.know[sg] && cheb(a, q) <= 3 && r() < 0.15 * (q.g.intel || 1) * iK) { q.know[sg] = tick; kwAdd(q, sg, a.id); kwAdd(a, sg, q.id); log.push({ t: tick, text: q.id + ' watches ' + a.id + ' and copies it', kind: 'info' }); }
       try { if (window.AGON_ON_DISCOVER) window.AGON_ON_DISCOVER({ agent: a.id, sig: sg, label: A.lore.label(sg), first, tick }); } catch (e) { }
     };
     { const sq = Math.floor(tick / 500) % 4, rainy = wthAt(tick) === 'rain'; for (const b of bushes) { const kd = KIND[b.k || 'berry']; const nk0 = b.x + ',' + b.y, sn = NUT[nk0] || 0, up = 0.02 * ((window.AGON_P || {}).grow ?? 1) * kd.sea[sq] * (rainy ? kd.rain : 1) * (1 + 1.2 * Math.min(1, sn)); b.food = Math.min(3, b.food + up); if (sn > 0 && up > 0.001 && b.food < 3) { const u = Math.min(sn, up * 0.15); NUT[nk0] = sn - u; NL.used += u; } } }
@@ -6571,13 +6575,17 @@ class Component extends DCLogic {
       }
       if (act === 'idle') a.ene = Math.min(1, a.ene + 0.01);
       // teaching: an idle colonist shows a neighbour something they do not know yet; children and the less clever learn more slowly
-      if (disc === 'emergent' && !a.fac && a.alive && (act === 'idle' || act === 'craft') && r() < ((window.AGON_P || {}).teachP ?? 0.05)) {
-        const stu = agents.filter((q) => q !== a && q.alive && !q.fac && cheb(a, q) <= 2 && Object.keys(a.know).some((k) => !q.know[k]));
-        if (stu.length) { const q = stu[Math.floor(r() * stu.length)], sg = A.lore.teach(a.know, q.know, store.know, r, RARE ? rareHeld() : null); if (sg && r() < ((window.AGON_P || {}).teachK ?? 0.4) * (q.g.intel || 1) * iK) { q.know[sg] = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' shows ' + q.id + ': ' + A.lore.label(sg).toLowerCase(), kind: 'info' }); } }
+      const atFire = RARE && !a.fac && a.alive && tick % 50 >= 20 && tick % 50 < 30 && act !== 'sleep' && a.sat > 0.4 && a.hyd > 0.4 && cheb(a, { x: HEARTH[0], y: HEARTH[1] }) <= 4;
+      const sole = RARE && !a.fac && Object.keys(a.know || {}).some((sg) => !kwLive(a, sg));
+      const will = RARE && !a.fac ? (0.02 + 0.05 * (a.pers[6] || 0) + 0.04 * (a.pers[1] || 0)) * (sole ? 2 : 1) * (atFire ? 3 : 1) : 0;
+      if (disc === 'emergent' && !a.fac && a.alive && (act === 'idle' || act === 'craft' || atFire) && r() < (RARE ? will : ((window.AGON_P || {}).teachP ?? 0.05))) {
+        const stu = RARE ? agents.filter((q) => q !== a && q.alive && !q.fac && cheb(a, q) <= 2 && ((a.relc || {})[q.id] || 0) >= 0 && Object.keys(a.know).some((k) => !kwThinks(a, q, k))).sort((x, y) => ((a.relc || {})[y.id] || 0) - ((a.relc || {})[x.id] || 0)).slice(0, 1)
+          : agents.filter((q) => q !== a && q.alive && !q.fac && cheb(a, q) <= 2 && Object.keys(a.know).some((k) => !q.know[k]));
+        if (stu.length) { const q = stu[Math.floor(r() * stu.length)], sg = RARE ? A.lore.teach(a.know, Object.fromEntries(Object.keys(a.know).filter((k) => kwThinks(a, q, k)).map((k) => [k, 1])), store.know, r, kwBelief(a)) : A.lore.teach(a.know, q.know, store.know, r); if (sg && RARE) { kwAdd(a, sg, q.id); kwAdd(q, sg, a.id); } if (sg && (!RARE || !q.know[sg]) && r() < ((window.AGON_P || {}).teachK ?? 0.4) * (q.g.intel || 1) * iK) { q.know[sg] = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' shows ' + q.id + ': ' + A.lore.label(sg).toLowerCase(), kind: 'info' }); } }
       }
       // records: with marks and tallies known, an idle colonist at camp sets down something they know; another reads it back, so knowledge can outlive its holders
       if (disc === 'emergent' && !a.fac && a.alive && techs.includes('markmaking') && (act === 'idle' || act === 'craft') && inCamp(a.x, a.y) && !((window.AGON_P || {}).noRec)) {
-        if (r() < ((window.AGON_P || {}).recP ?? 0.08)) { const sg = A.lore.teach(a.know, store.rec, store.know, r, RARE ? rareHeld() : null); if (sg) { store.rec[sg] = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' marks down: ' + A.lore.label(sg).toLowerCase(), kind: 'info' }); } }
+        if (r() < ((window.AGON_P || {}).recP ?? 0.08)) { const sg = A.lore.teach(a.know, store.rec, store.know, r, RARE ? kwBelief(a) : null); if (sg) { store.rec[sg] = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' marks down: ' + A.lore.label(sg).toLowerCase(), kind: 'info' }); } }
         else if (r() < ((window.AGON_P || {}).readP ?? 0.05)) { const sg = A.lore.teach(store.rec, a.know, store.know, r); if (sg && r() < 0.4 * (a.g.intel || 1) * iK) { a.know[sg] = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' reads the marks: ' + A.lore.label(sg).toLowerCase(), kind: 'info' }); } }
       }
       // talking: a neighbour passes on the belief they are surest of (kin and elders are believed more; norms pull deviants in)
@@ -6725,19 +6733,6 @@ class Component extends DCLogic {
     // r71 verdict: PARKED as opt-in (AGON_P.teach). Losses 47 -> 49 (ns): loss keys on the
     // colony's summed lived-experience counters (q.work), which die with their bodies and which
     // teaching cannot copy — it only copies lore patterns. Kept for the experience-transfer round.
-    // r79 RARE, part 2: the evening fire. Once a day, among the awake colonists within 4 tiles of the
-    // hearth, the useful recipe held by the FEWEST living people is shown by one who knows it to the
-    // circle member who lacks it and likes the teller most (never someone feuding with them). It
-    // sticks half the time (scaled by the learner's wit). Real life: the fire is where know-how passes.
-    if (RARE && tick % 50 === 23 && s.disc === 'emergent') {
-      const hp = { x: HEARTH[0], y: HEARTH[1] }, ring = agents.filter((q) => q.alive && !q.fac && q.act !== 'sleep' && !q.dn && cheb(q, hp) <= 4);
-      if (ring.length >= 2) { const H = rareHeld(); let best = null;
-        for (const t of ring) for (const sg in (t.know || {})) { if (!rareUse(sg)) continue; const lack = ring.filter((q) => q !== t && !(q.know || {})[sg] && ((q.relc || {})[t.id] || 0) >= 0); if (!lack.length) continue;
-          const sc = (H[sg] || 1) + r() * 0.01; if (!best || sc < best.sc) best = { sc, t, sg, lack }; }
-        if (best) { const L2 = best.lack.reduce((x, y) => (((y.relc || {})[best.t.id] || 0) > ((x.relc || {})[best.t.id] || 0) ? y : x));
-          best.t.bub = 'talk'; best.t.bubT = 3;
-          if (r() < 0.5 * ((L2.g || {}).intel || 1)) { (L2.know = L2.know || {})[best.sg] = tick; log.push({ t: tick, text: 'By the fire, ' + best.t.id + ' shows ' + L2.id + ' ' + A.lore.label(best.sg).toLowerCase(), kind: 'info' }); } } }
-    }
     if (STORY && tick % 50 === 23) {
       const hp = { x: HEARTH[0], y: HEARTH[1] }, circle = agents.filter((q) => q.alive && !q.fac && q.act !== 'sleep' && !q.dn && cheb(q, hp) <= 4);
       if (circle.length >= 2) {

@@ -2964,3 +2964,13 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   8->0), 0.47->0.28, 0.33->0.05. ALIVE LOWER in 3/3 (7->5, 6->0 alpine21, 24->9): flagged, panel decides.
 - PRE-REGISTERED: PRIMARY single-holder recipe share (`solo`, every 100 ticks) DOWN. Guards: alive,
   techs, extinctions not significantly worse. A norare must match ab_appr2 B. Output ab_rare.json.
+- r79 REDESIGN before any panel (Dyl, 21:41: "recipe sharing should come from agents' decisions").
+  The first version read the TRUE global holder count and ran a colony-level evening event: neither
+  is something a colonist could know or choose. Removed both. Now each colonist keeps a private
+  memory a.kw (who they have SEEN know each recipe: taught, been taught, watched discover) and
+  decides from it: whether (0.02 + 0.05*kind + 0.04*sociable, x2 if they believe they alone know
+  something, x3 by the evening fire when fed and watered), what (the recipe they believe fewest know)
+  and whom (the warmest nearby person they don't believe knows it). Marking uses the same beliefs.
+- Smoke v2: norare 2/2 byte-MATCH ab_appr2 B. Single-holder share 0.55->0.11 (jungle3: losses 8->0,
+  alive 7->9), 0.47->0.35 (alpine21: extinct, as in v1; knife-edge world), 0.33->0.12 (wetland21:
+  alive 24->18). Same pre-registered bar and arms as above.
