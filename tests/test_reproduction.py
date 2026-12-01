@@ -391,6 +391,7 @@ def test_a_world_can_grow_its_slots_mid_run_and_children_fill_them():
     assert p.shape == (4, 3) and float(p[3, 2]) == 2.0
 
 
+@pytest.mark.slow
 def test_children_need_less_food_and_water_by_kleibers_law():
     """Needs scale with body mass^0.75: a toddler loses food and water more slowly than an adult,
     an adult exactly as before, and with needs_by_size off every age needs an adult's share."""

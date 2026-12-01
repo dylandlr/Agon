@@ -77,6 +77,7 @@ def test_a_wolf_at_ease_with_someone_does_not_attack_them():
     assert wild > 0.1 and tame == 0.0, (wild, tame)
 
 
+@pytest.mark.slow
 def test_a_tame_wolf_beside_its_person_stands_off_a_wild_one():
     s, land = _world()
     w_wild, a, w_tame = _cells(land, 3)
@@ -92,6 +93,7 @@ def test_a_tame_wolf_beside_its_person_stands_off_a_wild_one():
     assert pack > 0.1 and guarded < 0.25 * pack, (pack, guarded)
 
 
+@pytest.mark.slow
 def test_a_rabbit_at_ease_does_not_run_and_one_close_follows():
     s, land = _world()
     a, _, r = _cells(land, 3)                                 # a person, an empty cell, a rabbit (it notices at 2)
@@ -123,6 +125,7 @@ def test_a_blow_breaks_the_bond():
     assert b[0] < 0.2 and 0.4 < b[1] < 0.9, b                # the striker most, everyone some
 
 
+@pytest.mark.slow
 def test_bonds_fade_apart_and_reset_with_a_new_animal():
     s, land = _world()
     (cell,) = _cells(land, 1)

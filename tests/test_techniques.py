@@ -71,6 +71,7 @@ def test_a_shove_moves_and_staggers_and_a_heavier_body_resists_it():
     assert np.asarray(info2.shoved[:, 1]).mean() < moved.mean() - 0.1
 
 
+@pytest.mark.slow
 def test_a_hold_pins_and_opens_the_held_to_blows():
     s, _, mid = _world()
     st, _, _, info = _many(s, _how(E.PART_ARMS, E.LIMB_HAND, E.MODE_HOLD))
@@ -93,6 +94,7 @@ def test_a_hold_pins_and_opens_the_held_to_blows():
     assert not np.asarray(i3.grabbed[:, 1]).any()
 
 
+@pytest.mark.slow
 def test_hold_then_push_is_a_throw():
     s, _, _ = _world()
     held = s._replace(held_by=jnp.array([-1, 0]), hold_grip=jnp.array([0.0, 0.5]))
@@ -106,6 +108,7 @@ def test_hold_then_push_is_a_throw():
     assert torso[thrown].mean() > 2 * torso[~thrown].mean()
 
 
+@pytest.mark.slow
 def test_a_headbutt_jars_ones_own_head():
     s, _, _ = _world()
     st, _, _, info = _many(s, _how(E.PART_HEAD, E.LIMB_HEAD, E.MODE_STRIKE))

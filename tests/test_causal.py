@@ -59,6 +59,7 @@ def test_a_feud_and_a_death_are_linked_by_their_mechanics():
     assert any("violence: 1 (1 began with: an act of aggression)" in x for x in summary)
 
 
+@pytest.mark.slow
 def test_illness_is_traced_to_the_sick_neighbour_and_orphans_to_their_mother():
     s, info = _base()
     mem = {}

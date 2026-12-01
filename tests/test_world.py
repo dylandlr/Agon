@@ -21,6 +21,7 @@ def test_classic_world_has_only_the_four_old_grounds_and_no_weather_fields_in_us
     assert float(out.clouds.sum()) == 0.0 and float(out.snow.sum()) == 0.0
 
 
+@pytest.mark.slow
 def test_living_world_has_every_biome_and_caves_sit_in_rock():
     s = E.reset(jax.random.PRNGKey(4), LIVING)
     t = np.asarray(s.terrain)

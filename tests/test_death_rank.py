@@ -177,6 +177,7 @@ def test_with_no_deaths_the_log_has_no_ranking_and_says_so(lived):
     assert float(m["value_dying_steps"]) == 0
 
 
+@pytest.mark.slow
 def test_a_death_in_the_window_is_ranked_and_its_run_up_counted(lived):
     """Agent 1 dies at tick 5 with k = 2: ticks 4 and 5 are 'dies within 2 ticks'."""
     traj, learn = lived
@@ -185,6 +186,7 @@ def test_a_death_in_the_window_is_ranked_and_its_run_up_counted(lived):
     assert 0.0 <= float(m["value_death_auc"]) <= 1.0 and 0.0 <= float(m["value_death_auc_wellbeing"]) <= 1.0
 
 
+@pytest.mark.slow
 def test_the_last_ticks_of_a_window_are_left_out_because_their_fate_is_not_known_yet(lived):
     """A death on the final tick is settled, but the survivors beside it are not (nobody knows yet
     whether they live another 2 ticks). Counting the dying and not the living from the same ticks
@@ -196,6 +198,7 @@ def test_the_last_ticks_of_a_window_are_left_out_because_their_fate_is_not_known
     assert float(m["value_dying_steps"]) == 2, "ticks 7 and 8 are both settled"
 
 
+@pytest.mark.slow
 def test_the_untrained_networks_gain_is_small(lived):
     traj, learn = lived
     m = learn(_kill(_kill(traj, 1, 5), 2, 3))
@@ -233,6 +236,7 @@ def test_the_gain_is_the_critics_ranking_minus_wellbeings():
 
 # ------------------------------------------------------------------ a second, longer horizon
 
+@pytest.mark.slow
 def test_the_check_is_also_made_twice_as_far_ahead(lived):
     """Measured (scripts/probe_wellbeing_horizon.py, stage1, random actions): felt well-being alone
     ranks who dies within one day at 0.91, within two days at 0.79, within four at 0.69. At one day
@@ -246,6 +250,7 @@ def test_the_check_is_also_made_twice_as_far_ahead(lived):
     assert 0.0 <= float(m["value_death_auc_far"]) <= 1.0 and 0.0 <= float(m["value_death_auc_wellbeing_far"]) <= 1.0
 
 
+@pytest.mark.slow
 def test_the_far_check_needs_twice_the_room_at_the_end_of_the_window(lived):
     traj, learn = lived
     m = learn(_kill(traj, 1, T - 1))                     # dies at tick 9; far label covers ticks 6..9

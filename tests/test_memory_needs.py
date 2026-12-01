@@ -49,6 +49,7 @@ def test_map_holds_only_what_was_seen_and_fades():
     assert float(slept[0, 16, 16, 0]) == float(m[0, 16, 16, 0])                  # still knows what was there
 
 
+@pytest.mark.slow
 def test_map_is_read_relative_to_self_and_is_part_of_the_observation():
     s = _state()
     s = s._replace(mind_map=E.update_mind_map(s.mind_map, s.pos, s.alive, s.terrain, s.plants,

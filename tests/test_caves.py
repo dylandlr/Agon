@@ -43,6 +43,7 @@ def _act(*a):
     return jnp.array(a, jnp.int32)
 
 
+@pytest.mark.slow
 def test_off_by_default_nothing_changes():
     cfg = EnvConfig(grid_size=24, n_agents=3, biomes=True)
     s = E.reset(jax.random.PRNGKey(0), cfg)
@@ -77,6 +78,7 @@ def test_every_passage_connects_to_a_mouth():
             assert walk[max(r - 1, 0):r + 2, max(c - 1, 0):c + 2].any()
 
 
+@pytest.mark.slow
 def test_formations_set_minerals_and_air():
     s = E.reset(jax.random.PRNGKey(2), CFG)
     kinds = np.asarray(s.under_kind)
@@ -133,6 +135,7 @@ def test_the_layers_do_not_meet():
     assert float(np.abs(np.asarray(heard[0])).sum()) == 0 and float(np.abs(np.asarray(heard[2])).sum()) > 0
 
 
+@pytest.mark.slow
 def test_darkness_frightens_and_a_torch_lights_the_way():
     s = _world()
     mouth, nxt, mv = _mouth_and_next(s)
@@ -149,6 +152,7 @@ def test_darkness_frightens_and_a_torch_lights_the_way():
     assert (np.abs(obs_lit) > 0).sum() > (np.abs(obs_dark) > 0).sum()      # the torch shows more
 
 
+@pytest.mark.slow
 def test_mining_and_what_is_left_below_stays_below():
     s = _world()
     floor = np.asarray(s.cave_floor)[..., E.MIN0:].sum(-1)
@@ -165,6 +169,7 @@ def test_mining_and_what_is_left_below_stays_below():
     assert float(s.cave_floor[r, c, E.RAW_MEAT]) > 0.5 and float(s.meat[r, c]) == meat_above
 
 
+@pytest.mark.slow
 def test_a_predator_follows_its_quarry_into_the_cave():
     s = _world()
     mouth, nxt, mv = _mouth_and_next(s)
@@ -184,6 +189,7 @@ def test_a_predator_follows_its_quarry_into_the_cave():
     assert followed
 
 
+@pytest.mark.slow
 def test_bats_roost_below_and_leave_saltpetre():
     s = E.reset(jax.random.PRNGKey(3), CFG)
     bat = np.asarray(s.small.species) == fa.IDX["bat"]

@@ -26,6 +26,7 @@ def _world(cfg=CFG):
     return s._replace(pos=jnp.asarray([west, mid], jnp.int32))
 
 
+@pytest.mark.slow
 def test_pain_past_the_threshold_drops_one_and_the_sensitive_drop_sooner():
     s = _world()
     down = lambda st: np.asarray(E.downed_of(st, CFG)).tolist()
@@ -53,6 +54,7 @@ def test_blows_hurt_and_the_shock_passes_as_the_pain_fades():
     assert up_at is not None and up_at >= 1 and bool(st.alive[1])       # down for a while, then up again
 
 
+@pytest.mark.slow
 def test_blows_on_the_downed_land_square():
     s = _world()
     hurt = lambda st: float(st.health[1] - E.step(st, jnp.array([E.STRIKE_N + 2, E.REST]), CFG)[0].health[1])
@@ -61,6 +63,7 @@ def test_blows_on_the_downed_land_square():
     assert np.isclose(down, CFG.downed_hit_mult * standing, rtol=0.05)
 
 
+@pytest.mark.slow
 def test_a_blow_on_the_downed_can_end_it():
     """Without body parts, one roll (coup_prob) stands in for a blow to something vital; with them,
     one aims at the neck or head (tests/test_body.py)."""
@@ -72,6 +75,7 @@ def test_a_blow_on_the_downed_can_end_it():
     assert bool(s1.alive[1])
 
 
+@pytest.mark.slow
 def test_one_feels_ones_own_pain_against_ones_tolerance_and_others_see_the_wince():
     s = _world()._replace(pain=jnp.array([0.4, 0.0]))
     obs = np.asarray(E.observe(s, CFG))
@@ -100,6 +104,7 @@ def test_an_old_wound_flares_with_no_new_hurt():
     assert 0.005 < flared < 0.06 and (p[:, 1] == 0).all()               # ~2% per half hour; the unhurt never
 
 
+@pytest.mark.slow
 def test_the_empathic_ache_with_others_pain_and_grieve_the_attached():
     three = dataclasses.replace(CFG, n_agents=3)
     s = E.reset(jax.random.PRNGKey(5), three)
@@ -122,6 +127,7 @@ def test_the_empathic_ache_with_others_pain_and_grieve_the_attached():
     assert bool(info.died[1]) and float(s1.heartache[0]) >= 0.5 * CFG.heartache_grief
 
 
+@pytest.mark.slow
 def test_heartache_is_felt_and_stresses_but_never_shocks():
     s = _world()._replace(heartache=jnp.array([2.0, 0.0]))
     v, c = CFG.view_size, E.N_OBS_CHANNELS
@@ -132,6 +138,7 @@ def test_heartache_is_felt_and_stresses_but_never_shocks():
     assert float(s1.stress[0]) > float(s1.stress[1])
 
 
+@pytest.mark.slow
 def test_a_sadist_is_pleased_by_its_victims_pain_and_an_empath_pained():
     """Survival reward: care for those one has struck turns negative with sadism, so their visible
     decline (pain shows) is felt as gain, where an empath feels it as loss."""

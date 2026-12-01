@@ -67,6 +67,7 @@ def test_a_fish_dodges_bare_hands_far_more_than_a_spear_point():
     assert spear > 1.5 * bare
 
 
+@pytest.mark.slow
 def test_struck_boars_fight_back_and_deer_do_not():
     s, land = _world()
     a = land[0]
@@ -77,6 +78,7 @@ def test_struck_boars_fight_back_and_deer_do_not():
     assert 0.4 < gored("boar") < 0.8 and gored("deer") == 0.0
 
 
+@pytest.mark.slow
 def test_a_bear_leaves_people_alone_unless_provoked_and_sleeps_through_winter():
     s, land = _world()
     a = land[0]
@@ -89,6 +91,7 @@ def test_a_bear_leaves_people_alone_unless_provoked_and_sleeps_through_winter():
     assert float(_many(winter, [E.REST, E.REST])[3].attacked_by_predator[:, 0].mean()) == 0.0
 
 
+@pytest.mark.slow
 def test_a_wolf_pack_overcomes_two_people_standing_together():
     s, land = _world()
     a = land[0]
@@ -112,6 +115,7 @@ def test_bees_sting_robbers_unless_smoke_calms_them():
     assert not bool(info.stung[0]) and float(s2.inv[0, E.HONEY]) > 0
 
 
+@pytest.mark.slow
 def test_a_stick_draws_far_more_grubs_than_fingers():
     s, land = _world()
     a = land[0]
@@ -123,6 +127,7 @@ def test_a_stick_draws_far_more_grubs_than_fingers():
     assert stick > 3 * fingers > 0
 
 
+@pytest.mark.slow
 def test_mosquitoes_haunt_warm_marshes_and_flee_smoke():
     s, _ = _world()
     marsh = np.argwhere(np.asarray(s.terrain) == E.MARSH)
@@ -134,6 +139,7 @@ def test_mosquitoes_haunt_warm_marshes_and_flee_smoke():
     assert float(E.mosquito_density(s, CFG, jnp.int32(1), jnp.bool_(True), heat + 1.0).max()) == 0.0  # smoke
 
 
+@pytest.mark.slow
 def test_agents_see_an_animals_size_and_fangs_not_its_name():
     s, land = _world()
     a = land[0]
@@ -168,6 +174,7 @@ def test_wolves_stalk_deer_and_deer_run_from_them():
     assert abs(off_w) < 0.1                                # without hunting the wolf only wanders (the deer grazes)
 
 
+@pytest.mark.slow
 def test_a_hungry_wolf_stalks_deer_a_fed_one_leaves_them():
     """cfg.stalk_hungry_hp: without stalk_large, a wolf goes after large prey only once hunger has
     worn it down; a wolf in good condition leaves the deer alone."""

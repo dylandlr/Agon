@@ -157,6 +157,7 @@ def test_every_transition_carries_the_wellbeing_it_started_from(logs):
     assert traj.phi.shape == traj.reward.shape and float(traj.phi.min()) > 0
 
 
+@pytest.mark.slow
 def test_with_everyone_present_the_old_and_new_entropy_agree(logs):
     cfg, _, full, _, _ = logs
     assert float(full["brains_learning"]) == N
@@ -164,6 +165,7 @@ def test_with_everyone_present_the_old_and_new_entropy_agree(logs):
     assert float(full["entropy_coef_live"]) == pytest.approx(cfg.ent_coef, rel=1e-5)
 
 
+@pytest.mark.slow
 def test_an_absent_brain_drags_the_old_entropy_down_and_not_the_new_one(logs):
     """The whole finding in one assertion: entropy = entropy_live x (brains learning / brains)."""
     cfg, _, full, absent, _ = logs
@@ -173,12 +175,14 @@ def test_an_absent_brain_drags_the_old_entropy_down_and_not_the_new_one(logs):
     assert float(absent["entropy"]) < 0.75 * float(full["entropy"]), "but the old figure says they did"
 
 
+@pytest.mark.slow
 def test_the_entropy_coefficient_is_diluted_the_same_way_and_the_live_one_is_not(logs):
     cfg, _, _, absent, _ = logs
     assert float(absent["entropy_coef"]) == pytest.approx(cfg.ent_coef * (N - 1) / N, rel=1e-5)
     assert float(absent["entropy_coef_live"]) == pytest.approx(cfg.ent_coef, rel=1e-5)
 
 
+@pytest.mark.slow
 def test_watching_is_counted_over_the_steps_someone_lived(logs):
     _, traj, full, absent, _ = logs
     for m, t in ((full, traj), (absent, traj._replace(valid=traj.valid.at[:, 2].set(False)))):
@@ -187,6 +191,7 @@ def test_watching_is_counted_over_the_steps_someone_lived(logs):
     assert float(absent["watched_fraction_live"]) >= float(absent["watched_fraction"])
 
 
+@pytest.mark.slow
 def test_the_unshaped_fit_is_logged_and_differs_from_the_plain_one_only_through_wellbeing(logs):
     _, _, full, _, no_phi = logs
     assert np.isfinite(full["value_unshaped_ev"]) and np.isfinite(full["value_ev"])

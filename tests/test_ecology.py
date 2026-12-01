@@ -57,6 +57,7 @@ def test_no_free_sleep_benefits():
 
 
 # ---------------------------------------------------------------- plant ecology
+@pytest.mark.slow
 def test_flora_follows_biome_and_is_per_km2():
     s = E.reset(jax.random.PRNGKey(2), CFG)
     assert s.flora.shape == (16, 16, eco.N_KINDS)
@@ -71,6 +72,7 @@ def test_flora_follows_biome_and_is_per_km2():
     assert np.isclose(eco.unit_kcal(CFG), eco.unit_kcal(one))
 
 
+@pytest.mark.slow
 def test_gathering_pays_by_density_and_a_patch_runs_out():
     cfg = CFG
     rich = jnp.array([[0.0, 0.0, 0.0, 50.0]])
@@ -103,6 +105,7 @@ def test_gathering_pays_by_density_and_a_patch_runs_out():
     assert float(out.flora[r, c, eco.ROOTS]) < 60.0 - 0.9 * took + 0.05   # (it also grew a little)
 
 
+@pytest.mark.slow
 def test_regrowth_is_logistic_seasonal_and_fire_spares_roots():
     s = E.reset(jax.random.PRNGKey(4), CFG)
     terr, patch = s.terrain, s.flora_patch
@@ -144,6 +147,7 @@ def test_dropped_food_is_loose_and_kept_apart_from_what_grows():
     assert abs(float(back.flora[r, c].sum()) - flora_before) < 0.2          # the growing plants were not taken
 
 
+@pytest.mark.slow
 def test_grazers_eat_greens_not_roots():
     from lifesim import fauna as fa
     s = E.reset(jax.random.PRNGKey(6), CFG)
@@ -195,6 +199,7 @@ def test_drinking_beside_waste_makes_people_ill():
     assert dirty_ill > 4 * max(clean_ill, 1)
 
 
+@pytest.mark.slow
 def test_a_patch_feeds_everyone_gathering_it_but_loose_food_goes_to_one():
     s = _calm(E.reset(jax.random.PRNGKey(10), CFG))
     r, c = _cell(s, E.GRASS)
@@ -229,6 +234,7 @@ def test_urge_builds_relief_leaves_waste_and_holding_too_long_soils():
     assert float(info.stress_from[0, E.STRESS_SOURCES.index("needing to relieve oneself")]) > 0
 
 
+@pytest.mark.slow
 def test_urge_is_seen_and_off_when_excretion_is_off():
     s = _calm(E.reset(jax.random.PRNGKey(12), CFG))._replace(urge=jnp.array([0.42, 0.0]))
     obs = np.asarray(E.observe(s, CFG))
@@ -283,6 +289,7 @@ def _board(s, r, c, wood=1.0):                                        # a piece 
                       terrain=s.terrain.at[r, c].set(E.GRASS))
 
 
+@pytest.mark.slow
 def test_writing_needs_a_tool_and_something_to_write_on():
     s = _two(E.reset(jax.random.PRNGKey(22), LANG), a=(5, 5), b=(12, 12))
     bare = s._replace(wood=s.wood.at[5, 5].set(0.0), stones=s.stones.at[5, 5].set(0.0), terrain=s.terrain.at[5, 5].set(E.GRASS))
@@ -313,6 +320,7 @@ def test_a_sign_goes_with_its_wood():
     assert not bool(jnp.any(taken.marks[5, 5] > 0)) and int(taken.mark_kind[5, 5]) == 0
 
 
+@pytest.mark.slow
 def test_writing_leaves_an_inscription_that_others_read_and_that_fades():
     s = _with_tool(_board(_two(E.reset(jax.random.PRNGKey(21), LANG), a=(5, 5), b=(12, 12)), 5, 5))
     msg = jnp.stack([_phrase("food", "south", "far"), _phrase()])

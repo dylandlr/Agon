@@ -34,6 +34,7 @@ def test_inborn_rates_and_inheritance():
     assert abs(kids[C.IDX["keen eyes"]] - 0.5) < 0.02                         # a parent's trait: 50%
 
 
+@pytest.mark.slow
 def test_effects_reach_the_body():
     s = _world()
     base = E.body(s, CFG)

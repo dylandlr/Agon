@@ -47,6 +47,7 @@ def test_an_infant_goes_where_its_mother_goes_and_she_pays_for_it():
     assert tuple(np.asarray(out3.pos[3])) == (r, c)
 
 
+@pytest.mark.slow
 def test_an_orphan_is_nursed_and_carried_by_a_nursing_woman():
     cfg, s, (r, c) = _band()
     orphan = s._replace(alive=s.alive.at[0].set(False), satiety=s.satiety.at[3].set(0.3),

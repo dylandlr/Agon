@@ -212,6 +212,7 @@ def test_the_probe_set_is_the_same_every_time_and_holds_only_the_living_and_awak
     assert (obs[:, NWIN + 3] > 0).all(), "the dead have health 0"
 
 
+@pytest.mark.slow
 def test_an_untrained_network_does_not_act_on_thirst(built):
     """The Done-when of the ticket, at small scale: every field present and finite, and dP near 0."""
     net, runner, _, obs, mask = built
@@ -224,6 +225,7 @@ def test_an_untrained_network_does_not_act_on_thirst(built):
     assert block["entropy"] > 1.0
 
 
+@pytest.mark.slow
 def test_probing_does_not_change_the_weights(built):
     net, runner, _, obs, mask = built
     before = [np.asarray(x).copy() for x in jax.tree_util.tree_leaves(runner[0])]

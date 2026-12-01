@@ -70,12 +70,14 @@ def test_the_downed_are_hit_wherever_one_aims_and_a_ruined_neck_kills():
     assert not bool(st.alive[1]) and int(info.death_cause[1]) == E.CAUSE_VIOLENCE
 
 
+@pytest.mark.slow
 def test_a_blow_to_the_head_can_knock_one_out():
     s, _, _ = _world()
     st = s._replace(part_damage=s.part_damage.at[1, E.PART_HEAD].set(CFG.concussion_at))
     assert bool(E.downed_of(st, CFG)[1]) and not bool(E.downed_of(st, CFG)[0])
 
 
+@pytest.mark.slow
 def test_hurt_arms_weaken_and_ruined_legs_stop_walking():
     s, _, _ = _world()
     hurt = s._replace(part_damage=s.part_damage.at[0, E.PART_ARMS].set(0.5).at[1, E.PART_LEGS].set(0.95))
@@ -97,6 +99,7 @@ def test_a_blow_to_a_leg_lames_an_animal():
     assert lame(E.PART_LEGS) > 0.6 and lame(E.PART_TORSO) == 0.0
 
 
+@pytest.mark.slow
 def test_ones_own_wounds_are_felt_part_by_part():
     s, _, _ = _world()
     s = s._replace(part_damage=s.part_damage.at[0, E.PART_LEGS].set(0.4))
@@ -105,6 +108,7 @@ def test_ones_own_wounds_are_felt_part_by_part():
     assert np.allclose(own, [0, 0, 0, 0, 0.4])
 
 
+@pytest.mark.slow
 def test_bigger_frames_and_harder_work_need_more():
     s, _, _ = _world()
     big = s._replace(genotype=s.genotype._replace(height=jnp.array([1.1, 1.0]), build=jnp.array([1.2, 1.0])))

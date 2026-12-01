@@ -43,6 +43,7 @@ def test_what_one_carries_falls_where_one_dies():
     assert float(s2.wood[r, c]) >= wood0 + 2.0 - 1e-5 and abs(float(s2.minerals[r, c, mn.IDX["flint"]]) - flint0 - 1.0) < 1e-5
 
 
+@pytest.mark.slow
 def test_a_body_rots_faster_warm_and_hardly_at_all_frozen():
     rates = {}
     for temp in (30.0, 20.0, -10.0):
@@ -71,6 +72,7 @@ def test_a_rotting_body_sickens_those_beside_it_unless_covered():
     assert float(E.corpse_hazard(s._replace(stones=s.stones.at[r, c].set(CFG.bury_cover)), CFG)[0]) == 0.0
 
 
+@pytest.mark.slow
 def test_fire_burns_a_body_to_bones_and_rot_ends_in_bones():
     s, (r, c) = _two(apart=True)
     s = s._replace(rot=jnp.array([0.3, 0.0]), fire=s.fire.at[r, c].set(10.0))

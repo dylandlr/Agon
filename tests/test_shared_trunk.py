@@ -36,6 +36,7 @@ def test_tied_trunk_stays_identical_while_heads_part():
     assert np.isfinite(float(m["wm_own"]))
 
 
+@pytest.mark.slow
 def test_untied_trunks_part():
     cfg = MAConfig(num_worlds=2, num_steps=16, total_ticks=10 ** 6, num_minibatches=2, encoder="mlp",
                    hidden=32, world_model=False, sleep_learning=False, update_epochs=2, share_trunk=False)

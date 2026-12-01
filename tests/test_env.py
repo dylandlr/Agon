@@ -36,6 +36,7 @@ def test_different_seeds_differ():
     assert not np.array_equal(np.asarray(s1.terrain), np.asarray(s2.terrain))
 
 
+@pytest.mark.slow
 def test_terrain_has_all_types_and_spawns_on_land():
     for seed in range(5):
         s = E.reset(jax.random.PRNGKey(seed), EnvConfig(grid_size=32, n_agents=50))
@@ -61,6 +62,7 @@ def test_invalid_action_becomes_rest():
     assert np.all(np.asarray(info.outcome) == E.OUT_REST)
 
 
+@pytest.mark.slow
 def test_contested_gather_single_winner_and_conservation():
     cfg = EnvConfig(grid_size=12, n_agents=3, max_steps=10)
     s = E.reset(jax.random.PRNGKey(1), cfg)
@@ -98,6 +100,7 @@ def test_starvation_kills_with_cause():
     assert died and cause == E.CAUSE_STARVATION
 
 
+@pytest.mark.slow
 def test_observation_shape_and_bounds():
     s = E.reset(jax.random.PRNGKey(0), CFG)
     o = E.observe(s, CFG)
@@ -158,6 +161,7 @@ def _neighbor_pair(terrain):
     raise AssertionError("no land triple")
 
 
+@pytest.mark.slow
 def test_large_prey_reward_teamwork_more_than_solo_effort():
     cfg, s, _ = _quiet_world(n=2, blow_luck=0.0, glancing_prob=0.0)   # one draw: no luck in it
     west, mid, east = _neighbor_pair(s.terrain)
@@ -173,6 +177,7 @@ def test_large_prey_reward_teamwork_more_than_solo_effort():
     assert pair > 2.5 * solo                     # two together do far more than twice as much
 
 
+@pytest.mark.slow
 def test_small_prey_kill_drops_meat_and_credits_hunter():
     cfg, s, _ = _quiet_world(n=1, blow_luck=0.0, glancing_prob=0.0, body_parts=False)   # one sure, plain blow
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -184,6 +189,7 @@ def test_small_prey_kill_drops_meat_and_credits_hunter():
     assert float(s2.meat[mid]) > 0.9 * cfg.small_prey_meat
 
 
+@pytest.mark.slow
 def test_predator_attacks_lone_agent_but_not_group():
     cfg, s, _ = _quiet_world(n=2, predator_attack_prob=1.0)
     west, mid, east = _neighbor_pair(s.terrain)
@@ -199,6 +205,7 @@ def test_predator_attacks_lone_agent_but_not_group():
     assert not bool(info.attacked_by_predator.any())
 
 
+@pytest.mark.slow
 def test_strike_on_agent_is_violence():
     cfg, s, _ = _quiet_world(n=2)
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -220,6 +227,7 @@ def test_disease_runs_its_course_then_immunity():
     assert recovered and float(s.immunity[0]) > 0.9 and int(s.infection[0]) == 0
 
 
+@pytest.mark.slow
 def test_contact_transmission():
     cfg, s, _ = _quiet_world(n=2, contact_infection=1.0)
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -261,6 +269,7 @@ def test_weather_spells_have_bounded_duration():
     assert changes >= 3 and len(seen) >= 3
 
 
+@pytest.mark.slow
 def test_trauma_raises_pain_aversion_phenotype():
     cfg, s, _ = _quiet_world(n=2)
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -291,6 +300,7 @@ def test_huddling_keeps_agents_warmer():
 
 
 # ------------------------------------------------------------ Phase 2 social
+@pytest.mark.slow
 def test_actions_beyond_strikes_are_not_strikes():
     cfg, s, _ = _quiet_world(n=2)
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -300,6 +310,7 @@ def test_actions_beyond_strikes_are_not_strikes():
         assert not bool(info.struck_by_agent.any()), E.ACTION_NAMES[a]
 
 
+@pytest.mark.slow
 def test_a_gift_is_food_someone_else_takes():
     cfg, s, _ = _quiet_world(n=2)
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -323,6 +334,7 @@ def test_a_gift_is_food_someone_else_takes():
     assert int(s3.drop_owner[west]) == -1                    # dropping a stone gives nothing
 
 
+@pytest.mark.slow
 def test_touch_memory_and_social_reward():
     cfg, s, _ = _quiet_world(n=2)
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -334,6 +346,7 @@ def test_touch_memory_and_social_reward():
     assert float(r[0]) > float(r_rest[0]) and float(r[1]) > float(r_rest[1])
 
 
+@pytest.mark.slow
 def test_violence_is_remembered_by_victim_and_witnesses():
     cfg, s, _ = _quiet_world(n=3)
     west, mid, east = _neighbor_pair(s.terrain)
@@ -346,6 +359,7 @@ def test_violence_is_remembered_by_victim_and_witnesses():
     assert float(s2.memory[2, 0, E.MEM_STRUCK_ME]) == 0.0
 
 
+@pytest.mark.slow
 def test_messages_are_heard_by_nearby_listeners_next_tick():
     cfg, s, _ = _quiet_world(n=2)
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -369,6 +383,7 @@ def test_messages_are_heard_by_nearby_listeners_next_tick():
     assert float(s2.energy[0]) < float(quiet.energy[0])
 
 
+@pytest.mark.slow
 def test_fixed_population_across_worlds():
     cfg = EnvConfig(grid_size=16, n_agents=3)
     g = gt.sample(jax.random.PRNGKey(1), 3)
@@ -399,6 +414,7 @@ def _fire_world(n=1, **kw):
     return cfg, s, west, mid, east
 
 
+@pytest.mark.slow
 def test_select_then_grasp_picks_the_selected_material():
     cfg, s, west, mid, east = _fire_world()
     s = s._replace(pos=jnp.asarray([mid], jnp.int32), wood=s.wood.at[mid].set(2.0),
@@ -410,6 +426,7 @@ def test_select_then_grasp_picks_the_selected_material():
     assert int(s3.hand[0]) == E.WOOD and float(s3.inv[0, E.WOOD]) > 0.9
 
 
+@pytest.mark.slow
 def test_hard_object_in_hand_strikes_harder():
     cfg, s, west, mid, east = _fire_world(n=2)
     s = s._replace(pos=jnp.asarray([west, mid], jnp.int32),
@@ -420,6 +437,7 @@ def test_hard_object_in_hand_strikes_harder():
     assert float(tool.health[1]) < float(bare.health[1])
 
 
+@pytest.mark.slow
 def test_stone_struck_on_rock_with_wood_can_start_a_fire():
     cfg, s, west, mid, east = _fire_world(spark_prob=1.0, ignite_prob=1.0)
     s = s._replace(pos=jnp.asarray([mid], jnp.int32), terrain=s.terrain.at[east].set(E.ROCK),
@@ -451,6 +469,7 @@ def test_heat_cooks_meat_and_cooked_meat_carries_no_infection():
     assert bool(info_r.newly_infected[0])
 
 
+@pytest.mark.slow
 def test_fire_warms_burns_and_keeps_predators_off():
     cfg, s, west, mid, east = _fire_world(predator_attack_prob=1.0)
     pred = _place_animal(s.predators, 0, west, cfg.predator_hp)
@@ -465,6 +484,7 @@ def test_fire_warms_burns_and_keeps_predators_off():
     assert bool(info.burned[0]) and float(s2.health[0]) < 1.0
 
 
+@pytest.mark.slow
 def test_burning_wood_carries_fire_to_a_new_place():
     cfg, s, west, mid, east = _fire_world()
     s = s._replace(pos=jnp.asarray([mid], jnp.int32), fire=s.fire.at[mid].set(500.0),
@@ -502,6 +522,7 @@ def test_warmest_mid_afternoon_coldest_before_dawn():
     assert abs(temp(30) - temp(6) - 2 * cfg.day_temp_swing) < 1e-4
 
 
+@pytest.mark.slow
 def test_darkness_hides_distant_things_unless_fire_lights_them():
     cfg, s, _ = _quiet_world(n=1)
     s = s._replace(pos=jnp.asarray([[6, 2]], jnp.int32),
@@ -537,6 +558,7 @@ def _moral_world(n, **traits):
     return cfg, s._replace(genotype=g)
 
 
+@pytest.mark.slow
 def test_empathy_makes_witnessing_harm_costly():
     for emp, sign in [(0.0, 0), (1.0, -1)]:
         cfg, s = _moral_world(3, empathy=[0.0, 0.0, emp])
@@ -547,6 +569,7 @@ def test_empathy_makes_witnessing_harm_costly():
         assert (m < -0.05) if sign else (m == 0.0)
 
 
+@pytest.mark.slow
 def test_envy_and_guilt_respond_to_who_is_better_fed():
     cfg, s = _moral_world(2, envy=[1.0, 1.0], guilt=[1.0, 1.0])
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -559,6 +582,7 @@ def test_envy_and_guilt_respond_to_who_is_better_fed():
     assert float(info.moral_reward[0]) < 0 and float(info.moral_reward[1]) == 0.0
 
 
+@pytest.mark.slow
 def test_revenge_and_reciprocity_reward_answering_past_acts():
     cfg, s = _moral_world(2, vengefulness=[1.0, 1.0], reciprocity=[1.0, 1.0])
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -599,6 +623,7 @@ def test_real_365_day_year_is_one_setting():
     assert float(E.daylight_hours(jnp.int32(midwinter), cfg)) < 9.1
 
 
+@pytest.mark.slow
 def test_deterrence_is_counted_for_the_protected_agent():
     cfg, s, _ = _quiet_world(n=2, predator_attack_prob=1.0)
     west, mid, east = _neighbor_pair(s.terrain)
@@ -611,6 +636,7 @@ def test_deterrence_is_counted_for_the_protected_agent():
 
 
 # ------------------------------------------------------------ fixes from the playback review
+@pytest.mark.slow
 def test_founders_start_together_as_a_band():
     cfg = EnvConfig(grid_size=32, n_agents=8)
     for seed in range(5):
@@ -623,6 +649,7 @@ def test_founders_start_together_as_a_band():
     assert np.max(np.abs(q[:, None, :] - q[None, :, :]).max(-1)) > 2 * cfg.founder_spread
 
 
+@pytest.mark.slow
 def test_useless_actions_are_masked_but_affordances_stay():
     cfg, s, _ = _quiet_world(n=2)
     west, mid, east = _neighbor_pair(s.terrain)
@@ -644,6 +671,7 @@ def test_useless_actions_are_masked_but_affordances_stay():
     assert np.asarray(E.action_mask(carried, cfg))[0][E.SELECT_0 + E.STONE]
 
 
+@pytest.mark.slow
 def test_company_is_logged():
     cfg, s, _ = _quiet_world(n=3)
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -655,6 +683,7 @@ def test_company_is_logged():
 
 
 
+@pytest.mark.slow
 def test_a_bare_handed_blow_hurts_but_does_not_maim():
     cfg, s, _ = _quiet_world(n=2)
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -666,6 +695,7 @@ def test_a_bare_handed_blow_hurts_but_does_not_maim():
 
 
 
+@pytest.mark.slow
 def test_grasp_takes_what_is_there_and_holds_it():
     cfg, s, _ = _quiet_world(n=1)
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -684,6 +714,7 @@ def test_grasp_takes_what_is_there_and_holds_it():
 
 
 
+@pytest.mark.slow
 def test_witnessing_violence_needs_light():
     for t, expect in [(24, True), (0, False)]:                           # noon, midnight
         cfg, s, _ = _quiet_world(n=3)
@@ -696,6 +727,7 @@ def test_witnessing_violence_needs_light():
 
 
 
+@pytest.mark.slow
 def test_scarcity_scales_starting_food_and_regrowth():
     rich, poor = EnvConfig(grid_size=24), EnvConfig(grid_size=24, plant_abundance=0.4)
     a, b = E.reset(jax.random.PRNGKey(0), rich), E.reset(jax.random.PRNGKey(0), poor)
@@ -709,6 +741,7 @@ def test_scarcity_scales_starting_food_and_regrowth():
 
 
 
+@pytest.mark.slow
 def test_camp_starts_near_water():
     cfg = EnvConfig(grid_size=32, n_agents=6)
     worst = 0
@@ -774,6 +807,7 @@ def _survival_world(n=2, **traits):
     return cfg, s._replace(genotype=g, pain_aversion=g.pain_aversion)
 
 
+@pytest.mark.slow
 def test_survival_mode_pays_nothing_for_acts():
     cfg, s = _survival_world(social_reward=[1.0, 1.0], novelty=[1.0, 1.0], empathy=[0.0, 0.0],
                              kin_care=[0.0, 0.0], reciprocity=[0.0, 0.0], vengefulness=[0.0, 0.0])
@@ -826,6 +860,7 @@ def test_survival_mode_cannot_be_farmed_by_juggling_food():
     assert juggle < idle + 1e-3
 
 
+@pytest.mark.slow
 def test_survival_mode_feels_body_needs_and_others_fates():
     cfg, s = _survival_world(empathy=[1.0, 0.0], kin_care=[0.0, 0.0], vengefulness=[0.0, 1.0])
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -1002,6 +1037,7 @@ def test_minor_injuries_heal_severe_ones_leave_a_lasting_part():
     assert float(worst.lasting_injury[0]) <= cfg.max_lasting_injury < 0.5
 
 
+@pytest.mark.slow
 def test_a_lasting_injury_weakens_strikes_for_life():
     cfg, s, _ = _quiet_world(n=2)
     west, mid, _ = _neighbor_pair(s.terrain)
@@ -1068,6 +1104,7 @@ def _fall_outcomes(cfg, s, dest, cliff, n=2000, night=False, injury=0.0):
     return [np.asarray(x) for x in jax.jit(jax.vmap(one))(jax.random.split(jax.random.PRNGKey(3), n))]
 
 
+@pytest.mark.slow
 def test_cliffs_come_from_elevation_and_are_visible_in_the_dark():
     cfg = EnvConfig(grid_size=32, n_agents=2)
     s = E.reset(jax.random.PRNGKey(0), cfg)
@@ -1082,6 +1119,7 @@ def test_cliffs_come_from_elevation_and_are_visible_in_the_dark():
     assert np.isclose(win[r, r, E.CH_CLIFF], cl[rock])                  # seen even at midnight
 
 
+@pytest.mark.slow
 def test_falls_are_mostly_minor_sometimes_lasting_rarely_fatal_and_worse_from_high_cliffs():
     cfg, s, dest = _cliff_world(fall_prob=100.0)                         # force the fall
     flat = _fall_outcomes(cfg, s, dest, 0.0)
@@ -1095,6 +1133,7 @@ def test_falls_are_mostly_minor_sometimes_lasting_rarely_fatal_and_worse_from_hi
     assert (flat[4] < 0.1).mean() > 0.5                                  # most flat-rock falls are minor
 
 
+@pytest.mark.slow
 def test_a_fall_hurts_injures_and_scars_in_proportion():
     cfg, s, dest = _cliff_world(fall_prob=100.0)
     alive, lasting, cause, health, injury, scars = _fall_outcomes(cfg, s, dest, 0.5, n=200)
@@ -1116,6 +1155,7 @@ def test_falls_are_likelier_at_high_edges_in_the_dark_and_when_injured():
 
 
 # ------------------------------------------------------------ height (2.5D)
+@pytest.mark.slow
 def test_height_orders_the_terrain_water_low_rock_high():
     cfg = EnvConfig(grid_size=32, n_agents=2)
     s = E.reset(jax.random.PRNGKey(0), cfg)
@@ -1124,6 +1164,7 @@ def test_height_orders_the_terrain_water_low_rock_high():
     assert h[t == E.WATER].max() <= h[t == E.GRASS].mean() < h[t == E.ROCK].min()
 
 
+@pytest.mark.slow
 def test_climbing_costs_energy_and_high_ground_is_colder():
     cfg, s, _ = _quiet_world(n=1)
     t = np.asarray(s.terrain)
@@ -1145,6 +1186,7 @@ def test_climbing_costs_energy_and_high_ground_is_colder():
     assert np.isclose(low - high, cfg.altitude_cold)
 
 
+@pytest.mark.slow
 def test_agents_see_ground_height_relative_to_their_own_even_at_night():
     cfg = EnvConfig(grid_size=32, n_agents=2)
     s = E.reset(jax.random.PRNGKey(0), cfg)._replace(t=jnp.int32(0))
@@ -1157,6 +1199,7 @@ def test_agents_see_ground_height_relative_to_their_own_even_at_night():
     assert np.isclose(win[r + (q[0] - p[0]), r, E.CH_HEIGHT], h[q] - h[tuple(p)])
 
 
+@pytest.mark.slow
 def test_steep_banks_can_trip_but_flat_ground_never_does():
     cfg, s, dest = _cliff_world(fall_prob=100.0)
     grass = s._replace(terrain=s.terrain.at[dest].set(E.GRASS))

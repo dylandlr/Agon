@@ -54,6 +54,7 @@ def test_a_killed_deer_leaves_hide_and_bone_and_a_fowl_feathers():
     assert hit.any() and (np.asarray(s1.minerals)[hit][:, mid[0], mid[1], M(E.FEATHER)] >= fa.BYPRODUCTS["fowl"][2]).all()
 
 
+@pytest.mark.slow
 def test_fiber_placed_on_a_stick_and_a_point_binds_a_spear():
     s, west, mid = _world()
     flint = E.MIN0 + mn.IDX["flint"]
@@ -115,6 +116,7 @@ def test_leaves_fall_under_trees_most_in_autumn_and_rot():
     assert float(step(full).minerals[0, 0, M(E.LEAVES)]) < 1.0
 
 
+@pytest.mark.slow
 def test_leaves_are_tinder_for_a_spark():
     s, west, mid = _world()
     s = s._replace(plants=s.plants.at[mid].set(0.3), weather=jnp.int32(E.CLEAR),

@@ -106,6 +106,7 @@ def test_the_head_is_off_by_default_and_creates_no_parameters():
     assert sizes[True] > sizes[False], sizes
 
 
+@pytest.mark.slow
 def test_turning_the_head_on_does_not_change_the_call_signature():
     """ppo_multi, continuous_world, diagnose and the probes all unpack a 3-tuple from __call__.
     The head is reachable from learn_terms and trace, so none of them has to change."""

@@ -52,6 +52,7 @@ def test_sleepiness_builds_awake_faster_at_night_and_sleep_removes_it():
     assert 0.6 - float(by_day.sleepiness[0]) < drops[0]                 # day sleep is shallower
 
 
+@pytest.mark.slow
 def test_asleep_one_can_only_sleep_on_or_wake():
     s = _world()._replace(sleepiness=jnp.full(2, 0.4))
     s, *_ = act(s, E.SLEEP)
@@ -63,6 +64,7 @@ def test_asleep_one_can_only_sleep_on_or_wake():
     assert not bool(up.asleep[0])
 
 
+@pytest.mark.slow
 def test_exhaustion_forces_sleep_until_rested_enough():
     s = _world()._replace(sleepiness=jnp.full(2, CFG.sleep_forced))
     s, _, _, info = act(s, E.MOVE_N)
@@ -75,6 +77,7 @@ def test_exhaustion_forces_sleep_until_rested_enough():
     assert bool(E.action_mask(s, CFG)[0, E.REST])                        # can choose to wake now
 
 
+@pytest.mark.slow
 def test_asleep_one_sees_and_hears_only_what_is_adjacent():
     s = _world()
     s = s._replace(pos=s.pos.at[1].set(s.pos[0] + jnp.array([0, 3])))
@@ -89,6 +92,7 @@ def test_asleep_one_sees_and_hears_only_what_is_adjacent():
     assert float(E.heard_messages(awake, CFG)[0].sum()) > 0.0
 
 
+@pytest.mark.slow
 def test_being_struck_or_touched_wakes_a_sleeper():
     s = _world()._replace(sleepiness=jnp.full(2, 0.5), asleep=jnp.array([True, False]))
     east, west = E.MOVE_E - E.MOVE_N, E.MOVE_W - E.MOVE_N
@@ -110,6 +114,7 @@ def test_sleep_restores_energy_calms_and_heals():
     assert float(out.health[0]) > float(out.health[1])
 
 
+@pytest.mark.slow
 def test_going_without_sleep_stresses_and_narrows_sight():
     s = _world()
     rested, *_ = act(s._replace(sleepiness=jnp.full(2, 0.2)), E.REST, E.REST)

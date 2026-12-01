@@ -1,150 +1,273 @@
-# Tests marked @pytest.mark.slow: each took more than 10 s (setup + run + teardown)
-# on 2 CPUs, no GPU, one process, 2026-11-30, code_version 63300ddd75f3. See T-06.
+# Tests marked @pytest.mark.slow (T-06). 2 CPUs, no GPU, 2026-11-30, code_version 63300ddd75f3.
+# Two passes, times are setup + run + teardown:
+# 1. 'in the full run': over 10 s when the whole suite ran in one process.
+# 2. 'alone': the rest, run one at a time each in a fresh process; marked if over 5 s.
+#    Many of these cost ~0 s in the full run because an earlier test in the same process
+#    already paid a shared cost; left without that test, they pay it themselves.
 # Kept in step with the decorators by tests/test_test_tiers.py.
-tests/test_archetypes.py::test_archetypes_set_founders_traits_and_only_theirs  # 10.1 s
-tests/test_archetypes.py::test_deaths_are_logged_by_season  # 19.3 s
-tests/test_archetypes.py::test_learner_traits_of_an_archetype_reach_the_trainer  # 25.7 s
-tests/test_attachment.py::test_alike_and_fit_partners_bond_faster_and_danger_shared_binds  # 80.7 s
-tests/test_attachment.py::test_blows_cut_it_and_time_apart_fades_it  # 27.6 s
-tests/test_attachment.py::test_grows_from_shared_survival_and_needs_no_reward_of_its_own  # 39.9 s
-tests/test_attachment.py::test_their_harm_is_felt_and_their_company_calms  # 26.1 s
-tests/test_body.py::test_a_blow_to_a_leg_lames_an_animal  # 46.5 s
-tests/test_body.py::test_heavier_practised_people_hit_harder_and_no_two_blows_are_alike  # 77.9 s
-tests/test_body.py::test_the_downed_are_hit_wherever_one_aims_and_a_ruined_neck_kills  # 46.4 s
-tests/test_body.py::test_where_a_blow_is_aimed_sets_whether_it_lands_and_what_it_does  # 49.8 s
-tests/test_byproducts.py::test_a_killed_deer_leaves_hide_and_bone_and_a_fowl_feathers  # 54.2 s
-tests/test_byproducts.py::test_a_spear_keeps_a_struck_boar_off  # 47.2 s
-tests/test_byproducts.py::test_carried_hides_keep_warm_and_leaves_make_a_bed  # 10.5 s
-tests/test_byproducts.py::test_leaves_fall_under_trees_most_in_autumn_and_rot  # 23.4 s
-tests/test_care.py::test_an_infant_goes_where_its_mother_goes_and_she_pays_for_it  # 51.0 s
-tests/test_causal.py::test_a_feud_and_a_death_are_linked_by_their_mechanics  # 13.5 s
-tests/test_caves.py::test_delving_down_and_up_and_walking_only_along_passages  # 39.3 s
-tests/test_caves.py::test_every_passage_connects_to_a_mouth  # 14.2 s
-tests/test_caves.py::test_the_layers_do_not_meet  # 12.1 s
-tests/test_conditions.py::test_age_brings_stiff_joints_eventually  # 59.5 s
-tests/test_conditions.py::test_events_and_use_bring_conditions  # 13.5 s
-tests/test_dead.py::test_a_rotting_body_sickens_those_beside_it_unless_covered  # 51.3 s
-tests/test_dead.py::test_what_one_carries_falls_where_one_dies  # 17.7 s
-tests/test_death_rank.py::test_with_no_deaths_the_log_has_no_ranking_and_says_so  # 43.0 s
-tests/test_ecology.py::test_a_phrase_about_water_puts_the_place_in_listeners_maps  # 33.4 s
-tests/test_ecology.py::test_a_sign_goes_with_its_wood  # 18.6 s
-tests/test_ecology.py::test_drinking_beside_waste_makes_people_ill  # 13.1 s
-tests/test_ecology.py::test_dropped_food_is_loose_and_kept_apart_from_what_grows  # 16.8 s
-tests/test_ecology.py::test_no_free_sleep_benefits  # 16.4 s
-tests/test_ecology.py::test_sleep_needs_sleep_pressure_lower_at_night  # 36.4 s
-tests/test_ecology.py::test_urge_builds_relief_leaves_waste_and_holding_too_long_soils  # 18.1 s
-tests/test_ecology.py::test_without_excretion_refuse_builds_where_people_stay_and_fades  # 34.6 s
-tests/test_entropy_floor.py::test_floor_holds_entropy_up  # 188.2 s
-tests/test_env.py::test_a_death_is_felt_on_seeing_the_body  # 28.7 s
-tests/test_env.py::test_a_healthy_friend_in_view_earns_nothing_by_presence  # 30.3 s
-tests/test_env.py::test_determinism_same_seed  # 72.4 s
-tests/test_env.py::test_different_seeds_differ  # 63.0 s
-tests/test_env.py::test_disease_runs_its_course_then_immunity  # 23.1 s
-tests/test_env.py::test_events_carry_timestamps_and_resolution_phase  # 35.9 s
-tests/test_env.py::test_falls_are_likelier_at_high_edges_in_the_dark_and_when_injured  # 19.7 s
-tests/test_env.py::test_harm_healed_unseen_is_never_felt  # 27.7 s
-tests/test_env.py::test_harm_out_of_sight_is_felt_on_the_next_sighting  # 27.9 s
-tests/test_env.py::test_heat_cooks_meat_and_cooked_meat_carries_no_infection  # 29.2 s
-tests/test_env.py::test_huddling_keeps_agents_warmer  # 33.8 s
-tests/test_env.py::test_hunger_and_stress_cannot_be_seen  # 13.6 s
-tests/test_env.py::test_invalid_action_becomes_rest  # 23.6 s
-tests/test_env.py::test_loneliness_stresses_company_calms_first_companion_matters_most  # 86.7 s
-tests/test_env.py::test_lonely_sociable_agents_heal_slower_but_loneliness_alone_never_kills  # 82.2 s
-tests/test_env.py::test_masked_moves_never_enter_water_or_leave_grid  # 37.3 s
-tests/test_env.py::test_minor_injuries_heal_severe_ones_leave_a_lasting_part  # 77.6 s
-tests/test_env.py::test_repeated_feelings_fade_and_recover_but_acts_are_never_blocked  # 29.5 s
-tests/test_env.py::test_rewind_reproduces_exact_state  # 72.2 s
-tests/test_env.py::test_scars_are_seen_and_felt_after_a_wound_healed_out_of_sight  # 27.5 s
-tests/test_env.py::test_starvation_kills_with_cause  # 29.8 s
-tests/test_env.py::test_survival_mode_cannot_be_farmed_by_juggling_food  # 60.3 s
-tests/test_env.py::test_weather_spells_have_bounded_duration  # 33.9 s
-tests/test_env.py::test_winter_cold_kills_in_the_open  # 25.4 s
-tests/test_env.py::test_wounds_leave_scars_hunger_does_not_and_scars_never_fade  # 17.8 s
-tests/test_fauna.py::test_a_fish_dodges_bare_hands_far_more_than_a_spear_point  # 76.6 s
-tests/test_fauna.py::test_a_wolf_prefers_a_deer_to_a_nearer_person  # 56.2 s
-tests/test_fauna.py::test_animals_sleep_in_their_resting_half_of_the_day  # 10.4 s
-tests/test_fauna.py::test_bees_sting_robbers_unless_smoke_calms_them  # 39.3 s
-tests/test_fauna.py::test_every_species_lives_in_its_habitat_and_slot_zero_keeps_the_classic_animal  # 15.8 s
-tests/test_fauna.py::test_hunters_take_the_sleeping_and_the_weak  # 54.2 s
-tests/test_fauna.py::test_wolves_stalk_deer_and_deer_run_from_them  # 62.9 s
-tests/test_features.py::test_alpha_group_reward_trains_and_counters_are_logged  # 86.8 s
-tests/test_features.py::test_baselines_run_in_the_multi_agent_setting  # 60.8 s
-tests/test_features.py::test_fat_reserves_buffer_starvation  # 38.9 s
-tests/test_features.py::test_replay_is_exact_with_speech  # 79.8 s
-tests/test_features.py::test_traits_manifest_with_age  # 10.0 s
-tests/test_hazard_head.py::test_the_head_is_off_by_default_and_creates_no_parameters  # 11.2 s
-tests/test_living.py::test_a_kill_sates_a_predator_and_hunger_weakens_it  # 31.3 s
-tests/test_living.py::test_clothing_differs_by_founder_babies_are_bare_and_it_keeps_heat_in  # 22.7 s
-tests/test_living.py::test_grazers_eat_the_ground_and_starve_without_it  # 30.9 s
-tests/test_living.py::test_the_downed_cannot_stand_but_can_eat_and_call_out  # 20.6 s
-tests/test_log_readings.py::test_every_transition_carries_the_wellbeing_it_started_from  # 22.4 s
-tests/test_log_readings.py::test_felt_wellbeing_is_the_potential_the_reward_uses_and_zero_for_the_dead  # 25.1 s
-tests/test_memory_needs.py::test_map_holds_only_what_was_seen_and_fades  # 10.5 s
-tests/test_memory_needs.py::test_step_updates_the_map  # 14.2 s
-tests/test_minerals.py::test_deposits_follow_geology  # 11.2 s
-tests/test_minerals.py::test_heat_fires_clay_but_only_coal_heat_smelts_ore_and_makes_bronze  # 24.2 s
-tests/test_minerals.py::test_pyrite_struck_on_flint_lights_dry_grass_far_more_often_than_stone_on_stone  # 45.6 s
-tests/test_minerals.py::test_salt_slows_spoiling_of_carried_meat  # 29.4 s
-tests/test_outputs.py::test_a_frozen_message_head_never_learns_and_stopgrad_keeps_messages_out_of_the_trunk  # 175.8 s
-tests/test_outputs.py::test_an_output_with_no_effect_carries_no_log_probability  # 49.0 s
-tests/test_pain.py::test_an_old_wound_flares_with_no_new_hurt  # 34.4 s
-tests/test_pain.py::test_blows_hurt_and_the_shock_passes_as_the_pain_fades  # 36.8 s
-tests/test_probe_block.py::test_the_probe_moves_the_inputs_the_agents_own_needs_arrive_on  # 62.3 s
-tests/test_probe_block.py::test_the_probe_set_is_the_same_every_time_and_holds_only_the_living_and_awake  # 30.3 s
-tests/test_reproduction.py::test_a_choice_to_mate_stays_open_for_a_few_ticks_and_is_seen  # 146.8 s
-tests/test_reproduction.py::test_a_conception_the_slot_cap_stopped_is_counted  # 23.5 s
-tests/test_reproduction.py::test_a_fed_child_grows_lean_mass_and_a_starving_one_is_stunted  # 44.2 s
-tests/test_reproduction.py::test_a_nursing_mother_does_not_conceive_until_her_child_is_weaned  # 40.5 s
-tests/test_reproduction.py::test_a_reused_slot_forgets_its_previous_occupant  # 44.6 s
-tests/test_reproduction.py::test_a_sleeping_partner_is_not_courting  # 40.5 s
-tests/test_reproduction.py::test_a_stunted_child_catches_up_once_fed  # 43.5 s
-tests/test_reproduction.py::test_a_world_can_grow_its_slots_mid_run_and_children_fill_them  # 69.6 s
-tests/test_reproduction.py::test_childbirth_can_kill_the_mother_and_the_child_still_lives  # 39.6 s
-tests/test_reproduction.py::test_conception_takes_both_choosing_to_mate  # 43.8 s
-tests/test_reproduction.py::test_doing_anything_else_withdraws_an_offer  # 146.6 s
-tests/test_reproduction.py::test_infants_cannot_walk_or_forage_and_are_nursed_by_their_mother  # 72.2 s
-tests/test_reproduction.py::test_intimacy_calms_both_partners_by_their_libido  # 58.3 s
-tests/test_reproduction.py::test_intimacy_fades_with_repetition_and_recovers_with_time_apart  # 97.2 s
-tests/test_reproduction.py::test_no_conception_when_too_young_too_thin_sick_or_already_pregnant  # 64.6 s
-tests/test_reproduction.py::test_no_conception_without_a_free_slot  # 21.9 s
-tests/test_reproduction.py::test_pregnancy_ends_in_a_birth_with_inherited_traits_and_kinship  # 44.2 s
-tests/test_reproduction.py::test_relatives_survival_counts_in_the_reward  # 65.2 s
-tests/test_reproduction.py::test_same_sex_intimacy_calms_and_bonds_but_never_conceives  # 39.4 s
-tests/test_reproduction.py::test_unborn_slots_are_empty_invisible_and_feel_nothing  # 52.2 s
-tests/test_room.py::test_a_full_cell_turns_a_step_away_and_one_with_room_does_not  # 22.2 s
-tests/test_room.py::test_two_cannot_squeeze_into_the_last_place  # 53.1 s
-tests/test_shared_trunk.py::test_tied_trunk_holds_with_sleep_consolidation  # 82.3 s
-tests/test_shared_trunk.py::test_tied_trunk_stays_identical_while_heads_part  # 122.2 s
-tests/test_sharing.py::test_training_runs_with_heritable_local_sharing_and_logs_it  # 65.0 s
-tests/test_skills.py::test_blank_slate_has_no_skills_and_caveman_does  # 10.3 s
-tests/test_skills.py::test_seek_food_gathers_then_eats  # 31.5 s
-tests/test_skills.py::test_seek_food_leaves_a_thinned_patch_for_a_better_known_one  # 18.6 s
-tests/test_skills.py::test_seek_shelter_walks_to_a_remembered_forest_and_rests_there  # 30.6 s
-tests/test_skills.py::test_seek_water_uses_only_remembered_water_and_gets_there  # 50.0 s
-tests/test_sleep.py::test_sleep_restores_energy_calms_and_heals  # 14.3 s
-tests/test_sleep.py::test_sleepiness_builds_awake_faster_at_night_and_sleep_removes_it  # 40.9 s
-tests/test_sleep_memory.py::test_the_trainer_carries_its_day_and_fills_the_long_term_store  # 88.9 s
-tests/test_sleep_memory.py::test_without_sleep_learning_nothing_is_carried  # 34.8 s
-tests/test_social.py::test_training_runs_with_social_learning  # 112.0 s
-tests/test_society_analyses.py::test_the_continuous_world_trace_records_what_the_analyses_read  # 18.3 s
-tests/test_staged.py::test_cold_is_graded_it_builds_slowly_and_recovers_slower_than_it_builds  # 38.4 s
-tests/test_staged.py::test_deep_cold_freezes_legs_and_arms_and_hurts_before_it_kills  # 33.9 s
-tests/test_staged.py::test_off_by_default_no_severity_and_the_flat_drain_is_unchanged  # 52.3 s
-tests/test_staged.py::test_severity_scales_the_damage_of_every_cause_and_names_its_cause  # 98.8 s
-tests/test_taming.py::test_a_blow_breaks_the_bond  # 23.4 s
-tests/test_taming.py::test_a_hungry_wolf_fed_meat_comes_to_be_at_ease_with_who_dropped_it  # 44.9 s
-tests/test_taming.py::test_a_snake_never_takes_to_people  # 24.3 s
-tests/test_taming.py::test_a_tame_wolf_turns_on_whoever_strikes_its_person_not_a_bystander  # 62.5 s
-tests/test_taming.py::test_a_wolf_at_ease_with_someone_does_not_attack_them  # 60.4 s
-tests/test_techniques.py::test_a_kick_lands_less_often_than_a_punch_but_hits_harder  # 43.1 s
-tests/test_techniques.py::test_a_shove_moves_and_staggers_and_a_heavier_body_resists_it  # 10.1 s
-tests/test_techniques.py::test_without_techniques_every_blow_is_a_hand_strike  # 35.9 s
-tests/test_tick_scale.py::test_a_day_of_hunger_thirst_and_tiredness_is_the_same_at_any_tick  # 31.6 s
-tests/test_tick_scale.py::test_sleep_consolidates_a_pending_change_when_the_day_does_not_fit  # 104.6 s
-tests/test_trees.py::test_agents_see_a_stands_height_and_leaves_and_the_world_wires_it  # 35.5 s
-tests/test_viability.py::test_a_competent_band_persists_and_its_children_reproduce  # 4186.0 s
-tests/test_world.py::test_classic_world_has_only_the_four_old_grounds_and_no_weather_fields_in_use  # 33.0 s
-tests/test_world.py::test_drinking_marsh_desert_thirst_and_snow_slows_walking  # 15.1 s
-tests/test_world.py::test_rain_is_local_and_moves_with_the_wind  # 17.6 s
-tests/test_world_model.py::test_learner_on_outside_experience_matches_learning_with_acting_values  # 64.5 s
-tests/test_world_model.py::test_world_model_learns_to_predict_its_own_state  # 115.6 s
+tests/test_archetypes.py::test_archetypes_set_founders_traits_and_only_theirs  # 10.1 s in the full run
+tests/test_archetypes.py::test_deaths_are_logged_by_season  # 19.3 s in the full run
+tests/test_archetypes.py::test_learner_traits_of_an_archetype_reach_the_trainer  # 25.7 s in the full run
+tests/test_attachment.py::test_alike_and_fit_partners_bond_faster_and_danger_shared_binds  # 80.7 s in the full run
+tests/test_attachment.py::test_blows_cut_it_and_time_apart_fades_it  # 27.6 s in the full run
+tests/test_attachment.py::test_grows_from_shared_survival_and_needs_no_reward_of_its_own  # 39.9 s in the full run
+tests/test_attachment.py::test_their_harm_is_felt_and_their_company_calms  # 26.1 s in the full run
+tests/test_body.py::test_a_blow_to_a_leg_lames_an_animal  # 46.5 s in the full run
+tests/test_body.py::test_a_blow_to_the_head_can_knock_one_out  # 7.3 s alone
+tests/test_body.py::test_bigger_frames_and_harder_work_need_more  # 22.4 s alone
+tests/test_body.py::test_heavier_practised_people_hit_harder_and_no_two_blows_are_alike  # 77.9 s in the full run
+tests/test_body.py::test_hurt_arms_weaken_and_ruined_legs_stop_walking  # 9.4 s alone
+tests/test_body.py::test_ones_own_wounds_are_felt_part_by_part  # 13.8 s alone
+tests/test_body.py::test_the_downed_are_hit_wherever_one_aims_and_a_ruined_neck_kills  # 46.4 s in the full run
+tests/test_body.py::test_where_a_blow_is_aimed_sets_whether_it_lands_and_what_it_does  # 49.8 s in the full run
+tests/test_byproducts.py::test_a_killed_deer_leaves_hide_and_bone_and_a_fowl_feathers  # 54.2 s in the full run
+tests/test_byproducts.py::test_a_spear_keeps_a_struck_boar_off  # 47.2 s in the full run
+tests/test_byproducts.py::test_carried_hides_keep_warm_and_leaves_make_a_bed  # 10.5 s in the full run
+tests/test_byproducts.py::test_fiber_placed_on_a_stick_and_a_point_binds_a_spear  # 24.1 s alone
+tests/test_byproducts.py::test_leaves_are_tinder_for_a_spark  # 46.2 s alone
+tests/test_byproducts.py::test_leaves_fall_under_trees_most_in_autumn_and_rot  # 23.4 s in the full run
+tests/test_care.py::test_an_infant_goes_where_its_mother_goes_and_she_pays_for_it  # 51.0 s in the full run
+tests/test_care.py::test_an_orphan_is_nursed_and_carried_by_a_nursing_woman  # 34.5 s alone
+tests/test_causal.py::test_a_feud_and_a_death_are_linked_by_their_mechanics  # 13.5 s in the full run
+tests/test_causal.py::test_illness_is_traced_to_the_sick_neighbour_and_orphans_to_their_mother  # 26.9 s alone
+tests/test_caves.py::test_a_predator_follows_its_quarry_into_the_cave  # 46.8 s alone
+tests/test_caves.py::test_bats_roost_below_and_leave_saltpetre  # 47.4 s alone
+tests/test_caves.py::test_darkness_frightens_and_a_torch_lights_the_way  # 35.9 s alone
+tests/test_caves.py::test_delving_down_and_up_and_walking_only_along_passages  # 39.3 s in the full run
+tests/test_caves.py::test_every_passage_connects_to_a_mouth  # 14.2 s in the full run
+tests/test_caves.py::test_formations_set_minerals_and_air  # 13.8 s alone
+tests/test_caves.py::test_mining_and_what_is_left_below_stays_below  # 45.7 s alone
+tests/test_caves.py::test_off_by_default_nothing_changes  # 10.0 s alone
+tests/test_caves.py::test_the_layers_do_not_meet  # 12.1 s in the full run
+tests/test_conditions.py::test_age_brings_stiff_joints_eventually  # 59.5 s in the full run
+tests/test_conditions.py::test_effects_reach_the_body  # 9.4 s alone
+tests/test_conditions.py::test_events_and_use_bring_conditions  # 13.5 s in the full run
+tests/test_dead.py::test_a_body_rots_faster_warm_and_hardly_at_all_frozen  # 28.2 s alone
+tests/test_dead.py::test_a_rotting_body_sickens_those_beside_it_unless_covered  # 51.3 s in the full run
+tests/test_dead.py::test_fire_burns_a_body_to_bones_and_rot_ends_in_bones  # 26.4 s alone
+tests/test_dead.py::test_what_one_carries_falls_where_one_dies  # 17.7 s in the full run
+tests/test_death_rank.py::test_a_death_in_the_window_is_ranked_and_its_run_up_counted  # 58.9 s alone
+tests/test_death_rank.py::test_the_check_is_also_made_twice_as_far_ahead  # 60.3 s alone
+tests/test_death_rank.py::test_the_far_check_needs_twice_the_room_at_the_end_of_the_window  # 59.2 s alone
+tests/test_death_rank.py::test_the_last_ticks_of_a_window_are_left_out_because_their_fate_is_not_known_yet  # 55.4 s alone
+tests/test_death_rank.py::test_the_untrained_networks_gain_is_small  # 52.7 s alone
+tests/test_death_rank.py::test_with_no_deaths_the_log_has_no_ranking_and_says_so  # 43.0 s in the full run
+tests/test_ecology.py::test_a_patch_feeds_everyone_gathering_it_but_loose_food_goes_to_one  # 24.9 s alone
+tests/test_ecology.py::test_a_phrase_about_water_puts_the_place_in_listeners_maps  # 33.4 s in the full run
+tests/test_ecology.py::test_a_sign_goes_with_its_wood  # 18.6 s in the full run
+tests/test_ecology.py::test_drinking_beside_waste_makes_people_ill  # 13.1 s in the full run
+tests/test_ecology.py::test_dropped_food_is_loose_and_kept_apart_from_what_grows  # 16.8 s in the full run
+tests/test_ecology.py::test_flora_follows_biome_and_is_per_km2  # 8.6 s alone
+tests/test_ecology.py::test_gathering_pays_by_density_and_a_patch_runs_out  # 24.4 s alone
+tests/test_ecology.py::test_grazers_eat_greens_not_roots  # 23.0 s alone
+tests/test_ecology.py::test_no_free_sleep_benefits  # 16.4 s in the full run
+tests/test_ecology.py::test_regrowth_is_logistic_seasonal_and_fire_spares_roots  # 10.1 s alone
+tests/test_ecology.py::test_sleep_needs_sleep_pressure_lower_at_night  # 36.4 s in the full run
+tests/test_ecology.py::test_urge_builds_relief_leaves_waste_and_holding_too_long_soils  # 18.1 s in the full run
+tests/test_ecology.py::test_urge_is_seen_and_off_when_excretion_is_off  # 17.2 s alone
+tests/test_ecology.py::test_without_excretion_refuse_builds_where_people_stay_and_fades  # 34.6 s in the full run
+tests/test_ecology.py::test_writing_leaves_an_inscription_that_others_read_and_that_fades  # 37.9 s alone
+tests/test_ecology.py::test_writing_needs_a_tool_and_something_to_write_on  # 26.0 s alone
+tests/test_entropy_floor.py::test_floor_holds_entropy_up  # 188.2 s in the full run
+tests/test_env.py::test_a_bare_handed_blow_hurts_but_does_not_maim  # 21.8 s alone
+tests/test_env.py::test_a_death_is_felt_on_seeing_the_body  # 28.7 s in the full run
+tests/test_env.py::test_a_fall_hurts_injures_and_scars_in_proportion  # 11.1 s alone
+tests/test_env.py::test_a_gift_is_food_someone_else_takes  # 23.6 s alone
+tests/test_env.py::test_a_healthy_friend_in_view_earns_nothing_by_presence  # 30.3 s in the full run
+tests/test_env.py::test_a_lasting_injury_weakens_strikes_for_life  # 22.0 s alone
+tests/test_env.py::test_actions_beyond_strikes_are_not_strikes  # 23.7 s alone
+tests/test_env.py::test_agents_see_ground_height_relative_to_their_own_even_at_night  # 15.0 s alone
+tests/test_env.py::test_burning_wood_carries_fire_to_a_new_place  # 19.9 s alone
+tests/test_env.py::test_camp_starts_near_water  # 9.3 s alone
+tests/test_env.py::test_cliffs_come_from_elevation_and_are_visible_in_the_dark  # 14.0 s alone
+tests/test_env.py::test_climbing_costs_energy_and_high_ground_is_colder  # 21.8 s alone
+tests/test_env.py::test_company_is_logged  # 22.9 s alone
+tests/test_env.py::test_contact_transmission  # 25.3 s alone
+tests/test_env.py::test_contested_gather_single_winner_and_conservation  # 25.0 s alone
+tests/test_env.py::test_darkness_hides_distant_things_unless_fire_lights_them  # 12.1 s alone
+tests/test_env.py::test_determinism_same_seed  # 72.4 s in the full run
+tests/test_env.py::test_deterrence_is_counted_for_the_protected_agent  # 20.7 s alone
+tests/test_env.py::test_different_seeds_differ  # 63.0 s in the full run
+tests/test_env.py::test_disease_runs_its_course_then_immunity  # 23.1 s in the full run
+tests/test_env.py::test_empathy_makes_witnessing_harm_costly  # 27.2 s alone
+tests/test_env.py::test_envy_and_guilt_respond_to_who_is_better_fed  # 24.2 s alone
+tests/test_env.py::test_events_carry_timestamps_and_resolution_phase  # 35.9 s in the full run
+tests/test_env.py::test_falls_are_likelier_at_high_edges_in_the_dark_and_when_injured  # 19.7 s in the full run
+tests/test_env.py::test_falls_are_mostly_minor_sometimes_lasting_rarely_fatal_and_worse_from_high_cliffs  # 13.0 s alone
+tests/test_env.py::test_fire_warms_burns_and_keeps_predators_off  # 22.9 s alone
+tests/test_env.py::test_fixed_population_across_worlds  # 8.3 s alone
+tests/test_env.py::test_founders_start_together_as_a_band  # 8.5 s alone
+tests/test_env.py::test_grasp_takes_what_is_there_and_holds_it  # 20.7 s alone
+tests/test_env.py::test_hard_object_in_hand_strikes_harder  # 21.4 s alone
+tests/test_env.py::test_harm_healed_unseen_is_never_felt  # 27.7 s in the full run
+tests/test_env.py::test_harm_out_of_sight_is_felt_on_the_next_sighting  # 27.9 s in the full run
+tests/test_env.py::test_heat_cooks_meat_and_cooked_meat_carries_no_infection  # 29.2 s in the full run
+tests/test_env.py::test_height_orders_the_terrain_water_low_rock_high  # 9.7 s alone
+tests/test_env.py::test_huddling_keeps_agents_warmer  # 33.8 s in the full run
+tests/test_env.py::test_hunger_and_stress_cannot_be_seen  # 13.6 s in the full run
+tests/test_env.py::test_invalid_action_becomes_rest  # 23.6 s in the full run
+tests/test_env.py::test_large_prey_reward_teamwork_more_than_solo_effort  # 24.0 s alone
+tests/test_env.py::test_loneliness_stresses_company_calms_first_companion_matters_most  # 86.7 s in the full run
+tests/test_env.py::test_lonely_sociable_agents_heal_slower_but_loneliness_alone_never_kills  # 82.2 s in the full run
+tests/test_env.py::test_masked_moves_never_enter_water_or_leave_grid  # 37.3 s in the full run
+tests/test_env.py::test_messages_are_heard_by_nearby_listeners_next_tick  # 26.5 s alone
+tests/test_env.py::test_minor_injuries_heal_severe_ones_leave_a_lasting_part  # 77.6 s in the full run
+tests/test_env.py::test_observation_shape_and_bounds  # 14.5 s alone
+tests/test_env.py::test_predator_attacks_lone_agent_but_not_group  # 23.0 s alone
+tests/test_env.py::test_repeated_feelings_fade_and_recover_but_acts_are_never_blocked  # 29.5 s in the full run
+tests/test_env.py::test_revenge_and_reciprocity_reward_answering_past_acts  # 27.4 s alone
+tests/test_env.py::test_rewind_reproduces_exact_state  # 72.2 s in the full run
+tests/test_env.py::test_scarcity_scales_starting_food_and_regrowth  # 26.5 s alone
+tests/test_env.py::test_scars_are_seen_and_felt_after_a_wound_healed_out_of_sight  # 27.5 s in the full run
+tests/test_env.py::test_select_then_grasp_picks_the_selected_material  # 20.1 s alone
+tests/test_env.py::test_small_prey_kill_drops_meat_and_credits_hunter  # 22.4 s alone
+tests/test_env.py::test_starvation_kills_with_cause  # 29.8 s in the full run
+tests/test_env.py::test_steep_banks_can_trip_but_flat_ground_never_does  # 11.7 s alone
+tests/test_env.py::test_stone_struck_on_rock_with_wood_can_start_a_fire  # 22.8 s alone
+tests/test_env.py::test_strike_on_agent_is_violence  # 24.8 s alone
+tests/test_env.py::test_survival_mode_cannot_be_farmed_by_juggling_food  # 60.3 s in the full run
+tests/test_env.py::test_survival_mode_feels_body_needs_and_others_fates  # 22.4 s alone
+tests/test_env.py::test_survival_mode_pays_nothing_for_acts  # 21.2 s alone
+tests/test_env.py::test_terrain_has_all_types_and_spawns_on_land  # 8.9 s alone
+tests/test_env.py::test_touch_memory_and_social_reward  # 21.0 s alone
+tests/test_env.py::test_trauma_raises_pain_aversion_phenotype  # 21.8 s alone
+tests/test_env.py::test_useless_actions_are_masked_but_affordances_stay  # 8.5 s alone
+tests/test_env.py::test_violence_is_remembered_by_victim_and_witnesses  # 25.0 s alone
+tests/test_env.py::test_weather_spells_have_bounded_duration  # 33.9 s in the full run
+tests/test_env.py::test_winter_cold_kills_in_the_open  # 25.4 s in the full run
+tests/test_env.py::test_witnessing_violence_needs_light  # 24.5 s alone
+tests/test_env.py::test_wounds_leave_scars_hunger_does_not_and_scars_never_fade  # 17.8 s in the full run
+tests/test_fauna.py::test_a_bear_leaves_people_alone_unless_provoked_and_sleeps_through_winter  # 63.3 s alone
+tests/test_fauna.py::test_a_fish_dodges_bare_hands_far_more_than_a_spear_point  # 76.6 s in the full run
+tests/test_fauna.py::test_a_hungry_wolf_stalks_deer_a_fed_one_leaves_them  # 54.5 s alone
+tests/test_fauna.py::test_a_stick_draws_far_more_grubs_than_fingers  # 36.9 s alone
+tests/test_fauna.py::test_a_wolf_pack_overcomes_two_people_standing_together  # 59.1 s alone
+tests/test_fauna.py::test_a_wolf_prefers_a_deer_to_a_nearer_person  # 56.2 s in the full run
+tests/test_fauna.py::test_agents_see_an_animals_size_and_fangs_not_its_name  # 16.3 s alone
+tests/test_fauna.py::test_animals_sleep_in_their_resting_half_of_the_day  # 10.4 s in the full run
+tests/test_fauna.py::test_bees_sting_robbers_unless_smoke_calms_them  # 39.3 s in the full run
+tests/test_fauna.py::test_every_species_lives_in_its_habitat_and_slot_zero_keeps_the_classic_animal  # 15.8 s in the full run
+tests/test_fauna.py::test_hunters_take_the_sleeping_and_the_weak  # 54.2 s in the full run
+tests/test_fauna.py::test_mosquitoes_haunt_warm_marshes_and_flee_smoke  # 9.9 s alone
+tests/test_fauna.py::test_struck_boars_fight_back_and_deer_do_not  # 59.6 s alone
+tests/test_fauna.py::test_wolves_stalk_deer_and_deer_run_from_them  # 62.9 s in the full run
+tests/test_features.py::test_alpha_group_reward_trains_and_counters_are_logged  # 86.8 s in the full run
+tests/test_features.py::test_baselines_run_in_the_multi_agent_setting  # 60.8 s in the full run
+tests/test_features.py::test_fat_reserves_buffer_starvation  # 38.9 s in the full run
+tests/test_features.py::test_replay_is_exact_with_speech  # 79.8 s in the full run
+tests/test_features.py::test_traits_manifest_with_age  # 10.0 s in the full run
+tests/test_hazard_head.py::test_the_head_is_off_by_default_and_creates_no_parameters  # 11.2 s in the full run
+tests/test_hazard_head.py::test_turning_the_head_on_does_not_change_the_call_signature  # 6.5 s alone
+tests/test_living.py::test_a_kill_sates_a_predator_and_hunger_weakens_it  # 31.3 s in the full run
+tests/test_living.py::test_clothing_differs_by_founder_babies_are_bare_and_it_keeps_heat_in  # 22.7 s in the full run
+tests/test_living.py::test_grazers_eat_the_ground_and_starve_without_it  # 30.9 s in the full run
+tests/test_living.py::test_the_downed_cannot_stand_but_can_eat_and_call_out  # 20.6 s in the full run
+tests/test_log_readings.py::test_an_absent_brain_drags_the_old_entropy_down_and_not_the_new_one  # 60.7 s alone
+tests/test_log_readings.py::test_every_transition_carries_the_wellbeing_it_started_from  # 22.4 s in the full run
+tests/test_log_readings.py::test_felt_wellbeing_is_the_potential_the_reward_uses_and_zero_for_the_dead  # 25.1 s in the full run
+tests/test_log_readings.py::test_the_entropy_coefficient_is_diluted_the_same_way_and_the_live_one_is_not  # 62.0 s alone
+tests/test_log_readings.py::test_the_unshaped_fit_is_logged_and_differs_from_the_plain_one_only_through_wellbeing  # 54.3 s alone
+tests/test_log_readings.py::test_watching_is_counted_over_the_steps_someone_lived  # 51.7 s alone
+tests/test_log_readings.py::test_with_everyone_present_the_old_and_new_entropy_agree  # 57.7 s alone
+tests/test_memory_needs.py::test_map_holds_only_what_was_seen_and_fades  # 10.5 s in the full run
+tests/test_memory_needs.py::test_map_is_read_relative_to_self_and_is_part_of_the_observation  # 15.9 s alone
+tests/test_memory_needs.py::test_step_updates_the_map  # 14.2 s in the full run
+tests/test_minerals.py::test_an_edge_hits_harder_and_cuts_more_meat  # 26.2 s alone
+tests/test_minerals.py::test_deposits_follow_geology  # 11.2 s in the full run
+tests/test_minerals.py::test_heat_fires_clay_but_only_coal_heat_smelts_ore_and_makes_bronze  # 24.2 s in the full run
+tests/test_minerals.py::test_minerals_are_seen_by_colour_not_name  # 13.1 s alone
+tests/test_minerals.py::test_pyrite_struck_on_flint_lights_dry_grass_far_more_often_than_stone_on_stone  # 45.6 s in the full run
+tests/test_minerals.py::test_salt_slows_spoiling_of_carried_meat  # 29.4 s in the full run
+tests/test_minerals.py::test_watching_keeps_only_what_everyone_perceives  # 14.7 s alone
+tests/test_outputs.py::test_a_frozen_message_head_never_learns_and_stopgrad_keeps_messages_out_of_the_trunk  # 175.8 s in the full run
+tests/test_outputs.py::test_an_output_with_no_effect_carries_no_log_probability  # 49.0 s in the full run
+tests/test_outputs.py::test_channel_controls_silence_or_shuffle_what_is_heard  # 26.0 s alone
+tests/test_outputs.py::test_what_is_written_is_chosen_apart_from_what_is_said  # 24.5 s alone
+tests/test_pain.py::test_a_blow_on_the_downed_can_end_it  # 24.2 s alone
+tests/test_pain.py::test_a_sadist_is_pleased_by_its_victims_pain_and_an_empath_pained  # 20.7 s alone
+tests/test_pain.py::test_an_old_wound_flares_with_no_new_hurt  # 34.4 s in the full run
+tests/test_pain.py::test_blows_hurt_and_the_shock_passes_as_the_pain_fades  # 36.8 s in the full run
+tests/test_pain.py::test_blows_on_the_downed_land_square  # 26.1 s alone
+tests/test_pain.py::test_heartache_is_felt_and_stresses_but_never_shocks  # 27.4 s alone
+tests/test_pain.py::test_one_feels_ones_own_pain_against_ones_tolerance_and_others_see_the_wince  # 14.6 s alone
+tests/test_pain.py::test_pain_past_the_threshold_drops_one_and_the_sensitive_drop_sooner  # 8.5 s alone
+tests/test_pain.py::test_the_empathic_ache_with_others_pain_and_grieve_the_attached  # 25.8 s alone
+tests/test_probe_block.py::test_an_untrained_network_does_not_act_on_thirst  # 52.8 s alone
+tests/test_probe_block.py::test_probing_does_not_change_the_weights  # 58.8 s alone
+tests/test_probe_block.py::test_the_probe_moves_the_inputs_the_agents_own_needs_arrive_on  # 62.3 s in the full run
+tests/test_probe_block.py::test_the_probe_set_is_the_same_every_time_and_holds_only_the_living_and_awake  # 30.3 s in the full run
+tests/test_reproduction.py::test_a_choice_to_mate_stays_open_for_a_few_ticks_and_is_seen  # 146.8 s in the full run
+tests/test_reproduction.py::test_a_conception_the_slot_cap_stopped_is_counted  # 23.5 s in the full run
+tests/test_reproduction.py::test_a_fed_child_grows_lean_mass_and_a_starving_one_is_stunted  # 44.2 s in the full run
+tests/test_reproduction.py::test_a_nursing_mother_does_not_conceive_until_her_child_is_weaned  # 40.5 s in the full run
+tests/test_reproduction.py::test_a_reused_slot_forgets_its_previous_occupant  # 44.6 s in the full run
+tests/test_reproduction.py::test_a_sleeping_partner_is_not_courting  # 40.5 s in the full run
+tests/test_reproduction.py::test_a_stunted_child_catches_up_once_fed  # 43.5 s in the full run
+tests/test_reproduction.py::test_a_world_can_grow_its_slots_mid_run_and_children_fill_them  # 69.6 s in the full run
+tests/test_reproduction.py::test_childbirth_can_kill_the_mother_and_the_child_still_lives  # 39.6 s in the full run
+tests/test_reproduction.py::test_children_need_less_food_and_water_by_kleibers_law  # 21.9 s alone
+tests/test_reproduction.py::test_conception_takes_both_choosing_to_mate  # 43.8 s in the full run
+tests/test_reproduction.py::test_doing_anything_else_withdraws_an_offer  # 146.6 s in the full run
+tests/test_reproduction.py::test_infants_cannot_walk_or_forage_and_are_nursed_by_their_mother  # 72.2 s in the full run
+tests/test_reproduction.py::test_intimacy_calms_both_partners_by_their_libido  # 58.3 s in the full run
+tests/test_reproduction.py::test_intimacy_fades_with_repetition_and_recovers_with_time_apart  # 97.2 s in the full run
+tests/test_reproduction.py::test_no_conception_when_too_young_too_thin_sick_or_already_pregnant  # 64.6 s in the full run
+tests/test_reproduction.py::test_no_conception_without_a_free_slot  # 21.9 s in the full run
+tests/test_reproduction.py::test_pregnancy_ends_in_a_birth_with_inherited_traits_and_kinship  # 44.2 s in the full run
+tests/test_reproduction.py::test_relatives_survival_counts_in_the_reward  # 65.2 s in the full run
+tests/test_reproduction.py::test_same_sex_intimacy_calms_and_bonds_but_never_conceives  # 39.4 s in the full run
+tests/test_reproduction.py::test_unborn_slots_are_empty_invisible_and_feel_nothing  # 52.2 s in the full run
+tests/test_room.py::test_a_full_cell_turns_a_step_away_and_one_with_room_does_not  # 22.2 s in the full run
+tests/test_room.py::test_animals_take_room_and_it_is_seen  # 16.3 s alone
+tests/test_room.py::test_lying_down_takes_twice_the_room  # 27.5 s alone
+tests/test_room.py::test_two_cannot_squeeze_into_the_last_place  # 53.1 s in the full run
+tests/test_shared_trunk.py::test_tied_trunk_holds_with_sleep_consolidation  # 82.3 s in the full run
+tests/test_shared_trunk.py::test_tied_trunk_stays_identical_while_heads_part  # 122.2 s in the full run
+tests/test_shared_trunk.py::test_untied_trunks_part  # 25.0 s alone
+tests/test_sharing.py::test_training_runs_with_heritable_local_sharing_and_logs_it  # 65.0 s in the full run
+tests/test_skills.py::test_blank_slate_has_no_skills_and_caveman_does  # 10.3 s in the full run
+tests/test_skills.py::test_flee_steps_away_from_a_visible_predator  # 11.2 s alone
+tests/test_skills.py::test_seek_food_gathers_then_eats  # 31.5 s in the full run
+tests/test_skills.py::test_seek_food_leaves_a_thinned_patch_for_a_better_known_one  # 18.6 s in the full run
+tests/test_skills.py::test_seek_shelter_walks_to_a_remembered_forest_and_rests_there  # 30.6 s in the full run
+tests/test_skills.py::test_seek_water_uses_only_remembered_water_and_gets_there  # 50.0 s in the full run
+tests/test_skills.py::test_selflessness_is_rare_not_inherited_and_counts_strangers  # 8.7 s alone
+tests/test_sleep.py::test_asleep_one_can_only_sleep_on_or_wake  # 31.3 s alone
+tests/test_sleep.py::test_asleep_one_sees_and_hears_only_what_is_adjacent  # 13.1 s alone
+tests/test_sleep.py::test_being_struck_or_touched_wakes_a_sleeper  # 19.3 s alone
+tests/test_sleep.py::test_exhaustion_forces_sleep_until_rested_enough  # 34.4 s alone
+tests/test_sleep.py::test_going_without_sleep_stresses_and_narrows_sight  # 19.0 s alone
+tests/test_sleep.py::test_sleep_restores_energy_calms_and_heals  # 14.3 s in the full run
+tests/test_sleep.py::test_sleepiness_builds_awake_faster_at_night_and_sleep_removes_it  # 40.9 s in the full run
+tests/test_sleep_memory.py::test_the_trainer_carries_its_day_and_fills_the_long_term_store  # 88.9 s in the full run
+tests/test_sleep_memory.py::test_without_sleep_learning_nothing_is_carried  # 34.8 s in the full run
+tests/test_social.py::test_training_runs_with_social_learning  # 112.0 s in the full run
+tests/test_society_analyses.py::test_the_continuous_world_trace_records_what_the_analyses_read  # 18.3 s in the full run
+tests/test_staged.py::test_cold_is_graded_it_builds_slowly_and_recovers_slower_than_it_builds  # 38.4 s in the full run
+tests/test_staged.py::test_deep_cold_freezes_legs_and_arms_and_hurts_before_it_kills  # 33.9 s in the full run
+tests/test_staged.py::test_off_by_default_no_severity_and_the_flat_drain_is_unchanged  # 52.3 s in the full run
+tests/test_staged.py::test_severity_scales_the_damage_of_every_cause_and_names_its_cause  # 98.8 s in the full run
+tests/test_taming.py::test_a_blow_breaks_the_bond  # 23.4 s in the full run
+tests/test_taming.py::test_a_hungry_wolf_fed_meat_comes_to_be_at_ease_with_who_dropped_it  # 44.9 s in the full run
+tests/test_taming.py::test_a_rabbit_at_ease_does_not_run_and_one_close_follows  # 59.5 s alone
+tests/test_taming.py::test_a_snake_never_takes_to_people  # 24.3 s in the full run
+tests/test_taming.py::test_a_tame_wolf_beside_its_person_stands_off_a_wild_one  # 60.5 s alone
+tests/test_taming.py::test_a_tame_wolf_turns_on_whoever_strikes_its_person_not_a_bystander  # 62.5 s in the full run
+tests/test_taming.py::test_a_wolf_at_ease_with_someone_does_not_attack_them  # 60.4 s in the full run
+tests/test_taming.py::test_bonds_fade_apart_and_reset_with_a_new_animal  # 37.9 s alone
+tests/test_techniques.py::test_a_headbutt_jars_ones_own_head  # 39.6 s alone
+tests/test_techniques.py::test_a_hold_pins_and_opens_the_held_to_blows  # 46.3 s alone
+tests/test_techniques.py::test_a_kick_lands_less_often_than_a_punch_but_hits_harder  # 43.1 s in the full run
+tests/test_techniques.py::test_a_shove_moves_and_staggers_and_a_heavier_body_resists_it  # 10.1 s in the full run
+tests/test_techniques.py::test_hold_then_push_is_a_throw  # 37.7 s alone
+tests/test_techniques.py::test_without_techniques_every_blow_is_a_hand_strike  # 35.9 s in the full run
+tests/test_tick_scale.py::test_a_day_of_hunger_thirst_and_tiredness_is_the_same_at_any_tick  # 31.6 s in the full run
+tests/test_tick_scale.py::test_sleep_consolidates_a_pending_change_when_the_day_does_not_fit  # 104.6 s in the full run
+tests/test_trees.py::test_agents_see_a_stands_height_and_leaves_and_the_world_wires_it  # 35.5 s in the full run
+tests/test_viability.py::test_a_competent_band_persists_and_its_children_reproduce  # 4186.0 s in the full run
+tests/test_world.py::test_classic_world_has_only_the_four_old_grounds_and_no_weather_fields_in_use  # 33.0 s in the full run
+tests/test_world.py::test_drinking_marsh_desert_thirst_and_snow_slows_walking  # 15.1 s in the full run
+tests/test_world.py::test_living_world_has_every_biome_and_caves_sit_in_rock  # 10.1 s alone
+tests/test_world.py::test_rain_is_local_and_moves_with_the_wind  # 17.6 s in the full run
+tests/test_world_model.py::test_learner_on_outside_experience_matches_learning_with_acting_values  # 64.5 s in the full run
+tests/test_world_model.py::test_world_model_learns_to_predict_its_own_state  # 115.6 s in the full run

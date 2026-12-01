@@ -15,6 +15,7 @@ from lifesim.ppo_multi import MAConfig, make_train
 ENV = dataclasses.replace(EnvConfig(grid_size=12, n_agents=3), writing=True)
 
 
+@pytest.mark.slow
 def test_channel_controls_silence_or_shuffle_what_is_heard():
     s = E.reset(jax.random.PRNGKey(0), ENV)
     out = jnp.array([[5, 1, 2, 3, 0, 0, 0, 0, 2], [0] * 9, [7, 7, 7, 7, 0, 0, 0, 0, 2]])
@@ -27,6 +28,7 @@ def test_channel_controls_silence_or_shuffle_what_is_heard():
     assert sorted(map(tuple, heard["shuffled"])) == sorted(map(tuple, heard["full"]))    # same messages, other mouths
 
 
+@pytest.mark.slow
 def test_what_is_written_is_chosen_apart_from_what_is_said():
     from lifesim import minerals as mn
     s = E.reset(jax.random.PRNGKey(0), ENV)

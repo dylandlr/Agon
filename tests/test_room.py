@@ -52,6 +52,7 @@ def test_a_full_cell_turns_a_step_away_and_one_with_room_does_not():
     assert tuple(np.asarray(_step_east(s, off)[0].pos[5])) == b
 
 
+@pytest.mark.slow
 def test_lying_down_takes_twice_the_room():
     s, a, b = _row(2, asleep=(0, 1))                          # two asleep: as full as four standing
     room = E.agent_room(s, CFG, E.body(s, CFG)["ideal_kg"])
@@ -73,6 +74,7 @@ def test_two_cannot_squeeze_into_the_last_place():
     assert 0 < crowded[:, 0].mean() < 1
 
 
+@pytest.mark.slow
 def test_animals_take_room_and_it_is_seen():
     s, a, b = _row(2)
     s = s._replace(large=s.large._replace(alive=s.large.alive.at[0].set(True), species=s.large.species.at[0].set(

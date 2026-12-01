@@ -61,6 +61,7 @@ def test_pyrite_struck_on_flint_lights_dry_grass_far_more_often_than_stone_on_st
     assert kit > 3 * plain > 0 and soft == 0.0
 
 
+@pytest.mark.slow
 def test_an_edge_hits_harder_and_cuts_more_meat():
     s, west, mid, _ = _world()
     s = s._replace(large=s.large._replace(pos=s.large.pos.at[0].set(jnp.asarray(mid)), alive=s.large.alive.at[0].set(True),
@@ -107,6 +108,7 @@ def test_salt_slows_spoiling_of_carried_meat():
     assert lost(salted) < 0.5 * lost(plain)
 
 
+@pytest.mark.slow
 def test_minerals_are_seen_by_colour_not_name():
     s, west, mid, _ = _world()
     s = s._replace(minerals=s.minerals.at[mid + (mn.IDX["copper ore"],)].set(2.0), t=jnp.int32(24))
@@ -117,6 +119,7 @@ def test_minerals_are_seen_by_colour_not_name():
     assert o[r, r, E.CH_MINERALS] == 0.0                                    # nothing on its own cell
 
 
+@pytest.mark.slow
 def test_watching_keeps_only_what_everyone_perceives():
     """Social learning blanks the demonstrator's private state and keeps time and weather; the
     slice must follow the body vector's real layout."""

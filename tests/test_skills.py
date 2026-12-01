@@ -70,6 +70,7 @@ def test_seek_food_gathers_then_eats():
     assert "eat" in outcomes
 
 
+@pytest.mark.slow
 def test_flee_steps_away_from_a_visible_predator():
     s = E.reset(jax.random.PRNGKey(5), CFG)
     land = np.argwhere(np.asarray(s.terrain) != E.WATER)
@@ -98,6 +99,7 @@ def test_routes_go_around_water_and_avoid_steep_ground():
     assert d2[1, 0] > d[1, 0] + 10
 
 
+@pytest.mark.slow
 def test_selflessness_is_rare_not_inherited_and_counts_strangers():
     import dataclasses
     many = dataclasses.replace(CFG, n_agents=64, saint_rate=1e-6)
