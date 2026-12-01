@@ -2930,3 +2930,13 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   report losses and ret; guards as above.
 - Arms: A default (KEEP) must hash-match ab_keep B; B appr2:1. Runs sequential, Semaphore(4), nothing
   else alongside (r77 OOM lesson). Outputs ab_appr2.json, ab_appr2_long.json.
+
+## r78 verdict — APPRENTICESHIP v2 PASSES the 6000-tick bar (flip to default after r78b)
+- Inertness 24/24 byte-MATCH vs ab_keep B; 0 errors.
+- PRIMARY (survivors' share of a skill after a skilled death): 0.734 -> 0.774, d=+0.040, t=+1.66 (ns),
+  up in 14/24. Intended direction: bar met (direction, not significance, per the mechanism-round bar).
+- Guards: alive +0.62 ns; extinctions 2 -> 0 (alpine21 0 -> 6, forest3 0 -> 1; McNemar p=0.50);
+  techs -1.29 (t=-1.53, ns) — a LEAN to watch in r78b. Losses 32 -> 25.
+- First spread lever to lower losses (v1 APPR: 39 -> 46). Difference: v2 copies only toward a better,
+  liked teacher and never past them, so it builds successors instead of inflating the pool.
+- Next: r78b 12000-tick check (same arms). If no significant harm there, flip to opt-out (noappr2).
