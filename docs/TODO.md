@@ -3141,3 +3141,11 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   faded grudges and frustration. A loner's hut is a group others can meet and join. Old FISS rule runs
   when DEF2 is off. Name lookups guarded for loners ("living alone").
 - Next: smoke (def2 off must byte-match), then panel A '' vs B 'def2:1' on top of the r80 verdict.
+
+## r80 verdict — GRUDGE SHIPS (default-on; opt out nogrudge); NEW REFERENCE ab_grudge.json B
+- Inertness 24/24 byte-MATCH vs ab_rare B; 0 errors.
+- PRIMARY worlds with a grudge <= -0.5: 1 -> 3 (forest3 -0.65, grassland3 -1.95, jungle3 -2.00). Met.
+- Mechanism: mean negative ties per sample 0.07 -> 20.08: everyday dislike now exists everywhere; deep
+  grudges stay uncommon (big or repeated hurts only), which matches the design.
+- Guards: alive -0.33 ns, techs +0.50 ns, extinctions 1 -> 1 (no discordants). Losses 28 -> 23.
+  Regained -0.38 (t=-2.58, significant) follows from fewer losses to regain.
