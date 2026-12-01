@@ -2982,3 +2982,14 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   knife-edge world; McNemar p=1.0). Peak -0.62 ns. Losses 25 -> 28 ns (raw count, more techs held).
 - Skill-after-death score unchanged (-0.005 ns): RARE spreads recipes, not experience, as designed.
 - Watch: alpine21 died in the smoke and the panel; it has flipped dead/alive across many rounds.
+
+## UI Phase 3 (part 1) — carved tech pictographs (render-only)
+- Dyl chose: Knowledge as a DISCOVERY TIMELINE (tokens in the order learned; lost techs as cracked
+  tokens at the tick lost) and HAND-DRAWN SVG icons.
+- 34 pictographs drawn on the 20x20 grid (art.js TECHICON, exported as A.techIcon; covers every
+  TECH key). Two review rounds on the hide palette: round 1 failed 5 for reading as app icons
+  (binding = close X, cooking = cart, storage = trash can, carpentry = forward arrow, wheelwork =
+  water power twin); round 2 redrawn, no blockers. Sheets: docs/chrome-candidates/icons_sheet.png, fix.png.
+- Inertness: default 2/2 byte-MATCH ab_rare B.
+- Next: a permanent discovery/loss record (s.events caps at 500 and drops early discoveries; new
+  top-level s.techHist outside the hash, nothing in the sim reads it), then the timeline panel.
