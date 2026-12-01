@@ -3128,3 +3128,16 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   baseline; mechanism metric mean negative ties (gNeg). Guards: alive, techs, extinctions not
   significantly worse. A nogrudge must hash-match ab_rare B. Output ab_grudge.json.
 - Next r81: defection as each colonist's own decision (stay / join a known group / leave alone).
+
+## r81 — DEF2 defection as a decision (code landed OPT-IN as AGON_P.def2; untested, r80 panel still running)
+- Dyl: defection from real decisions for real reasons; sometimes alone, likely if anti-social; Dyl chose
+  all loner fates (alone for good, return home, found a group).
+- Each evening (tick%50==26) an adult weighs push = 0.5*min(3, grudges toward camp-mates) + 0.6*frustration
+  + 0.5*(hungry evenings/5) against pull = 0.35*min(4, warm ties) + 0.3*sociability; resolve = wanting to
+  go on 3 evenings. Destination by appeal: a group they have MET (seen a member within 6 tiles; +0.6 if
+  someone there is liked) or ALONE (1.2*(0.5 - sociability) + 0.3*grudges, +1 if no group known). A loner
+  is a group of one (fac >= 100) at a dry spot near water >= 12 from camp, >= 10 from rival camps, >= 8
+  from other huts; uses the rival home/warmth/forage behaviour. Loners return home on lasting hunger with
+  faded grudges and frustration. A loner's hut is a group others can meet and join. Old FISS rule runs
+  when DEF2 is off. Name lookups guarded for loners ("living alone").
+- Next: smoke (def2 off must byte-match), then panel A '' vs B 'def2:1' on top of the r80 verdict.

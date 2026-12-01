@@ -5034,7 +5034,53 @@ class Component extends DCLogic {
       // whose colony ledger is dominated by grudges (summed cold <= -1 and outweighing all
       // warmth) can no longer bear it: they walk out and join a rival camp. The act is coded;
       // who leaves, and whether anyone ever does, emerges from the feud dynamics. Children stay.
-      if (FISS && tick % 100 === 37) {
+      // r81 DEF2 (Dyl: "defections should occur from real agent decisions ... for a real reason, and
+      // sometimes the defector leaves to live on his own, likely if particularly anti-social"). Each
+      // evening an adult weighs what pushes them out (grudges toward camp-mates, frustration, recent
+      // hungry evenings) against what holds them (warm ties, sociability). Wanting to go on 3 evenings
+      // is resolve. They go to a group they have MET (more if someone there is liked) or live ALONE
+      // (anti-social natures, deep grudges, or no group known) at a dry spot near water away from every
+      // camp. A loner is a group of one (fac >= 100) and re-decides each evening: lasting hardship with
+      // faded grudges brings them home; a loner's hut is a group others can meet and join. Only what the
+      // colonist knows is used. Fields (metF, lvN, hgN) exist only while the flag is on. No r() draws.
+      const DEF2 = !!(window.AGON_P || {}).def2;   // opt-in until its panel passes (then flips to opt-out nodef2)
+      if (DEF2 && tick % 10 === 4) for (const q of agents) if (q.alive && q.build !== 'child') for (const o2 of agents) if (o2.alive && o2.fac && o2.fac !== q.fac && cheb(q, o2) <= 6) (q.metF = q.metF || {})[o2.fac] = tick;
+      if (DEF2 && tick % 50 === 26) {
+        const colony = agents.filter((z) => z.alive && !z.fac);
+        const fruNow = (z) => (z.fru || 0) * Math.pow(0.97, Math.max(0, tick - (z.fruT || tick)));
+        const hutAt = (q) => { let best = null, bd = 1e9; for (let dy = -14; dy <= 14; dy++) for (let dx = -14; dx <= 14; dx++) { const x = q.x + dx, y = q.y + dy, t = terAt(x, y);
+            if (x < 3 || y < 3 || x >= W - 3 || y >= H - 3 || !(t === 0 || t === 1 || t === 10 || t === 11) || inCamp(x, y)) continue;
+            if (Math.hypot(x - CAMPC[0], y - CAMPC[1]) < 12 || RIVALS.some((v) => Math.hypot(v.x - x, v.y - y) < 10) || agents.some((z) => z.alive && z.fac >= 100 && z.home && Math.hypot(z.home[0] - x, z.home[1] - y) < 8)) continue;
+            let wet = 99; for (let j = -6; j <= 6; j++) for (let i = -6; i <= 6; i++) if (terAt(x + i, y + j) === 4) wet = Math.min(wet, Math.max(Math.abs(i), Math.abs(j))); if (wet > 6) continue;
+            const sc = Math.hypot(dx, dy) + wet * 0.5; if (sc < bd) { bd = sc; best = [x, y]; } } return best; };
+        const facName = (f) => f >= 100 ? 'a life alone' : (RIVALS[f - 1] ? RIVALS[f - 1].name : 'the rivals');
+        for (const q of agents) {
+          if (!q.alive || q.build === 'child') continue;
+          q.hgN = Math.max(0, Math.min(5, (q.hgN || 0) + (q.sat < 0.25 ? 1 : -0.5)));
+          if (!q.fac) {
+            let neg = 0, pos = 0, worst = null, wv = 0; for (const z of colony) { if (z === q) continue; const v = (q.relc || {})[z.id] || 0; if (v < 0) { neg -= v; if (v < wv) { wv = v; worst = z; } } else pos += v; }
+            const push = 0.5 * Math.min(3, neg) + 0.6 * fruNow(q) + 0.5 * q.hgN / 5, pull = 0.35 * Math.min(4, pos) + 0.3 * (q.pers[1] ?? 0.5);
+            q.lvN = push - pull > 0.8 ? (q.lvN || 0) + 1 : Math.max(0, (q.lvN || 0) - 1);
+            if (q.lvN < 3) continue;
+            const soc = q.pers[1] ?? 0.5, known = Object.keys(q.metF || {}).map(Number).filter((f) => agents.some((z) => z.alive && z.fac === f));
+            let pick = 0, pv = 1.2 * (0.5 - soc) + 0.3 * Math.min(3, neg) + (known.length ? 0 : 1);
+            for (const f of known) { const liked = agents.some((z) => z.alive && z.fac === f && ((q.relc || {})[z.id] || 0) > 0.3); const v = 0.6 + (liked ? 0.6 : 0) + 0.4 * soc; if (v > pv) { pv = v; pick = f; } }
+            const why = neg >= 1 && worst ? 'cannot stand ' + worst.id + ' any longer' : q.hgN >= 3 ? 'is worn down by hunger' : 'feels they no longer belong';
+            if (pick) { const host = agents.find((z) => z.alive && z.fac === pick && z.home); if (!host) continue;
+              q.fac = pick; q.home = host.home.slice(); q.bed = -1; q.tg = null; q.intent = null; q.lvN = 0;
+              defEv.push({ t: tick, text: q.id + ' ' + why + ' and leaves to join ' + facName(pick), kind: 'bad' }); }
+            else { const h = hutAt(q); if (!h) continue; const nf = 100 + agents.reduce((m, z) => Math.max(m, z.fac >= 100 ? z.fac - 99 : 0), 0);
+              q.fac = nf; q.home = h; q.bed = -1; q.tg = null; q.intent = null; q.lvN = 0;
+              defEv.push({ t: tick, text: q.id + ' ' + why + ' and leaves to live alone', kind: 'bad' }); }
+          } else if (q.fac >= 100) {
+            let neg = 0; for (const z of colony) { const v = (q.relc || {})[z.id] || 0; if (v < 0) neg -= v; }
+            const alone = !agents.some((z) => z !== q && z.alive && z.fac === q.fac);
+            if (q.hgN >= 3 && neg < 0.6 && fruNow(q) < 0.3) { q.fac = 0; q.home = null; q.bed = -1; q.tg = null; q.intent = null; q.lvN = 0;
+              defEv.push({ t: tick, text: q.id + (alone ? ' gives up the solitary life' : ' leaves the hut') + ' and returns to the colony', kind: 'info' }); }
+          }
+        }
+      }
+      if (FISS && !DEF2 && tick % 100 === 37) {
         for (const q of live) {
           if (q.build === 'child' || !q.relc) continue;
           let neg = 0, pos = 0; for (const k in q.relc) { const v = q.relc[k]; if (v < 0) neg += v; else pos += v; }
@@ -6082,7 +6128,7 @@ class Component extends DCLogic {
         let best = 'ignore', bv = -99;
         for (const k of Object.keys(U)) { const v = U[k] + (r() - 0.5) * 0.2; if (v > bv) { bv = v; best = k; } }
         if (best === 'ignore') { a.coolT = tick + 6; return; }
-        const nm = (x) => x.id + (x.fac ? ' of ' + RIVALS[x.fac - 1].name : '');
+        const nm = (x) => x.id + (x.fac ? (x.fac >= 100 ? ' (living alone)' : ' of ' + (RIVALS[x.fac - 1] ? RIVALS[x.fac - 1].name : 'the rivals')) : '');
         if (best === 'attack') {
           const why = impulse ? (a.sat < 0.3 ? 'starving and desperate' : (a.san === undefined ? 1 : a.san) < 0.3 ? 'unhinged' : intr ? 'temper over the trespass' : 'a flash of temper') : intr ? 'defending home ground' : dom > 0.4 ? 'sees an easy target' : a.foeId === near.id ? 'settling a score' : agr > 0.6 ? 'itching for a fight' : 'sizes up a rival';
           setIntent(a, 'attack', near, why, impulse ? 'impulse' : 'decision', 30);
@@ -7120,7 +7166,7 @@ class Component extends DCLogic {
     // Event grammar (UI Phase 4): the defection walk-out. A colonist who defects keeps walking, now as
     // a rival; for a day (50 ticks) they carry "leaving for <camp>" in ember and a dashed trail runs
     // back to our hearth, both fading as they go. Read from the log line, render-only.
-    const DEFW = {}; for (const e of (s.events || [])) { if (e.t > s.tick || s.tick - e.t >= 50) continue; const m = /^(\S+) can no longer bear the colony and defects to (.+)$/.exec(e.text || ''); if (m) DEFW[m[1]] = { t: e.t, to: m[2] }; }
+    const DEFW = {}; for (const e of (s.events || [])) { if (e.t > s.tick || s.tick - e.t >= 50) continue; const m = /^(\S+) can no longer bear the colony and defects to (.+)$/.exec(e.text || '') || /^(\S+) .* leaves to join (.+)$/.exec(e.text || ''), m2 = /^(\S+) .* leaves to live alone$/.exec(e.text || ''); if (m) DEFW[m[1]] = { t: e.t, to: m[2] }; else if (m2) DEFW[m2[1]] = { t: e.t, to: '', alone: 1 }; }
     const pawns = s.agents.map((a, i) => {
       const pop = a.alive && a.bub && POPS[a.bub] ? POPS[a.bub] : null, hp = Math.max(0, Math.min(1, a.hea));
       const look0 = !a.alive ? (Array.from(a.id).reduce((n, c) => n + c.charCodeAt(0), 0) % 4 === 3 ? 'N' : 'S') : a.act === 'sleep' ? 'S' : (!a.face || (!a.face[0] && !a.face[1])) ? 'S' : (a.face[1] < 0 ? 'N' : a.face[1] > 0 ? 'S' : '') + (a.face[0] ? 'E' : '');
@@ -7156,7 +7202,7 @@ class Component extends DCLogic {
         tagStyle: fightTag(a, s.tick) ? 'position: absolute; left: 3px; top: 7px; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid #1c110b; box-sizing: border-box; background: ' + ({ attack: '#e0786a', raid: '#e8a23c', defend: '#7cacdf', flee: '#d4c63c', parley: '#7fbf8e' }[a.intent.k] || '#aea69a') + '; pointer-events: none' : 'display: none',
         nameStyle: 'position: absolute; left: -12px; width: 72px; top: 44px; text-align: center; font-size: 11px; line-height: 14px; font-weight: 700; color: ' + (a.fac ? RIVAL_COL[(a.fac - 1) % RIVAL_COL.length] : '#ede9e1') + '; text-shadow: 0 1px 0 #1c110b, 1px 0 0 #1c110b, -1px 0 0 #1c110b, 0 -1px 0 #1c110b; pointer-events: none',
         nameLabel: label,
-        actText: dw ? 'leaving for ' + dw.to : actOn ? a.actShow : '',
+        actText: dw ? (dw.alone ? 'leaving to live alone' : 'leaving for ' + dw.to) : actOn ? a.actShow : '',
         actStyle: dw ? 'position: absolute; left: 24px; top: -34px; transform: translateX(-50%); white-space: nowrap; font-size: 11px; line-height: 14px; font-weight: 700; color: #d8a43b; text-shadow: 0 1px 0 #1c110b, 1px 0 0 #1c110b, -1px 0 0 #1c110b, 0 -1px 0 #1c110b; pointer-events: none; display: block; opacity: ' + Math.max(0.25, 1 - dwAge / 50).toFixed(2)
           : 'position: absolute; left: 24px; top: -34px; transform: translateX(-50%) translateY(' + (actOn ? -actAge * 1.6 : 0) + 'px); white-space: nowrap; font-size: 10px; line-height: 13px; font-weight: 700; color: #f3e3c8; text-shadow: 0 1px 0 #1c110b, 1px 0 0 #1c110b, -1px 0 0 #1c110b, 0 -1px 0 #1c110b; pointer-events: none; opacity: ' + (actOn ? Math.max(0, 1 - actAge / 10).toFixed(2) : 0) + '; transition: transform 0.4s linear, opacity 0.4s linear; display: ' + (actOn ? 'block' : 'none'),
         bubWords: bubW,
@@ -7350,7 +7396,7 @@ class Component extends DCLogic {
     const orderBtnS = (on) => 'min-height: 26px; padding: 0 9px; border-radius: 4px; font-size: 11px; font-weight: 700; border: 1px solid ' + (on ? '#ffd23f' : 'var(--border-strong)') + '; background: ' + (on ? '#ffd23f' : 'transparent') + '; color: ' + (on ? '#1c110b' : 'var(--ink)');
     const orderBtns = ORDERS.map(([k, l]) => ({ label: l, on: k === 'goto' ? !!s.armed : !!ordNow && ordNow.goal === k, style: orderBtnS(k === 'goto' ? !!s.armed : !!ordNow && ordNow.goal === k), click: () => k === 'goto' ? this.setState({ armed: !this.state.armed }) : giveOrder(s.sel, { goal: k }) })).concat([{ label: 'Cancel', on: false, style: orderBtnS(false), click: () => this.setState({ armed: false, agents: this.state.agents.map((q, j) => j === s.sel ? { ...q, order: null } : q) }) }]);
     const orderTxt = !sel.alive ? 'dead' : s.armed ? 'click the map to send ' + sel.id : ordNow ? (ordNow.goal === 'goto' ? 'going to ' + ordNow.x + ', ' + ordNow.y : ordNow.goal) : 'none (uses work priorities)';
-    const RIV_ONE = (f) => { const v = this.E.RIVALS[f - 1]; return v ? v.name + ' (rival)' : 'Rival'; };
+    const RIV_ONE = (f) => { if (f >= 100) return 'Living alone'; const v = this.E.RIVALS[f - 1]; return v ? v.name + ' (rival)' : 'Rival'; };
     const flag = ordNow && ordNow.goal === 'goto' ? { show: true, style: 'position: absolute; left: ' + (ordNow.x * TS) + 'px; top: ' + (ordNow.y * TS) + 'px; width: ' + TS + 'px; height: ' + TS + 'px; box-sizing: border-box; border: 2px dashed #ffd23f; background: rgba(255,210,63,0.16); z-index: 66; pointer-events: none', tag: 'position: absolute; left: 0; top: -14px; padding: 0 4px; border-radius: 2px; background: #ffd23f; color: #1c110b; font-size: 10px; line-height: 13px; font-weight: 800', text: sel.id } : { show: false, style: '', tag: '', text: '' };
     // biome, planet and neighbours
     const biomes = Object.keys(BIOMES).map((k) => ({ label: BIOMES[k].label, on: k === (s.biome || 'temperate'), style: 'min-height: 24px; padding: 0 7px; border-radius: 4px; font-size: 11px; font-weight: 700; border: 1px solid ' + (k === (s.biome || 'temperate') ? '#ffd23f' : 'var(--border-strong)') + '; background: ' + (k === (s.biome || 'temperate') ? '#ffd23f' : 'transparent') + '; color: ' + (k === (s.biome || 'temperate') ? '#1c110b' : 'var(--ink)'), pick: () => this.setWorld(undefined, undefined, k) }));
