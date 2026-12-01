@@ -84,6 +84,12 @@ changes or goes.
    recommends. The default here is 4 worlds, which is safe and slow.
 2. Cost: `27 x 2e6 / (slot-steps per second)` seconds, plus about a minute per run of compiling.
    At 5,000 slot-steps/s that is 3 hours; at 1,000 it is 15. The preflight gives the real figure.
+   **On the RTX 5070 (2026-11-30): 8 worlds, 4,009 slot-steps/s, so 3.7 h of training plus about
+   half an hour of compiling.** That speed was measured with probes off; the screen probes every
+   5 updates, which adds time that has not been measured. 16 worlds ran out of memory.
+   The world count also sets how many updates a run gets for its 2e6 steps (8 slots x worlds x 128
+   ticks per update): 488 at 4 worlds, **244 at 8**. Every arm uses the same count, so arms stay
+   comparable with each other, but a screen at 8 worlds is not directly comparable with one at 4.
 3. One arm at a time: `--only K` (0 to 29; `K = 3·arm + seed`). Everything resumes, and a folder
    made under other flags is refused.
 

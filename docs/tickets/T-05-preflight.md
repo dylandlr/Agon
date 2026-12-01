@@ -7,7 +7,7 @@
 | Depends on | T-01 |
 | Changes `code_version` | no |
 | Size | small |
-| Status | **script done 2026-11-29; the table for the RTX 5070 is open** (it needs that machine). See "What was built differently" |
+| Status | **done 2026-11-30.** Script done 2026-11-29; the RTX 5070 table is in `DESIGN.md` §6: 8 worlds run at 4,009 slot-steps/s, 16 run out of memory. See "What was built differently" and "The first run on the RTX 5070" |
 
 ## Why
 
@@ -58,6 +58,23 @@ The first real runs of the script on this machine (8 GB, CPU) changed three thin
 6. It reads free memory from `nvidia-smi` and warns when under 75% of the card is free, naming the
    processes `nvidia-smi` lists and `XLA_PYTHON_CLIENT_PREALLOCATE=false`. Under WSL, Windows
    processes are usually not listed; the warning says so.
+
+## The first run on the RTX 5070 (2026-11-30)
+
+Through `agon_preflight.sh` (clone at `b7562c5`, `code_version` `63300ddd75f3`, JAX 0.12.1 on the
+GPU, 110 fast tests passed first). 7.6 of 11.9 GiB was free; Windows held 4.1 GiB.
+
+- **8 worlds** ran: XLA estimate 2.8 GiB, **4,009 slot-steps/s** (501 per brain), so 2e6 steps in
+  8 min and 1e8 in 6.9 h.
+- **16 worlds** did not: XLA estimated 5.3 GiB, under the 6.46 GiB the 85% margin allows, so the
+  timed run started, and died with `RESOURCE_EXHAUSTED` allocating 4.66 GiB in `jit_update`. This
+  is the second time the estimate said "fits" for a run that did not (the first was on CPU,
+  above), and it confirms the rule that only a completed run is recommended. Why the real peak
+  exceeds the estimate has not been measured. Two things that may matter and were not varied:
+  JAX's default preallocation (75% of the card's total, which was not free), and how much
+  Windows was using at the moment the run allocated.
+- Not run: 32 and 64 worlds (the script stops at the first failure), `--agent-chunk`, and
+  `XLA_PYTHON_CLIENT_PREALLOCATE=false`. Any of them could change the 16-world result.
 
 ## Tests  (`tests/test_preflight.py`, new)
 

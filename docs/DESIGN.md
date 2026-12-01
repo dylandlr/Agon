@@ -293,7 +293,7 @@ decides which new learner code is worth building for the second screen.
 
 | stage | size | per seed | 5 seeds |
 |---|---|---|---|
-| G0 | 8 slots x 4 worlds, 2e6 slot-steps | minutes on a GPU | — |
+| G0 | 8 slots x 8 worlds, 2e6 slot-steps | **8 min of training on the RTX 5070, measured** (below); the screen's 27 full runs take about 4 h | — |
 | G1 | 8 slots x 32 worlds, 1e8 slot-steps | about 4.7 h on an A100 **if** speed per lane matches the 64x4 run (5,900 slot-steps/s) — unmeasured for this shape | about 24 A100-hours |
 | G1, seeds 5–9 | the same, run only if the gate passes at five (D-10) | the same | about 24 more |
 | stage 1 matrix | 6 conditions x 3 seeds at 3e7 | ~1.4 h each on the same assumption | ~25 A100-hours |
@@ -302,6 +302,20 @@ decides which new learner code is worth building for the second screen.
 Eight slots need about 1.5 GiB per update (`MEASUREMENT.md` §5c), so stage 1 should fit a 12 GB
 RTX 5070. `preflight.py` (T-05) confirms that and measures speed before anything long is started.
 No number in this table is a promise until it has.
+
+**Measured on the RTX 5070, 2026-11-30** (`preflight.py --preset stage1 --worlds 8 16 32 64`,
+`code_version` `63300ddd75f3`, WSL2, 7.6 of 11.9 GiB free because Windows held the rest, no
+`--agent-chunk`, probes off):
+
+| worlds | XLA estimate GiB | ran | slot-steps/s | per brain/s | 1e8 takes | 2e6 takes |
+|---|---|---|---|---|---|---|
+| 8 | 2.8 | yes | 4,009 | 501 | 6.9 h | 8 min |
+| 16 | 5.3 | no: out of GPU memory (an allocation of 4.66 GiB in the update) | — | — | — | — |
+
+32 and 64 were not tried; the script stops at the first count that fails. The 16-world estimate
+was inside the 85% margin and the run still ran out, so on this card too the estimate is below the
+real peak (T-05). The A100 rows above remain unmeasured. For scale only: G1 at 8 worlds on this
+card would be 6.9 h per seed, about 35 h for five, if its speed holds for 1e8 steps.
 
 ## 7. Decisions that are yours
 
