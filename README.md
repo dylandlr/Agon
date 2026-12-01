@@ -1908,7 +1908,13 @@ which runs must be redone. Training runs and recordings (`runs/`) are never comm
 
 ## Checking everything
 
-- `pytest -q`: unit tests for every mechanism.
+- `pytest -m "not slow" -q`: the fast tier, run this on every change. 300 of the 566 tests;
+  35 s and about 0.7 GB on 2 CPUs with no GPU (2026-11-30).
+- `pytest -q`: every test. Over three hours on 2 CPUs, most of it one test
+  (`test_viability.py`, about 70 minutes), and one process grows to about 6 GB, so on an 8 GB
+  machine run it in batches of files rather than all at once. `-m slow` runs only the 266 slow
+  ones. Which tests are slow, and why, is in `tests/slow_tests.txt` and
+  [T-06](docs/tickets/T-06-hygiene.md).
 - `bash scripts/full_check.sh`: every pipeline end to end at small sizes,
   every feature on (Phase 1 training and evaluation; Phase 2 with alpha,
   scarcity, social learning, messages, fire, morals and names; checkpoint and

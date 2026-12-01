@@ -7,7 +7,7 @@
 | Depends on | — |
 | Changes `code_version` | yes (`scripts/train_phase2.py`) |
 | Size | small |
-| Status | **step 3 done 2026-11-29** (`history.jsonl`, 9 tests). Step 4's two `MEASUREMENT.md` items were done on 2026-11-28. Open: step 1 (fast test tier; first full run done 2026-11-30, 562/562 passed, timings partial, see below), step 2 (CI), and the `README.md` opening in step 4 |
+| Status | **step 1 done 2026-11-30**: `pytest -m "not slow"` runs 300 tests in 35 s, see below. **Step 3 done 2026-11-29** (`history.jsonl`, 9 tests). Step 4's two `MEASUREMENT.md` items were done on 2026-11-28. Open: step 2 (CI) and the `README.md` opening in step 4 |
 
 ## Steps
 
@@ -52,10 +52,39 @@ one process, no `-n`). **562 of 562 passed, none failed.** Commit `80d2e89`, `co
   | `test_world.py::test_rain_is_local_and_moves_with_the_wind` | 25.8 |
   | `test_world.py::test_drinking_marsh_desert_thirst_and_snow_slows_walking` | 22.0 |
 
-- **What is missing.** Per-test times for the first 501 tests were lost: that batch was stopped at
-  the limit before pytest printed its `--durations` table. So the list above is not the full set
-  of tests over 20 s. Step 1 still needs one timing pass over those 501 (in batches that each
-  finish well inside two hours, with `--durations=0` written to a file per batch).
+- **What was missing then.** Per-test times for the first 501 tests were lost: that batch was
+  stopped at the limit before pytest printed its `--durations` table. That gap is closed below.
+
+## How step 1 was finished (2026-11-30)
+
+The plan above (time once, mark everything over 20 s) did not work as written, for a reason worth
+knowing before anyone changes the slow list.
+
+1. **Every test timed.** A small pytest plugin wrote each test's setup, run and teardown time to a
+   file as it finished, so a stopped batch loses nothing. All 562 tests plus the 4 of
+   `tests/test_test_tiers.py` passed.
+2. **One process runs out of memory.** The single-process run was killed by the out-of-memory
+   killer at about 6.1 GB (not by the time limit); the 34 tests it had not finished passed in a
+   fresh process. The full suite therefore needs batches on an 8 GB machine.
+3. **The cutoff moved from 20 s to 10 s**, because 20 s left an estimated 716 s in the fast tier
+   against 283 s at 10 s. 147 tests were marked (commit `77cf2cc`).
+4. **That fast tier took 1,015 s, not about 283 s.** A test's time depends on which tests ran
+   before it in the same process. With the slow tests left out, the first quick test in a file
+   paid a cost a slow test used to pay: for example
+   `test_log_readings.py::test_with_everyone_present_the_old_and_new_entropy_agree` went from
+   0.0 s to 60.4 s, and `test_fauna.py` from 26 s to 181 s. The tests did not change. What the
+   shared cost is was not measured.
+5. **So every remaining test was timed alone**, one per fresh process (415 tests, 3,673 s, none
+   failed). A test's time alone does not depend on order. The split was sharp: 296 tests took 5 s
+   or less (54 s together), then a gap, then tests of 10 to 63 s. Every test over 5 s alone was
+   marked too: 119 more, 266 in all (commit `f152957`).
+6. **Result:** `pytest -m "not slow" -q` selects 300 of 566 tests and passed in **35 s wall time,
+   709 MB peak**, one process, 2 CPUs, no GPU, `code_version` `63300ddd75f3`.
+
+`tests/slow_tests.txt` lists every slow test with its time and which pass marked it.
+`tests/test_test_tiers.py` fails if a listed test is not marked, or a marked one is not listed.
+**To add a slow test:** decorate it and add its line, measured alone in a fresh process; a time
+taken from inside a larger run can be near zero for a test that costs a minute on its own.
 
 ## What was built differently (step 3)
 
