@@ -1,61 +1,190 @@
-# Social learning and reputation (plan, 2026-12-01)
+# Social learning, personality and learned decisions (design v2, 2026-12-01)
 
-Dyl's direction: "there should be real social behaviour from MARL and intelligent-agent techniques,
-in a reduced and less emergent way than Agon: Eos." Some rules are fine. Decisions taken:
-- First layer: social learning + reputation (before agent-planned building and combinatorial crafting).
-- Learning: live in the browser first; offline-trained starting brains later ("both").
-- Model-free for now (no LLM); dialogue stays a later round.
+Dyl's direction: real social behaviour from MARL and intelligent-agent techniques, "in a reduced and
+less emergent way than Agon: Eos"; some rules are fine. Then: "need more in-depth social learning and
+personality and learning-based decision making using RL and intelligent agent design."
+Decisions taken: social learning + reputation first; learning live in the browser first, offline
+starting brains later; model-free (no LLM) for now.
 
-## What exists today (measured from code, not assumed)
+RL method choices follow Sutton & Barto (2nd ed.); chapter refs are given as S&B ch. N.
+
+---------------------------------------------------------------------------------------------------
+## 0. What exists today (from the code, not assumed)
 - Colonists are rule-based agents. Social behaviour is hand-tuned formulas over warmth `relc`
-  (proximity warming, r80 affronts, teaching weights, crews, r81 defection). Nothing learns.
-- All randomness comes from one seeded generator, so a world replays exactly. This is what makes
-  the byte-hash inertness checks and paired 24-world panels possible. Learning must keep it.
+  (proximity warming, r80 affronts, r79 teaching, r78 apprenticeship, r64 crews, r81 defection).
+- Personality: 8 traits in [0,1]: 0 brave, 1 sociable, 2 curious, 3 patient, 4 aggressive,
+  5 industrious, 6 kind, 7 prudent (pack size); `A.TRAITS` (e.g. Coward) shift them.
+- Memory: REM sorts a daily diary into long-term memories (`a.ltm`) and softens unruminated grudges.
+- Nothing learns. All randomness is one seeded generator; a world replays exactly, which is what
+  makes inertness checks and paired 24-world panels work. Everything below keeps that property.
 
-## Principles
-- Per-individual learners (no shared brain; Eos ruled a shared brain a test-bed condition only).
-- Rules keep the body (move, eat, drink, sleep, path). Learning owns a SMALL set of social choices.
-- Rules give guidance as PRIORS: each learner starts from its personality, then experience moves it.
-- A colonist uses only what it observed. Reputation is a belief, not a lookup of the truth.
-- All learning draws from the seeded generator: runs stay repeatable and panels stay valid.
+---------------------------------------------------------------------------------------------------
+## 1. Agent architecture (intelligent-agent design: layered BDI)
 
-## Phases
-### S1 Reputation beliefs (intelligent-agent belief state)
-Each colonist keeps, per partner it has dealt with, counts of cooperative and uncooperative acts
-it saw done TO ITSELF: shared food with me / refused while holding plenty; came to help in a fight /
-left me alone; taught me / was asked and did not; worked well beside me / clashed. Trust =
-(coop + 1) / (coop + defect + 2) (Beta-posterior mean). Nothing decides from it yet.
-Measure: does trust differentiate partners (spread across a colonist's partners), and does it agree
-with warmth? Render-only on the Bonds panel ("trusts / wary of").
+Each colonist is a layered agent (reactive body under a deliberative social mind):
 
-### S2 Learned social choices (live, in-browser)
-Decision points that already exist become choices made by a per-colonist learner:
-SHARE (a hungry neighbour asks), HELP (a neighbour is attacked within reach), TEACH (existing will),
-JOIN a crew (existing crewQ), LEAVE (r81). Each is a contextual bandit / small tabular value table
-over a few coarse features: trust in the partner, own need, warmth, outcome of the last dealing.
-Reward: change in the colonist's own wellbeing over the next day plus what came back from that
-partner (reciprocity), weighted by its prosocial trait. Initial values come from personality (the
-rules-as-guidance). Exploration via the seeded generator.
-Pre-register per decision point: PRIMARY reciprocity (correlation between help given and help
-received per pair rises); guards alive, techs, extinctions not significantly worse.
+| Layer | Holds | Runs | Learned? |
+|---|---|---|---|
+| Body (reactive) | needs, injuries, position | every tick: eat, drink, sleep, flee, path | no (rules) |
+| Beliefs | world facts it has seen; a model of each partner | updated on each observation | yes (counts) |
+| Desires | drives with personality weights (survival, affiliation, status, competence, autonomy) | evaluated at decision points | weights fixed by personality |
+| Intentions | at most 2 committed options (e.g. "apprentice under A07", "avoid A12", "leave") | persist until done, impossible, or reconsidered | option values learned |
+| Social policy | the choice at each social decision point | event-triggered | yes (value learning) |
 
-### S3 Reciprocity, exclusion, coalitions (emergence checks, no new mechanics)
-Measure whether tit-for-tat-like pairs form, whether colonists who refuse get refused (exclusion),
-and whether reputation spreads by gossip through the existing teaching channel (a told story about
-someone shifts the listener's belief, discounted). Gossip is the one possible addition here.
+- Commitment (Bratman/BDI): an intention is reconsidered only on a trigger (new strong evidence,
+  a need crisis, a daily review). How bold the reconsideration is depends on `patient`.
+- Only observed information enters beliefs (partial observability, S&B ch. 17). No colonist reads
+  the true state of another's mind.
 
-### S4 Offline starting brains (Eos-style)
-Export decision logs (state, choice, reward) from panel runs; train in Python; load the result as
-JSON priors for founders. Compared against personality-only priors in a panel.
+---------------------------------------------------------------------------------------------------
+## 2. Beliefs about others (theory of mind, level 1)
 
-## Later layers (queued, Dyl-ordered)
+Per partner j, colonist i keeps a small model built ONLY from what i saw j do:
+- Reputation counts per dilemma type d in {share, help, teach, work}: cooperations c_d and
+  defections f_d, observed directly (done to i) or seen nearby (done to others, weight 0.5).
+- Trust_d(j) = (c_d + 1) / (c_d + f_d + 2): a Beta-posterior mean, i.e. "how likely j is to
+  cooperate with me in situation d". Overall trust = evidence-weighted mean over d.
+- Partner response model: P(j reciprocates | i cooperated with j recently). This is level-1 theory
+  of mind: i models j as an agent who responds to i, not as weather.
+- Forgetting: counts decay with a constant rate (nonstationary partners; S&B ch. 2 constant alpha).
+- Gossip (indirect reciprocity, image scoring): when k tells i about j (existing evening teaching/story
+  channel), i adds k's report weighted by trust(k) x 0.3. Lies are not modelled in v1.
+
+Warmth (`relc`) stays as the FEELING; reputation is the BELIEF. They can disagree (you can like
+someone you do not trust), and the Bonds panel will show both.
+
+---------------------------------------------------------------------------------------------------
+## 3. Personality shapes HOW each colonist learns, not just where it starts
+
+Each trait maps to a learning or reward parameter (all per-colonist, no shared brain):
+
+| Trait | Learning role | Range |
+|---|---|---|
+| curious | exploration: epsilon (and optimistic initial values) | eps 0.02 .. 0.20 |
+| patient | discount gamma (horizon) and intention commitment | gamma 0.80 .. 0.97 |
+| kind | other-regarding reward weight: partner's wellbeing gain counts toward own reward | 0 .. 0.6 |
+| sociable | affiliation reward for positive contact; loneliness cost | 0 .. 1 |
+| aggressive | retaliation tendency (prior on punishing defectors), status reward | 0 .. 1 |
+| brave | risk attitude: penalty on variance / injury in outcomes | 0.3 .. 1.5 |
+| industrious | competence reward for work done | 0 .. 1 |
+| prudent | weight on future food security (also sets bootstrapping lambda) | lambda 0.5 .. 0.9 |
+
+- Inequity aversion (Fehr-Schmidt): reward includes -alpha*max(other_gain - own_gain, 0)
+  - beta*max(own_gain - other_gain, 0), with alpha from aggressive and beta from kind. This gives
+  envy and guilt as learned pressures rather than scripted moods.
+- Personality is the PRIOR (initial values and parameters). Experience then moves the values, so two
+  equally kind colonists diverge if one keeps getting exploited.
+- Slow trait drift (optional, S6): repeated outcomes nudge traits by tiny steps (kind people who are
+  repeatedly betrayed grow warier).
+
+---------------------------------------------------------------------------------------------------
+## 4. Learning-based decisions (RL, browser-sized)
+
+### 4.1 Social decision points (repeated games)
+| Decision | When it fires | Game shape | Actions |
+|---|---|---|---|
+| SHARE | a hungry neighbour within 2 asks, I hold food | donation game / prisoner's dilemma | give / refuse |
+| HELP | a colonist within 6 is attacked | volunteer's dilemma | go help / stay |
+| TEACH | idle near someone who lacks a recipe I know | public good | show / keep |
+| JOIN | someone nearby is building or hunting | stag hunt | join / work alone |
+| PUNISH | someone defected on me or my friend | costly punishment | confront / avoid / ignore |
+| LEAVE | evening review (r81) | outside option | stay / join group / go alone |
+
+Each replaces the matching hand-tuned formula behind its own flag.
+
+### 4.2 State features (coarse, tabular)
+trust in the partner (3 buckets), warmth (3), own need (3), partner need (2), outcome of the last
+dealing with this partner (3: none / they cooperated / they defected). About 160 states per decision
+type, so a per-colonist table is a few hundred numbers.
+
+### 4.3 Algorithm
+- Expected Sarsa with constant alpha (S&B ch. 6): on-policy, low variance, safe while exploring,
+  and constant alpha because the other colonists are learning too (non-stationary multi-agent
+  setting; S&B ch. 2).
+- Delayed credit: the payoff of sharing arrives days later (reciprocity), so each decision opens an
+  eligibility trace (S&B ch. 12) that decays with gamma*lambda; outcomes credit recent decisions with
+  that partner. lambda from `prudent`, intermediate by design (S&B: go toward MC, never all the way).
+- Model-based look-ahead (Dyna-lite, S&B ch. 8): before a social choice, the colonist runs 1-step
+  planning with its partner model: Q_plan = immediate cost + gamma * P(reciprocate) * expected return.
+  The decision uses the max of learned and planned values blended by experience count (little
+  experience means trust the model).
+- Exploration: epsilon-greedy from `curious`, using the seeded generator. Optimistic start for the
+  curious, pessimistic for the prudent.
+
+### 4.4 Rewards (what, never how; S&B ch. 3)
+Per-colonist reward each day = personality-weighted sum of:
+need satisfaction delta (food, water, warmth, health) + affiliation (positive contacts) + status
+(being sought out, taught from) + competence (work done) + other-regarding term (kind) +
+inequity term (Fehr-Schmidt) - injury and fear. No reward for any specific social action itself:
+cooperation must pay off through its consequences, or it will not be learned.
+
+### 4.5 Intentions as options (temporal abstraction, S&B ch. 17)
+Long-running intentions are options with an initiation set, a rule-based policy and a termination
+condition: APPRENTICE under X, COURT / bond with X, AVOID X, LEAVE the colony, FOUND a group, RETURN.
+Option values are learned with SMDP Q-learning from how each option turned out (for the colonist
+and, through social learning below, for those who watched). r81's evening weighing becomes the LEAVE
+option's initiation and its learned value replaces the fixed threshold.
+
+---------------------------------------------------------------------------------------------------
+## 5. Social learning (cultural transmission, as in Eos but reduced)
+- Payoff-biased imitation: each evening a colonist may copy part of a respected neighbour's values
+  for one decision type: Q_i <- Q_i + eta * (Q_j - Q_i), where eta is set by how much better j has
+  fared (seen wellbeing) and by i's trust in j. Copy only what paid off for the demonstrator
+  (the Eos rule).
+- Prestige and conformity: who is watched depends on visible success (health, food, being sought
+  out) and on similarity; a weak conformity pull toward the camp's majority choice.
+- Gossip feeds reputation (section 2), so defectors can become known by colonists they never met.
+
+---------------------------------------------------------------------------------------------------
+## 6. Evolution and offline brains
+- S6: personality is inherited from both parents with small mutation (births exist). Over
+  generations, which profiles do the biomes select for? (cooperation vs exploitation)
+- S7: offline starting brains (Eos-style): export (state, action, reward) logs from panel runs, train
+  in Python (same Expected Sarsa or fitted Q), load as JSON priors for founders. Compared against
+  personality-only priors in a panel.
+
+---------------------------------------------------------------------------------------------------
+## 7. What we measure (each phase pre-registers one primary)
+- Trust differentiation: spread of a colonist's trust across partners (beliefs carry information).
+- Personality to behaviour: correlation of trait with choice rate (kind -> SHARE). Should be
+  positive but well below 1 (experience matters).
+- Learning: rate of cooperation with partners who reciprocate vs with those who do not, over time.
+  The gap should open (colonists learn whom to trust).
+- Reciprocity index: per pair, correlation of help given and help received.
+- Exclusion: colonists with low reputation get refused more (indirect reciprocity works).
+- Strategy census: classify colonists' learned policies (always-give, tit-for-tat-like, always-refuse)
+  and watch the mix change across a run and across generations.
+- Guards on every round: alive, techs, extinctions not significantly worse (24 worlds, paired).
+
+---------------------------------------------------------------------------------------------------
+## 8. Phases (one flag and one panel each)
+| Phase | Builds | Primary |
+|---|---|---|
+| S1 | reputation counts, trust, partner response model, Bonds shows trust | trust differentiation > 0 (render + belief only; decisions unchanged) |
+| S2 | personality -> learning parameters and reward weights (no decisions use them yet) | parameters logged; inert |
+| S3 | SHARE and HELP become learned (Expected Sarsa + traces + 1-step model look-ahead) | learning gap opens (cooperation with reciprocators > with defectors) |
+| S4 | TEACH, JOIN, PUNISH learned | reciprocity index rises |
+| S5 | intentions as options (APPRENTICE, AVOID, LEAVE, FOUND, RETURN); r81 becomes LEAVE | option values differentiate by outcome |
+| S6 | social learning (imitation) + gossip | exclusion of low-reputation colonists |
+| S7 | inheritance + mutation of personality | strategy mix shifts across generations |
+| S8 | offline starting brains | founders' early choices better than personality-only priors |
+
+## 9. Later layers (queued, Dyl-ordered)
 - Agent-planned building: walls raised one at a time where a colonist feels a need (wind on its bed,
-  a predator's approach, an exposed store); rooms only when walls close a loop (NROOM already exists).
-  Replaces the fixed per-world blueprint.
+  a predator's approach, an exposed store); rooms only when walls close a loop. Replaces the fixed
+  per-world blueprint (which contradicts the earlier ruling that shelter must come from agents).
+  The same option machinery (BUILD option) and the planner (section 4.3) carry over.
 - Combinatorial making: items as compositions of functions (point, edge, mass, binding, handle) over
-  material properties via the existing interaction layer; colonists invent methods, physics-like rules
-  say what works, and working methods spread through teaching. Replaces fixed templates.
+  material properties via the existing interaction layer; colonists invent methods, physics-like
+  rules say what works, working methods spread through teaching. Replaces fixed templates.
 
-## Not doing (now)
-- No shared brain; no LLM; no deep networks in the browser.
-- No learning for movement or basic needs.
+## 10. Not doing (now)
+- No shared brain (Eos: test-bed condition only); no LLM; no deep networks live in the browser.
+- No learning for movement or basic needs (rules are fine there, as Dyl said).
+- No deception or lying in gossip in v1 (needs beliefs about beliefs; revisit after S6).
+
+## 11. Risks
+- Too slow to learn within a lifetime: social events are sparse. Mitigations: model look-ahead,
+  imitation, personality priors, offline brains (S8).
+- Learning makes runs noisier; panels may need 48 worlds to see effects. Decide per phase.
+- Reward mis-specification (agents optimise a proxy): rewards are outcomes only (section 4.4).
