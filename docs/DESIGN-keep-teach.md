@@ -67,3 +67,8 @@ Round 4 (data: carrier_probe.json, 24 worlds, current default, 18 experience-gat
 - Still open: know-how (recipe) losses when the last person who knew a recipe dies — KEEP and
   apprenticeship do not touch them. Episodic memory stays mood-only; stories (opt-in) are the
   candidate path for passing on know-how.
+- r79 RARE (recipe knowledge, Dyl: "from agents' decisions"): each colonist remembers who they have
+  seen know each recipe and decides from that memory whether, what and whom to teach (kindness,
+  sociability, "only I know this", the evening fire). Single-holder recipes 19% -> 11% (significant).
+  A first version that read global holder counts and ran a colony-level fire event was scrapped
+  before testing: colonists cannot know those counts.

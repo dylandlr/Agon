@@ -2974,3 +2974,11 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - Smoke v2: norare 2/2 byte-MATCH ab_appr2 B. Single-holder share 0.55->0.11 (jungle3: losses 8->0,
   alive 7->9), 0.47->0.35 (alpine21: extinct, as in v1; knife-edge world), 0.33->0.12 (wetland21:
   alive 24->18). Same pre-registered bar and arms as above.
+
+## r79 verdict — RARE (agent-decided recipe sharing) SHIPS default-on (opt out: norare); NEW REFERENCE ab_rare.json B
+- Inertness 24/24 byte-MATCH vs ab_appr2 B; 0 errors.
+- PRIMARY single-holder recipe share 0.192 -> 0.107, d=-0.085, t=-3.47 SIGNIFICANT, down in 20/24.
+- Guards: alive +0.42 ns, techs +1.17 ns, extinctions 0 -> 1 (alpine21 6 -> 0, the brutal-freeze
+  knife-edge world; McNemar p=1.0). Peak -0.62 ns. Losses 25 -> 28 ns (raw count, more techs held).
+- Skill-after-death score unchanged (-0.005 ns): RARE spreads recipes, not experience, as designed.
+- Watch: alpine21 died in the smoke and the panel; it has flipped dead/alive across many rounds.
