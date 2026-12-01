@@ -3166,3 +3166,14 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   colonists within 2 tiles, weighted by the listener's trust in the speaker. AGON_P.slfrozen = ablation.
 - Bug avoided: gossip runs before cheb is defined; inline distance used.
 - Next rounds: help in danger (r83), work or shirk (r84), stay or leave (r85) on the same framework.
+
+## Direction set 2026-12-01 (Dyl) — real social behaviour from learning, agent-planned building, many ways to make things
+- Dyl asked whether there is "real AI". Answer recorded: default colonists are rule-based agents; an
+  optional LLM mode exists (OpenAI-compatible, off by default); nothing learns. "Plays out exactly as
+  before" = seeded replay used for inertness checks, not scripting.
+- Dyl's gaps, confirmed in code: walls are built segment by segment but from a FIXED per-world
+  blueprint (contradicts his earlier ruling that shelter must come from agents' own planning); items
+  are fixed templates (5 weapons, 4 armour, 5 clothing; only materials vary); 34 fixed techs.
+- Decisions: social learning + reputation FIRST; learning live in browser then offline brains; no LLM.
+- Plan: docs/DESIGN-social-learning.md (S1 reputation beliefs, S2 learned social choices, S3 emergence
+  checks + gossip, S4 offline brains; then agent-planned building, then combinatorial making).
