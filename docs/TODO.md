@@ -3149,3 +3149,20 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   grudges stay uncommon (big or repeated hurts only), which matches the design.
 - Guards: alive -0.33 ns, techs +0.50 ns, extinctions 1 -> 1 (no discordants). Losses 28 -> 23.
   Regained -0.38 (t=-2.58, significant) follows from fewer losses to regain.
+
+## r82 — SL: learned social behaviour (code landed OPT-IN as AGON_P.sl; smoke pending r81 panel)
+- Dyl (17:34): "real social behavior from MARL and intelligent agent techniques in a reduced and less
+  emergent way [than] Agon: Eos"; choices "stochastic ... but still some rules so it doesn't get too
+  out of hand"; learn share/help/work/leave "and many more things"; gossip weighted by trust.
+- Reduced Eos: one small learner PER colonist (no shared brain); survival-grounded reward; personality
+  as genetic prior; intel gene as learning rate (no plasticity gene exists). a.sl[choice][context] =
+  action values; a.tr[id] = [helped, refused] private trust model (opponent modelling); softmax choice
+  (tau 0.25) over values using the seeded RNG (stochastic per playthrough, repeatable per test seed).
+- Choice 1 wired: SHARE OR KEEP. The asker picks whom to ask (softmax over own trust and walk, 40-tick
+  re-ask cooldown); the giver decides from context (own hunger, trust in asker, warmth). Guard: no giving
+  below 30% fullness or under 2 berries. Rewards: immediate cost of sharing scales with own hunger;
+  reciprocity credit when the other later helps (+1 for past share) or refuses (-0.6 for past share).
+  Refusal: asker's trust drops, frustration via affront (r80). Gossip every 10 ticks between awake
+  colonists within 2 tiles, weighted by the listener's trust in the speaker. AGON_P.slfrozen = ablation.
+- Bug avoided: gossip runs before cheb is defined; inline distance used.
+- Next rounds: help in danger (r83), work or shirk (r84), stay or leave (r85) on the same framework.

@@ -5189,6 +5189,34 @@ class Component extends DCLogic {
       v.fru = Math.min(1, (v.fru || 0) * Math.pow(0.97, Math.max(0, tick - (v.fruT || tick))) + d); v.fruT = tick; v.stress = Math.min(1, (v.stress || 0) + d * 0.3); (v.relc = v.relc || {})[c.id] = Math.max(-2, was - d);
       if (d >= 0.05) { v.bub = 'angry'; v.bubT = 2; }
       if (was > -0.5 && v.relc[c.id] <= -0.5) log.push({ t: tick, text: v.id + ' has come to resent ' + c.id + (why === 'food' ? ' over food' : why === 'letdown' ? ' for leaving them to face danger alone' : why === 'work' ? ' after too many clashes at work' : ''), kind: 'info' }); };
+    // r82 SL — learned social behaviour (Dyl: "real social behavior from MARL and intelligent agent
+    // techniques in a reduced and less emergent way than Agon: Eos"; choices "stochastic ... but still
+    // some rules so it doesn't get too out of hand"; gossip "yes, weighted by trust").
+    // Reduced Eos: one small learner PER colonist (no shared brain), survival-grounded reward.
+    //  - a.sl[choice][context] = { action: value }: what each action has been worth here before.
+    //    Priors come from personality (genetic bias); the learning rate from the intel gene.
+    //  - a.tr[id] = [helped, refused] pseudo-counts: a private trust model of each other colonist
+    //    (opponent modelling), from what they saw and from gossip.
+    //  - slPick samples an action by softmax over values (stochastic, seeded like everything else).
+    //  - Guards are rules the learner cannot override (survival first, no giving what you lack).
+    //  - AGON_P.slfrozen: ablation — priors only, never updated.
+    const SL = !!(window.AGON_P || {}).sl, SLF = !!(window.AGON_P || {}).slfrozen;
+    const trM = (a, id) => { const t = (a.tr || {})[id] || [1, 1]; return t[0] / (t[0] + t[1]); };   // belief this person helps
+    const trAdd = (a, id, ok) => { if (!SL || !a || a.fac) return; const t = ((a.tr = a.tr || {})[id] = a.tr[id] || [1, 1]); t[ok ? 0 : 1] = Math.min(30, t[ok ? 0 : 1] + 1); };
+    const slCtx = (a, b) => (a.sat < 0.45 ? 'h' : a.sat < 0.75 ? 'm' : 'f') + (trM(a, b.id) > 0.6 ? 'T' : trM(a, b.id) < 0.4 ? 't' : 'n') + (((a.relc || {})[b.id] || 0) > 0.4 ? 'W' : ((a.relc || {})[b.id] || 0) < -0.2 ? 'C' : 'N');
+    const SLPRI = { share: { share: (a) => 0.3 * ((a.pers[6] ?? 0.5) - 0.5) + 0.2 * ((a.pers[1] ?? 0.5) - 0.5), keep: () => 0 } };
+    const slQ = (a, ch, ctx) => { const T = ((a.sl = a.sl || {})[ch] = a.sl[ch] || {}); if (!T[ctx]) { T[ctx] = {}; for (const k in SLPRI[ch]) T[ctx][k] = +SLPRI[ch][k](a).toFixed(3); } return T[ctx]; };
+    const slPick = (a, ch, ctx, allowed) => { const Q = slQ(a, ch, ctx), ks = allowed.filter((k) => k in Q), tau = 0.25; let z = 0; const w = ks.map((k) => { const e = Math.exp(Q[k] / tau); z += e; return e; }); let u = r() * z; for (let i = 0; i < ks.length; i++) { u -= w[i]; if (u <= 0) return ks[i]; } return ks[ks.length - 1]; };
+    const slLearn = (a, ch, ctx, act, rew) => { if (!SL || SLF || !a.sl || !a.sl[ch] || !a.sl[ch][ctx]) return; const Q = a.sl[ch][ctx], lr = 0.12 * ((a.g || {}).intel || 1); Q[act] = Math.round((Q[act] + lr * (rew - Q[act])) * 1000) / 1000; };
+    const slNote = (a, other, ch, ctx, act) => { if (!SL) return; const L = ((a.slg = a.slg || {})[other.id] = a.slg[other.id] || []); L.push([ch, ctx, act, tick]); if (L.length > 6) L.shift(); };
+    // reciprocity credit: when `other` later helps or refuses `a`, a's own past choices toward `other` learn from it
+    const slRecip = (a, other, helped) => { if (!SL || !a.slg || !a.slg[other.id]) return; for (const [ch, ctx, act, t0] of a.slg[other.id]) if (tick - t0 < 600) slLearn(a, ch, ctx, act, helped ? (act === 'share' ? 1 : 0.3) : (act === 'share' ? -0.6 : -0.2)); };
+    // r82 SL gossip: awake colonists within 2 tiles talk; the speaker passes on a view of a third person,
+    // and the listener's belief moves toward it in proportion to how much they trust the speaker.
+    if (SL && tick % 10 === 5) { const cl = agents.filter((q) => q.alive && !q.fac && q.act !== 'sleep' && !q.dn);
+      for (const sp of cl) { const ks = Object.keys(sp.tr || {}); if (!ks.length) continue;
+        for (const li of cl) { if (li === sp || Math.max(Math.abs(li.x - sp.x), Math.abs(li.y - sp.y)) > 2) continue;   /* cheb is defined further down */ const j = ks[Math.floor(r() * ks.length)]; if (j === li.id) continue;
+          const m = trM(sp, j), w = 0.3 * trM(li, sp.id), t = ((li.tr = li.tr || {})[j] = li.tr[j] || [1, 1]); t[0] = Math.min(30, Math.round((t[0] + w * m) * 100) / 100); t[1] = Math.min(30, Math.round((t[1] + w * (1 - m)) * 100) / 100); break; } } }
     const PRIDE = !!(window.AGON_P || {}).pride;   // parked r75: opt-in
     // r73 STORY: experience outlives the people who lived it. Each evening, before night, the
     // colonists gathered by the hearth hear ONE story from the teller with the strongest tale:
@@ -6443,9 +6471,21 @@ class Component extends DCLogic {
         else if (eating && here) { here.food -= 1; a.pkT = tick + 2; const hk = here.k || 'berry'; a.sat = Math.min(1, a.sat + 0.35 * KIND[hk].nut); eatFx(a, hk); act = 'eat'; a.bub = 'eat'; a.bubT = 2; if (KIND[hk].tox && r() < 0.92) poison(a, KIND[hk].tox * (0.7 + r() * 0.6), hk); else log.push({ t: tick, text: a.id + ' eats ' + KIND[hk].unit.toLowerCase(), kind: 'info' }); }
         else if (eating && !a.fac && a.inv.berries === 0 && a.sat < 0.4 && (() => {
           // a starving colonist with an empty pack asks a well-fed neighbour with a full pack for food instead of trekking to a far bush
-          const dn = agents.filter((b) => b !== a && b.alive && !b.fac && b.inv.berries >= ((window.AGON_P && window.AGON_P.mixHoard && (window.AGON_P.mixHoard === 3 ? (Math.imul(((parseInt(b.id.slice(1), 10) || 0) + 1) ^ (window.AGON_P.salt || 0), 2654435761) >>> 16) % 2 === 1 : (parseInt(b.id.slice(1), 10) || 0) % 2 === (window.AGON_P.mixHoard === 2 ? 0 : 1))) ? 99 : (window.AGON_P && window.AGON_P.shareMin != null) ? window.AGON_P.shareMin : 3) && b.sat > 0.5 && cheb(a, b) <= 7).sort((x, y) => cheb(a, x) - cheb(a, y))[0];
+          const dnPool = SL ? agents.filter((b) => b !== a && b.alive && !b.fac && b.inv.berries >= 2 && b.sat > 0.3 && cheb(a, b) <= 7 && !(((a.slAsk || {})[b.id] || -99) > tick - 40)) : null;
+          // r82 SL: whom to ask is a choice — weighted by the asker's own trust in them and the walk (softmax, no global knowledge)
+          const dn = SL ? (dnPool.length ? (() => { const sc = dnPool.map((b) => Math.exp((2 * trM(a, b.id) - 0.15 * cheb(a, b)) / 0.4)); let u = r() * sc.reduce((x, y) => x + y, 0); for (let i = 0; i < dnPool.length; i++) { u -= sc[i]; if (u <= 0) return dnPool[i]; } return dnPool[dnPool.length - 1]; })() : null)
+            : agents.filter((b) => b !== a && b.alive && !b.fac && b.inv.berries >= ((window.AGON_P && window.AGON_P.mixHoard && (window.AGON_P.mixHoard === 3 ? (Math.imul(((parseInt(b.id.slice(1), 10) || 0) + 1) ^ (window.AGON_P.salt || 0), 2654435761) >>> 16) % 2 === 1 : (parseInt(b.id.slice(1), 10) || 0) % 2 === (window.AGON_P.mixHoard === 2 ? 0 : 1))) ? 99 : (window.AGON_P && window.AGON_P.shareMin != null) ? window.AGON_P.shareMin : 3) && b.sat > 0.5 && cheb(a, b) <= 7).sort((x, y) => cheb(a, x) - cheb(a, y))[0];
           if (!dn) return false;
-          if (cheb(a, dn) <= 1) { dn.inv.berries -= 2; a.inv.berries += 1; a.sat = Math.min(1, a.sat + 0.3); act = 'eat'; a.bub = 'eat'; a.bubT = 2; log.push({ t: tick, text: dn.id + ' shares berries with ' + a.id, kind: 'info' }); return true; }
+          if (cheb(a, dn) <= 1) {
+            if (SL) { // r82 SL: the giver DECIDES. Guard: you cannot give below 30% fullness or under 2 berries.
+              const ctx = slCtx(dn, a), give = dn.sat > 0.3 && dn.inv.berries >= 2 ? slPick(dn, 'share', ctx, ['share', 'keep']) : 'keep';
+              (a.slAsk = a.slAsk || {})[dn.id] = tick; slNote(dn, a, 'share', ctx, give);
+              if (give === 'share') { dn.inv.berries -= 2; a.inv.berries += 1; a.sat = Math.min(1, a.sat + 0.3); act = 'eat'; a.bub = 'eat'; a.bubT = 2; log.push({ t: tick, text: dn.id + ' shares berries with ' + a.id, kind: 'info' });
+                slLearn(dn, 'share', ctx, 'share', -0.25 * (1.2 - dn.sat)); trAdd(a, dn.id, true); slRecip(a, dn, true); a.relc = a.relc || {}; a.relc[dn.id] = Math.min(3, (a.relc[dn.id] || 0) + 0.1); return true; }
+              slLearn(dn, 'share', ctx, 'keep', 0); trAdd(a, dn.id, false); slRecip(a, dn, false); affront(a, dn, 0.06, 'food');
+              if (r() < 0.5) log.push({ t: tick, text: dn.id + ' refuses to share with ' + a.id, kind: 'info' });
+              return false; }
+            dn.inv.berries -= 2; a.inv.berries += 1; a.sat = Math.min(1, a.sat + 0.3); act = 'eat'; a.bub = 'eat'; a.bubT = 2; log.push({ t: tick, text: dn.id + ' shares berries with ' + a.id, kind: 'info' }); return true; }
           const res = moveTo(a, (x, y) => Math.max(Math.abs(x - dn.x), Math.abs(y - dn.y)) <= 1 && !at.has(key(x, y)));
           if (res === 'stuck') return false;
           act = res === 'moved' ? 'move' : 'idle'; return true;
