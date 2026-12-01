@@ -5014,15 +5014,20 @@ class Component extends DCLogic {
       // simAll in 3/3 worlds). Count agreeing dimensions instead (|diff| < 0.2): binomial spread,
       // multiplier 0.3-1.9. Kindred spirits bond ~6x faster than opposites.
       const sim = (p, q) => { let n = 0; for (let i = 0; i < 8; i++) if (Math.abs((p.pers[i] ?? 0.5) - (q.pers[i] ?? 0.5)) < 0.2) n++; return n / 8; };
+      const GRUDGE0 = !(window.AGON_P || {}).nogrudge;   // r80 (also defined as GRUDGE below; the preamble runs first)
       for (const q of live) { const R = q.relc; if (R) for (const k in R) { R[k] *= 0.99967; if (Math.abs(R[k]) < 0.001) delete R[k]; } }   // |v|: cold (negative) entries must survive the prune too; floor must sit BELOW one accrual step (0.0023), or every young bond is guillotined each tick before it can compound
       for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
         const p = live[i], q = live[j];
         if (Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y)) > 2) continue;
         if (((p.relc || {})[q.id] || 0) < 0 || ((q.relc || {})[p.id] || 0) < 0) continue;   // r57: a grudge does not warm by forced proximity; it only fades with time
-        const asleep = p.act === 'sleep' || q.act === 'sleep';
-        const dw = 0.002 * (asleep ? 0.25 : 1) * (0.3 + 1.6 * sim(p, q));
-        (p.relc = p.relc || {})[q.id] = Math.min(3, (p.relc[q.id] || 0) + dw);
-        (q.relc = q.relc || {})[p.id] = Math.min(3, (q.relc[p.id] || 0) + dw);
+        const asleep = p.act === 'sleep' || q.act === 'sleep', sm = sim(p, q);
+        const dw = 0.002 * (asleep ? 0.25 : 1) * (0.3 + 1.6 * sm);
+        // r80 GRUDGE, clashing natures: awake near someone very unlike you (similarity < 0.35) while
+        // stressed (> 0.5), the time grates instead of warming, scaled by temperament
+        const grate = (x) => GRUDGE0 && !asleep && sm < 0.35 && (x.stress || 0) > 0.5 ? 0.003 * (1 - sm / 0.35) * x.stress * (0.6 + 0.8 * (x.pers[4] ?? 0.5) - 0.5 * (x.pers[3] ?? 0.5)) : 0;
+        const gp = grate(p), gq = grate(q);
+        (p.relc = p.relc || {})[q.id] = gp ? Math.max(-2, (p.relc[q.id] || 0) - gp) : Math.min(3, (p.relc[q.id] || 0) + dw);
+        (q.relc = q.relc || {})[p.id] = gq ? Math.max(-2, (q.relc[p.id] || 0) - gq) : Math.min(3, (q.relc[p.id] || 0) + dw);
       }
       // r57/M3 (FISS): defection — fission at the individual grain, the only grain the probe
       // supports (feuds exist under stress; cliques never form; there is one camp). A colonist
@@ -5124,6 +5129,19 @@ class Component extends DCLogic {
     const kwLive = (a, sg) => ((a.kw || {})[sg] || []).filter((id) => agents.some((z) => z.id === id && z.alive)).length;
     const kwThinks = (a, q, sg) => ((a.kw || {})[sg] || []).includes(q.id);
     const kwBelief = (a) => { const o = {}; for (const sg in (a.know || {})) o[sg] = 1 + kwLive(a, sg); return o; };
+    // r80 GRUDGE (Dyl: "all of these should induce anger or frustration and lead to resentment").
+    // The only grudge source was in-colony violence, now rare (probe: 0 hits in 3 of 4 worlds, so 23/24
+    // worlds had no negative warmth at all). affront(victim, culprit, size): the victim feels frustration
+    // now (a.fru, fades ~3%/tick, read lazily) and resentment toward the culprit (relc down), both scaled by temperament
+    // (aggression up, patience down). Sources: food taken while they go hungry, being left alone in an
+    // attack, friction at shared work, and (inline above) clashing natures under stress. No r() draws.
+    const GRUDGE = !(window.AGON_P || {}).nogrudge;   // same flag as GRUDGE0 in the preamble block (block-scoped there)
+    const affront = (v, c, amt, why) => { if (!GRUDGE || !v || !c || v === c || !v.alive || v.fac || c.fac) return;
+      const tem = 0.6 + 0.8 * (v.pers[4] ?? 0.5) - 0.5 * (v.pers[3] ?? 0.5), d = amt * Math.max(0.2, tem), was = (v.relc || {})[c.id] || 0;
+      // frustration is its own value: a.ang is the between-groups anger that drives raids and must not be fed by camp-mates
+      v.fru = Math.min(1, (v.fru || 0) * Math.pow(0.97, Math.max(0, tick - (v.fruT || tick))) + d); v.fruT = tick; v.stress = Math.min(1, (v.stress || 0) + d * 0.3); (v.relc = v.relc || {})[c.id] = Math.max(-2, was - d);
+      if (d >= 0.05) { v.bub = 'angry'; v.bubT = 2; }
+      if (was > -0.5 && v.relc[c.id] <= -0.5) log.push({ t: tick, text: v.id + ' has come to resent ' + c.id + (why === 'food' ? ' over food' : why === 'letdown' ? ' for leaving them to face danger alone' : why === 'work' ? ' after too many clashes at work' : ''), kind: 'info' }); };
     const PRIDE = !!(window.AGON_P || {}).pride;   // parked r75: opt-in
     // r73 STORY: experience outlives the people who lived it. Each evening, before night, the
     // colonists gathered by the hearth hear ONE story from the teller with the strongest tale:
@@ -5327,7 +5345,7 @@ class Component extends DCLogic {
     const remStep = (a) => {
       const dy = a.dy, cand = dy.ev.slice(), R = a.relc || {};
       for (const k of ['hunt', 'build', 'craft', 'fish', 'gather']) { const n = ((a.work || {})[k] || 0) - (dy.w0[k] || 0); if (n > 0) cand.push({ k, w: PRIDE && (k === 'hunt' || k === 'fish') ? ((dy.w0[k] || 0) < 1 && n >= 1 ? 0.85 : 0.45 + 0.1 * Math.min(3, n)) : 0.15 + 0.05 * Math.min(4, n) }); }
-      for (const id in R) { const d = R[id] - (dy.r0[id] || 0); if (d < -0.03) cand.push({ k: 'feud', who: id, w: 0.45 }); else if (d > 0.04) cand.push({ k: 'bond', who: id, w: 0.3 }); }
+      for (const id in R) { const d = R[id] - (dy.r0[id] || 0); if (d < -0.03) cand.push({ k: 'feud', who: id, w: !(window.AGON_P || {}).nogrudge ? 0.45 + Math.min(0.45, -d * 3) : 0.45 }); /* r80: a bigger hurt is what one dwells on; small slights still soften overnight */ else if (d > 0.04) cand.push({ k: 'bond', who: id, w: 0.3 }); }
       // 1. sort: salience = emotional weight, sharpened by stress; top 3 kept, the rest fade
       for (const c of cand) c.s = c.w * (1 + 0.5 * (a.stress || 0)) + r() * 0.05;
       cand.sort((x, y) => y.s - x.s);
@@ -6373,7 +6391,7 @@ class Component extends DCLogic {
         const prey = a.huntBan > tick ? null : ((G === 'hunt' || (a.sat < 0.35 && (a.gear.weapon || !kb(a).some((q) => q.food >= 1))) || a.gear.weapon) && (G === 'hunt' || a.sat < 0.35 || a.wp.hunt > 0)) ? animals.filter((q) => !q.dead && !q.own && AK[q.k].role === 'prey' && SPX[q.k].szc >= 2 && cheb(a, q) <= (G === 'hunt' ? 10 : a.gear.weapon && a.gear.weapon.reach >= 5 ? 5 : 4)).sort((x, y) => cheb(a, x) - cheb(a, y))[0] : null;
         const eating = !(G === 'hunt' && a.sat >= 0.5);
         if (eating && a.inv.berries > 0) { packEat(a); act = 'eat'; a.bub = 'eat'; a.bubT = 2; log.push({ t: tick, text: a.id + ' eats from the pack', kind: 'info' }); }
-        else if (eating && !a.fac && store.food > 0 && nearTable) { const cookd = techs.includes('cooking'), sb = (store.bad || 0) / store.food, ol = (store.lots || [])[0], sr = ol && !cookd ? A.spoilRisk(ol[0], ol[2]) : 0; store.food -= 1; if (sr > 0 && r() < sr) { poison(a, 0.3 + 0.3 * ol[2], null); log.push({ t: tick, text: a.id + ' was sickened by spoiled food', kind: 'warn' }); } a.sat = Math.min(1, a.sat + (cookd ? 0.42 : 0.3)); act = 'eat'; a.bub = 'eat'; a.bubT = 2; if (store.bad && r() < sb) { poison(a, 0.55, null); store.food = Math.max(0, store.food - store.bad); store.bad = 0; log.push({ t: tick, text: 'The tainted stores are thrown out', kind: 'warn' }); } else log.push({ t: tick, text: a.id + ' eats from the table', kind: 'info' }); }
+        else if (eating && !a.fac && store.food > 0 && nearTable) { const cookd = techs.includes('cooking'), sb = (store.bad || 0) / store.food, ol = (store.lots || [])[0], sr = ol && !cookd ? A.spoilRisk(ol[0], ol[2]) : 0; store.food -= 1; if (GRUDGE && store.food <= 2) for (const q of agents) if (q !== a && q.alive && !q.fac && q.sat < 0.25 && (q.inv.berries || 0) < 1 && cheb(q, a) <= 3) affront(q, a, store.food <= 0 ? 0.15 : 0.08, 'food'); if (sr > 0 && r() < sr) { poison(a, 0.3 + 0.3 * ol[2], null); log.push({ t: tick, text: a.id + ' was sickened by spoiled food', kind: 'warn' }); } a.sat = Math.min(1, a.sat + (cookd ? 0.42 : 0.3)); act = 'eat'; a.bub = 'eat'; a.bubT = 2; if (store.bad && r() < sb) { poison(a, 0.55, null); store.food = Math.max(0, store.food - store.bad); store.bad = 0; log.push({ t: tick, text: 'The tainted stores are thrown out', kind: 'warn' }); } else log.push({ t: tick, text: a.id + ' eats from the table', kind: 'info' }); }
         else if (eating && !a.fac && plots.some((q) => q.x === a.x && q.y === a.y && q.g >= 1)) { const pq = plots.find((q) => q.x === a.x && q.y === a.y && q.g >= 1); pq.g = -1; pq.f = Math.max(0.05, (pq.f ?? 0.6) - 0.15); a.sat = Math.min(1, a.sat + 0.35); a.inv.berries += Math.round(3 * (1 + A.techFx(techs, 'crop'))); a.work.gather += 1; apprLearn(a, 'gather'); act = 'eat'; a.bub = 'eat'; a.bubT = 2; log.push({ t: tick, text: a.id + ' harvests a crop plot and eats', kind: 'info' }); }
         else if (eating && here) { here.food -= 1; a.pkT = tick + 2; const hk = here.k || 'berry'; a.sat = Math.min(1, a.sat + 0.35 * KIND[hk].nut); eatFx(a, hk); act = 'eat'; a.bub = 'eat'; a.bubT = 2; if (KIND[hk].tox && r() < 0.92) poison(a, KIND[hk].tox * (0.7 + r() * 0.6), hk); else log.push({ t: tick, text: a.id + ' eats ' + KIND[hk].unit.toLowerCase(), kind: 'info' }); }
         else if (eating && !a.fac && a.inv.berries === 0 && a.sat < 0.4 && (() => {
@@ -6518,7 +6536,7 @@ class Component extends DCLogic {
               bp[near.k] = Math.max(0, bp[near.k] + (CREWF ? (ownerHere ? q2 - 1 : q2 * 0.5) : (q2 - 1)) / (BUILDTICKS[store.wallMat || 'wattle'] || 6));
               if (q2 < 0.95 && tick % 40 === 17) { // friction: they work against each other, and both feel it
                 a.relc = a.relc || {}; own2.relc = own2.relc || {};
-                a.relc[own2.id] = Math.max(-2, (a.relc[own2.id] || 0) - 0.02); own2.relc[a.id] = Math.max(-2, (own2.relc[a.id] || 0) - 0.02);
+                if (GRUDGE) { affront(a, own2, 0.05, 'work'); affront(own2, a, 0.05, 'work'); } else { a.relc[own2.id] = Math.max(-2, (a.relc[own2.id] || 0) - 0.02); own2.relc[a.id] = Math.max(-2, (own2.relc[a.id] || 0) - 0.02); }
                 if (r() < 0.35) log.push({ t: tick, text: a.id + ' and ' + own2.id + ' get in each other\'s way at the wall', kind: 'info' });
               }
             } else bp[near.k] += 1 / (BUILDTICKS[store.wallMat || 'wattle'] || 6);
@@ -6644,6 +6662,7 @@ class Component extends DCLogic {
           if (ar) { const nd = +(ar.dur - 0.6).toFixed(2); if (nd <= 0) { a.gear.armor = null; log.push({ t: tick, text: a.id + "'s " + ar.label.toLowerCase() + ' falls apart', kind: 'warn' }); } else a.gear.armor = { ...ar, dur: nd }; }
           const ik = A.traitFx(a, 'injK') / A.gv(a.g, 'painTol') / Math.sqrt(A.gv(a.g, 'boneDensity')); harm(a, dd.dmg[0] * (1 - red) * ik, 'bite', 'predator'); if (mindOn) A.mind.harm(a, 'pred:' + p.k, Math.min(1, dd.dmg[0] * (1 - red) * ik * 4), tick); a.stress = Math.min(1, a.stress + 0.4); a.bub = 'hurt'; a.bubT = 3; p.rest = 10; p.hit = 1;
           log.push({ t: tick, text: a.id + ' attacked by a ' + ANK[p.k].toLowerCase() + (buddy ? '' : ' while alone'), kind: 'warn' });
+          if (GRUDGE && !buddy) for (const q of agents) if (q !== a && q.alive && !q.fac && q.build !== 'child' && q.act !== 'sleep' && cheb(q, a) >= 3 && cheb(q, a) <= 6) affront(a, q, 0.06, 'letdown');
           if (dd.venom && !a.infection && r() < dd.venom) { a.infection = 1; log.push({ t: tick, text: a.id + ' bitten, venom spreading', kind: 'bad' }); }
         }
       }

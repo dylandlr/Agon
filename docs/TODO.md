@@ -3105,3 +3105,26 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   knowledge-spread, REM "feel" pass that softens unruminated negative warmth, apprenticeship warmth gates)
   has suppressed them. Next: instrument where negative warmth is created and decayed, find the round that
   removed it, decide with Dyl whether that is intended.
+
+## r80 — GRUDGE (flag nogrudge): everyday resentment (Dyl: "make sure grudges and negative feelings can still occur")
+- DIAGNOSIS (4-world probe, default vs norem): warmth only ever ROSE (proximity, scaled by similarity,
+  even opposites at 30%); the only cold source was in-colony violence (0 hits in 3/4 worlds) plus
+  0.02 wall friction too small to register. REM was not the cause (norem also 0 grudges). 23/24
+  worlds had no negative warmth; my earlier REM suspicion was wrong.
+- Dyl chose ALL sources, emergent: affront(victim, culprit, size) -> frustration a.fru (own value: a.ang
+  is the between-groups anger that drives raids) + resentment (relc down), scaled by temperament
+  (0.6 + 0.8*aggression - 0.5*patience). Sources: (1) clashing natures: awake within 2 tiles of someone
+  with similarity < 0.35 while stressed > 0.5, time grates instead of warming; (2) food: eating from a
+  store at <= 2 in front of hungry (sat < 0.25), food-less colonists within 3 (0.15 if it was the last);
+  (3) let down: bitten while alone with awake adults 3-6 tiles away who did not come; (4) wall friction
+  via affront (0.05). REM: a feud memory's salience now grows with the day's hurt (0.45 + min(0.45,
+  3*drop)), so big or repeated hurts are dwelt on and kept; small slights still soften overnight.
+- Smoke: nogrudge 2/2 byte-MATCH ab_rare B. ON: negative ties 22-52 on average (was 0); grassland3 deepens
+  to -1.98 with 1 defection, jungle3 2 defections, desert21/temperate21 stay mild. Alive swings by world
+  (grassland3 22->14, temperate21 15->23) — panel decides.
+- Bugs hit while building (mine): a flag defined in a block-scoped preamble; a // comment mid-line that
+  commented out an else-branch (page failed to load).
+- PRE-REGISTERED: PRIMARY worlds where any colonist ever holds a grudge <= -0.5 (gMin) RISE from the
+  baseline; mechanism metric mean negative ties (gNeg). Guards: alive, techs, extinctions not
+  significantly worse. A nogrudge must hash-match ab_rare B. Output ab_grudge.json.
+- Next r81: defection as each colonist's own decision (stay / join a known group / leave alone).
