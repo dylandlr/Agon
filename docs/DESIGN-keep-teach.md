@@ -59,3 +59,11 @@ Round 4 (data: carrier_probe.json, 24 worlds, current default, 18 experience-gat
 - MAJOR C5 (still open): with hysteresis only ~1-3 experience losses remain per 24 worlds -> a panel
   cannot judge apprenticeship on losses. Needs a mechanism primary (experience held by survivors right
   after a die-off) or a harsher panel. Decision for Dyl.
+
+## Shipped (measured)
+- r77 KEEP (half-bar keeping): no harm; extinctions 3 -> 2; losses 39 -> 32. Default-on.
+- r78 APPRENTICESHIP v2: survivors' share of a skill after a skilled death +0.04 (significant at
+  12000 ticks); extinctions 3 -> 0 at 12000 ticks; losses 60 -> 45. Default-on.
+- Still open: know-how (recipe) losses when the last person who knew a recipe dies — KEEP and
+  apprenticeship do not touch them. Episodic memory stays mood-only; stories (opt-in) are the
+  candidate path for passing on know-how.

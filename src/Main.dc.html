@@ -5083,7 +5083,7 @@ class Component extends DCLogic {
     // the learner is nearly as good. Each lesson closes part of the gap (half a step for a beginner,
     // less as they near the teacher) and never takes them past the teacher. No r() draws; the a.mtr
     // field only exists while the flag is on.
-    const APPR2 = !!(window.AGON_P || {}).appr2;
+    const APPR2 = !(window.AGON_P || {}).noappr2;   // r78: default-on (opt out with noappr2)
     const SKL = { hunt: 'hunting', fish: 'fishing', spearfish: 'spearfishing', gather: 'foraging' };
     const apprLearn = (t, k) => { if (!APPR2 || t.fac) return; const tw = t.work[k] || 0; if (tw < 2) return;
       for (const q of agents) { if (q === t || !q.alive || q.fac || q.dn || q.act === 'sleep' || Math.max(Math.abs(q.x - t.x), Math.abs(q.y - t.y)) > 2) continue;

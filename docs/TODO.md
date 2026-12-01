@@ -2940,3 +2940,13 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - First spread lever to lower losses (v1 APPR: 39 -> 46). Difference: v2 copies only toward a better,
   liked teacher and never past them, so it builds successors instead of inflating the pool.
 - Next: r78b 12000-tick check (same arms). If no significant harm there, flip to opt-out (noappr2).
+
+## r78b verdict — APPRENTICESHIP v2 SHIPS (default-on, opt out with noappr2); NEW REFERENCE ab_appr2.json arm B
+- 12000-tick check, same 24 worlds (two seed halves run serially; 3 runs OOM-crashed and were rerun
+  alone; 0 errors after). File: docs/panels/ab_appr2_long.json.
+- PRIMARY ret: 0.740 -> 0.781, d=+0.041, t=+2.52 SIGNIFICANT (6000 ticks: +0.040, t=+1.66).
+- Extinctions 3 -> 0 (rescued forest3, wetland3, alpine21; killed none). Alive +1.96 ns.
+  Survived +733 ticks ns. Losses 60 -> 45 (d=-0.63/world ns). Regains +0.25 ns.
+- Techs +1.21 ns: the r78 6000-tick lean (-1.29) reversed at 12000 ticks. Not harm.
+- Flip verified: noappr2 2/2 byte-MATCH ab_keep B; default 2/2 byte-MATCH ab_appr2 B.
+- Lesson: 12000-tick pages need ~1.4 GB each; Semaphore(4) on 8 GB still OOMs occasionally. Use 3.
