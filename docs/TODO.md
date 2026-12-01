@@ -3081,3 +3081,27 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - Remaining Phase 4: event grammar (repelled-attack recoil, defection walk-out). Repelled attacks
   are not in state today (spec: "currently invisible in state") — a sim-side marker, so it needs
   its own panel-tested round, not render-only.
+
+## UI Phase 4 (part 4) — event grammar: repelled-attack recoil + defection walk-out. UI PHASE 4 COMPLETE.
+- REPELLED ATTACK (was invisible in state): in the predator branch, when prey defence wins (dfn > 0.4
+  and the defence roll), the code only drained the predator and rested it. Now it also writes render-only
+  markers on the two ANIMALS (p.rep/p.repD on the predator, prey.rpl/rplD on the prey) — no r() draw,
+  agents and store untouched. Render: predator plays ag-crecoil (thrown back away from the prey, stagger,
+  settle; art.js keyframes), prey plays ag-cbrace toward it. Measured live: at 283 ms the lion is displaced
+  (-8.5, +5.4) px, away from the elephant that repelled it. Frequency per 6000 ticks: 0 (cold/rock biomes)
+  to 81 (savanna21). Animations freeze while the game is paused, like every animation.
+- DEFECTION WALK-OUT: render-only, from the "defects to" log line. For 50 ticks the defector carries
+  "leaving for <camp>" in ember (independent of the opt-in action captions) and a dashed trail in the
+  rival's colour runs from our hearth to them, both fading. The spec's "pause and look back" would change
+  movement (a sim change) and was left out. Screenshot docs/chrome-candidates/phase4_walkout.png (jungle3,
+  A02 Hinoash -> Redhollow at t2949).
+- INERTNESS: all 24 worlds byte-MATCH ab_rare B on the build with both changes (docs/panels/defect_scan.json;
+  run serially at 2 pages after a 3-page scan OOM-crashed and, because its output was piped through tail,
+  lost every result — scans now log each world as it finishes).
+- FINDING (needs its own round): grudges have nearly vanished. In 23/24 worlds no living colonist EVER holds
+  a negative warmth (worst grudge sum 0); only jungle3 does (down to -5.93), and it is the only world with
+  defections (2). r57 measured defections in desert21 and grassland3; today both have none. Feuds drive
+  defection, rivalry and the cold half of the new Bonds view, so something since r57 (candidates: the
+  knowledge-spread, REM "feel" pass that softens unruminated negative warmth, apprenticeship warmth gates)
+  has suppressed them. Next: instrument where negative warmth is created and decayed, find the round that
+  removed it, decide with Dyl whether that is intended.

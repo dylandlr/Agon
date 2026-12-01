@@ -170,6 +170,7 @@ body.agon-paused *{animation-play-state:paused !important}
     <div class="agon-topo" style="{{topoStyle}}"></div>
     <div style="{{ovlStyle}}"></div>
     <div style="{{beamsStyle}}"></div>
+    <div style="{{walkStyle}}"></div>
     <div style="{{rainStyle}}"></div>
     <sc-if value="{{bolt.show}}" hint-placeholder-val="{{ false }}"><div style="{{bolt.flash}}"></div>
 <div style="{{bolt.scorch}}"></div><div style="{{bolt.ring}}"></div><div style="{{bolt.burst}}"></div><sc-for list="{{bolt.spk}}" as="q" hint-placeholder-count="0"><div style="{{q.style}}"></div></sc-for>
@@ -5686,7 +5687,10 @@ class Component extends DCLogic {
                 const left = (MEAT[prey.k] || 0) - Math.round(gain * 5 * att); if (left >= 1) carc.push({ x: prey.x, y: prey.y, k: prey.k, meat: left, dt: tick }); else nutAdd(prey.x, prey.y, 0.3, 'eaten');
                 EC.deaths[prey.k + '_eaten'] = (EC.deaths[prey.k + '_eaten'] || 0) + 1; p.tg = null;
                 log.push({ t: tick, text: ANK[p.k] + (att > 1 ? ' pack' : '') + ' brings down a ' + ANK[prey.k].toLowerCase(), kind: 'info' });
-              } else if (dfn > 0.4 && r() < dfn * 0.15) { p.en -= 0.04; p.rest = 3; }
+              } else if (dfn > 0.4 && r() < dfn * 0.15) { p.en -= 0.04; p.rest = 3;
+                // UI Phase 4 event grammar: mark the repelled attack so it can be SEEN (render-only fields on
+                // animals; no r() draw; agents/store untouched). Predator recoils away, prey braces toward it.
+                p.rep = tick; p.repD = [Math.sign(p.x - prey.x), Math.sign(p.y - prey.y)]; prey.rpl = tick; prey.rplD = [Math.sign(p.x - prey.x), Math.sign(p.y - prey.y)]; }
             } else if (stepBy(p, Math.sign(prey.x - p.x), Math.sign(prey.y - p.y))) p.mv = 1;
           } else if (seekCarc()) { /* walking to a carcass */ }
           else if (p.dn && (p.en === undefined || p.en > 0.5) && !nearDen(9) && r() < 0.5 && stepBy(p, Math.sign(p.dn[0] - p.x), Math.sign(p.dn[1] - p.y))) p.mv = 1;
@@ -7076,7 +7080,8 @@ class Component extends DCLogic {
       const sz = Math.round(ASZ[p.k] * (p.sz || 1)), off = (48 - sz) / 2;
       const tgA = !p.dead && p.tg ? byU.get(p.tg) : null, lgx = tgA ? Math.sign(tgA.x - p.x) : 0, lgy = tgA ? Math.sign(tgA.y - p.y) : 0;
       const lunging = !!tgA && !p.hit && !p.mv && !p.dead && Math.max(Math.abs(p.x - tgA.x), Math.abs(p.y - tgA.y)) <= 1, brc = !p.dead && !p.hit && !p.mv ? braceOf.get(p.u) : null;
-      const run = p.st === 'alert' || p.hit, gd = run ? 0.34 : 0.62, a = p.st === 'rest' && !p.hit ? 'none' : p.hit ? A.anim('pounce', ms) : lunging ? 'ag-clunge 0.95s ease-in-out infinite' : brc ? 'ag-cbrace 0.7s ease-in-out infinite' : p.mv ? (QUAD[p.k] ? 'ag-qbob ' + (gd / 2).toFixed(2) + 's ease-in-out infinite, ag-qpitch ' + gd.toFixed(2) + 's ease-in-out infinite; --qb: ' + (QB[p.k] * (run ? 1.6 : 1)).toFixed(2) + 'px' : A.anim(MOVE[p.k] || 'hop', ms)) : 'none';
+      const rec = !p.dead && p.rep !== undefined && s.tick - p.rep < 2, held = !p.dead && !rec && p.rpl !== undefined && s.tick - p.rpl < 2;
+      const run = p.st === 'alert' || p.hit, gd = run ? 0.34 : 0.62, a = rec ? 'ag-crecoil 0.7s ease-out 1' : held ? 'ag-cbrace 0.7s ease-in-out 2' : p.st === 'rest' && !p.hit ? 'none' : p.hit ? A.anim('pounce', ms) : lunging ? 'ag-clunge 0.95s ease-in-out infinite' : brc ? 'ag-cbrace 0.7s ease-in-out infinite' : p.mv ? (QUAD[p.k] ? 'ag-qbob ' + (gd / 2).toFixed(2) + 's ease-in-out infinite, ag-qpitch ' + gd.toFixed(2) + 's ease-in-out infinite; --qb: ' + (QB[p.k] * (run ? 1.6 : 1)).toFixed(2) + 'px' : A.anim(MOVE[p.k] || 'hop', ms)) : 'none';
       const ash = A.ANISH[p.k] || A.ANISH.small, ak = sz / 64, aRx = ash[2] * ak * (p.gt || 1), aRy = ash[3] * ak, mvn = p.hit ? 'pounce' : p.mv ? (MOVE[p.k] || 'hop') : '';
       return {
         gait: p.dead ? '' : p.mv && p.st !== 'rest' ? (p.st === 'alert' || p.hit ? 'run' : 'walk') : '',
@@ -7084,7 +7089,7 @@ class Component extends DCLogic {
         coat: p.cg ? p.cg.join(',') : '', look: (() => { const f = p.face || [0, 0]; return f[1] ? (f[1] < 0 ? 'N' : 'S') + (f[0] ? 'E' : '') : 'E'; })(), kind: SPX[p.k].plan, v: SPD[p.k] ? p.k : (A.VAR_OF[BIOMEK_] || ''), state: p.dead ? 'hurt' : p.st, size: sz, girth: p.gt || 1, xr: XR[p.k] || 'small', tamed: !!p.own || (p.tm || 0) > 0.05,
         badge: 'position: absolute; left: ' + Math.round(sz * 0.62) + 'px; top: -4px; width: 14px; height: 14px; background: ' + (p.own ? svgBg(14, 14, '<path d="M7 12.4 C1.6 8.6 1.2 5.6 2.8 3.8 C4.4 2.2 6.4 2.8 7 4.6 C7.6 2.8 9.6 2.2 11.2 3.8 C12.8 5.6 12.4 8.6 7 12.4Z" fill="#e08a78" stroke="#1c110b" stroke-width="1.3" stroke-linejoin="round"/>') : svgBg(14, 14, '<path d="M7 12.4 C1.6 8.6 1.2 5.6 2.8 3.8 C4.4 2.2 6.4 2.8 7 4.6 C7.6 2.8 9.6 2.2 11.2 3.8 C12.8 5.6 12.4 8.6 7 12.4Z" fill="none" stroke="#e08a78" stroke-width="1.3" stroke-linejoin="round" stroke-dasharray="2 1.6"/>')) + ' no-repeat',
         wrap: 'position: absolute; left: 0; top: 0; width: ' + sz + 'px; height: ' + sz + 'px; z-index: ' + Math.round(p.y * TS + off + sz * 0.84) + '; transform: translate(' + (p.x * TS + off) + 'px, ' + (p.y * TS + off) + 'px); will-change: transform; transition: ' + (prevO[slotOfU.get(uOf[ci])] !== uOf[ci] ? (snapT('c' + uOf[ci], p.x, p.y, 'none'), 'none') : snapT('c' + uOf[ci], p.x, p.y, trans)),
-        move: 'position: absolute; left: 0; top: 0; transform-origin: 50% 82%; --fx: ' + (p.fx < 0 ? -1 : 1) + '; --cgx: ' + (lunging ? lgx : brc ? brc[0] : 0) + '; --cgy: ' + (lunging ? lgy : brc ? brc[1] : 0) + '; opacity: ' + (p.hid > s.tick ? 0.3 : 1) + '; animation: ' + (p.dead ? 'anfall 0.7s ease-in forwards, anfade 2.4s linear forwards' : a),
+        move: 'position: absolute; left: 0; top: 0; transform-origin: 50% 82%; --fx: ' + (p.fx < 0 ? -1 : 1) + '; --cgx: ' + (rec ? (p.repD[0] || 1) : held ? (p.rplD[0] || 1) : lunging ? lgx : brc ? brc[0] : 0) + '; --cgy: ' + (rec ? p.repD[1] : held ? p.rplD[1] : lunging ? lgy : brc ? brc[1] : 0) + '; opacity: ' + (p.hid > s.tick ? 0.3 : 1) + '; animation: ' + (p.dead ? 'anfall 0.7s ease-in forwards, anfade 2.4s linear forwards' : a),
         flip: 'transform: scaleX(' + ((p.face && p.face[1] && !p.face[0]) ? 1 : p.fx) + ')',
       };
     }); this._slo = SLOT.slice();
@@ -7093,6 +7098,10 @@ class Component extends DCLogic {
     // see-through ghosts: a pawn standing behind a tall prop (tree canopy, rock) is drawn a second time on top at 45% so it never vanishes. Props are indexed once per world in 96px cells.
     const OG = (() => { const E = this.E; if (this._og && this._og.E === E && this._og.sh === E.campSig()) return this._og; const g = { E, sh: E.campSig(), cells: new Map() }, re = /left: (-?\d+)px; top: (-?\d+)px; width: (\d+)px; height: (\d+)px; z-index: (-?\d+)/; for (const o of E.SCENERY || []) { if (!o.outer || (o.grp && !E.CAMPON[o.grp])) continue; const m = re.exec(o.outer); if (!m) continue; const w = +m[3], h = +m[4]; if (h < 40 || w < 24) continue; const L = +m[1] + w * 0.18, R = +m[1] + w * 0.82, T = +m[2] + h * 0.1, B = +m[2] + h * 0.9, it = [L, T, R, B, +m[5]]; for (let cx = Math.floor(L / 96); cx <= Math.floor(R / 96); cx++) for (let cy = Math.floor(T / 96); cy <= Math.floor(B / 96); cy++) { const k = cx + ',' + cy; (g.cells.get(k) || g.cells.set(k, []).get(k)).push(it); } } return (this._og = g); })();
     const occluded = (a) => { if (!a.alive) return false; const L = a.x * TS + 10, R = a.x * TS + 38, T = a.y * TS + 4, B = a.y * TS + 44, pz = a.y * TS + 42, seen = new Set(); let cov = 0; for (let cx = Math.floor(L / 96); cx <= Math.floor(R / 96); cx++) for (let cy = Math.floor(T / 96); cy <= Math.floor(B / 96); cy++) { const l = OG.cells.get(cx + ',' + cy); if (!l) continue; for (const it of l) { if (it[4] <= pz || seen.has(it)) continue; seen.add(it); const w = Math.min(R, it[2]) - Math.max(L, it[0]), h = Math.min(B, it[3]) - Math.max(T, it[1]); if (w > 0 && h > 0) cov = Math.max(cov, w * h / ((R - L) * (B - T))); } } return cov >= 0.3; };
+    // Event grammar (UI Phase 4): the defection walk-out. A colonist who defects keeps walking, now as
+    // a rival; for a day (50 ticks) they carry "leaving for <camp>" in ember and a dashed trail runs
+    // back to our hearth, both fading as they go. Read from the log line, render-only.
+    const DEFW = {}; for (const e of (s.events || [])) { if (e.t > s.tick || s.tick - e.t >= 50) continue; const m = /^(\S+) can no longer bear the colony and defects to (.+)$/.exec(e.text || ''); if (m) DEFW[m[1]] = { t: e.t, to: m[2] }; }
     const pawns = s.agents.map((a, i) => {
       const pop = a.alive && a.bub && POPS[a.bub] ? POPS[a.bub] : null, hp = Math.max(0, Math.min(1, a.hea));
       const look0 = !a.alive ? (Array.from(a.id).reduce((n, c) => n + c.charCodeAt(0), 0) % 4 === 3 ? 'N' : 'S') : a.act === 'sleep' ? 'S' : (!a.face || (!a.face[0] && !a.face[1])) ? 'S' : (a.face[1] < 0 ? 'N' : a.face[1] > 0 ? 'S' : '') + (a.face[0] ? 'E' : '');
@@ -7108,7 +7117,8 @@ class Component extends DCLogic {
       // what they just started doing, named in a word and left to rise and fade. Only on a change,
       // or every pawn would carry a permanent caption.
       const actsOn = this.optGet('acts', false), actAge = s.tick - (a.actT0 || 0);
-      const actOn = actsOn && !!a.actShow && actAge < 10;
+      const dw = a.alive && a.fac ? DEFW[a.id] : null, dwAge = dw ? s.tick - dw.t : 0;
+      const actOn = !dw && actsOn && !!a.actShow && actAge < 10;
       const syms = mk && !wordsOn ? A.msgSyms(mk, a.fac ? null : LEXN) : [], bubW = mk && wordsOn ? A.msgText(mk) : '';
       const deadM = mk === 'dead', bubShow = (syms.length > 0 || !!bubW) && (!deadM || (s.tick - a.dtick) < DEATH_POP), skullG = deadM && !bubShow ? A.msgSyms('dead') : [];
       return {
@@ -7127,8 +7137,9 @@ class Component extends DCLogic {
         tagStyle: fightTag(a, s.tick) ? 'position: absolute; left: 3px; top: 7px; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1.5px solid #1c110b; box-sizing: border-box; background: ' + ({ attack: '#e0786a', raid: '#e8a23c', defend: '#7cacdf', flee: '#d4c63c', parley: '#7fbf8e' }[a.intent.k] || '#aea69a') + '; pointer-events: none' : 'display: none',
         nameStyle: 'position: absolute; left: -12px; width: 72px; top: 44px; text-align: center; font-size: 11px; line-height: 14px; font-weight: 700; color: ' + (a.fac ? RIVAL_COL[(a.fac - 1) % RIVAL_COL.length] : '#ede9e1') + '; text-shadow: 0 1px 0 #1c110b, 1px 0 0 #1c110b, -1px 0 0 #1c110b, 0 -1px 0 #1c110b; pointer-events: none',
         nameLabel: label,
-        actText: actOn ? a.actShow : '',
-        actStyle: 'position: absolute; left: 24px; top: -34px; transform: translateX(-50%) translateY(' + (actOn ? -actAge * 1.6 : 0) + 'px); white-space: nowrap; font-size: 10px; line-height: 13px; font-weight: 700; color: #f3e3c8; text-shadow: 0 1px 0 #1c110b, 1px 0 0 #1c110b, -1px 0 0 #1c110b, 0 -1px 0 #1c110b; pointer-events: none; opacity: ' + (actOn ? Math.max(0, 1 - actAge / 10).toFixed(2) : 0) + '; transition: transform 0.4s linear, opacity 0.4s linear; display: ' + (actOn ? 'block' : 'none'),
+        actText: dw ? 'leaving for ' + dw.to : actOn ? a.actShow : '',
+        actStyle: dw ? 'position: absolute; left: 24px; top: -34px; transform: translateX(-50%); white-space: nowrap; font-size: 11px; line-height: 14px; font-weight: 700; color: #d8a43b; text-shadow: 0 1px 0 #1c110b, 1px 0 0 #1c110b, -1px 0 0 #1c110b, 0 -1px 0 #1c110b; pointer-events: none; display: block; opacity: ' + Math.max(0.25, 1 - dwAge / 50).toFixed(2)
+          : 'position: absolute; left: 24px; top: -34px; transform: translateX(-50%) translateY(' + (actOn ? -actAge * 1.6 : 0) + 'px); white-space: nowrap; font-size: 10px; line-height: 13px; font-weight: 700; color: #f3e3c8; text-shadow: 0 1px 0 #1c110b, 1px 0 0 #1c110b, -1px 0 0 #1c110b, 0 -1px 0 #1c110b; pointer-events: none; opacity: ' + (actOn ? Math.max(0, 1 - actAge / 10).toFixed(2) : 0) + '; transition: transform 0.4s linear, opacity 0.4s linear; display: ' + (actOn ? 'block' : 'none'),
         bubWords: bubW,
         bubWordStyle: 'display: ' + (bubW ? 'block' : 'none') + '; padding: 0 3px; font-size: 11px; line-height: 14px; font-weight: 700; color: #1c110b; white-space: nowrap',
         bubble: 'position: absolute; left: 24px; top: -20px; transform: translateX(-50%); height: 24px; padding: 0 ' + (bubW ? 7 : 4) + 'px; display: ' + (bubShow ? 'flex' : 'none') + '; gap: 1px; align-items: center; justify-content: center; border-radius: 12px; background: ' + (deadM ? '#8a2e26' : '#ede9e1') + '; border: 2px solid #1c110b; box-sizing: border-box; box-shadow: 0 2px 0 rgba(28,17,11,0.45); animation: pop 0.25s ease-out',
@@ -7679,6 +7690,10 @@ class Component extends DCLogic {
       for (const q of warm.concat(cold)) { const v = rc[q.id], w = bWord(v); bList.push({ q, v, w, name: q.name || q.id, word: w, line: v >= 0 ? 'solid line' : 'dashed line', wStyle: 'font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: ' + (v >= 0 ? '#7fa06a' : v <= -1 ? '#b5543b' : '#b5a48c') }); } }
     const beamsOn = !!s.beams && bList.length > 0;
     let beamsStyle = 'display: none';
+    let walkStyle = 'display: none'; { const E7 = this.E, hx = E7.HEARTH[0] + 0.5, hy = E7.HEARTH[1] + 0.5; let g = '';
+      for (const a of s.agents) { const dw = a.alive && a.fac ? DEFW[a.id] : null; if (!dw) continue; const op = Math.max(0.15, 1 - (s.tick - dw.t) / 50).toFixed(2), col = RIVAL_COL[(a.fac - 1) % RIVAL_COL.length];
+        g += '<line x1="' + hx + '" y1="' + hy + '" x2="' + (a.x + 0.5) + '" y2="' + (a.y + 0.5) + '" stroke="#1a1009" stroke-opacity="' + (op * 0.6).toFixed(2) + '" stroke-width="0.16" stroke-dasharray="0.3 0.3" stroke-linecap="round"/><line x1="' + hx + '" y1="' + hy + '" x2="' + (a.x + 0.5) + '" y2="' + (a.y + 0.5) + '" stroke="' + col + '" stroke-opacity="' + op + '" stroke-width="0.1" stroke-dasharray="0.3 0.3" stroke-linecap="round"/>'; }
+      if (g) walkStyle = 'position: absolute; left: 0; top: 0; width: ' + (E7.W * TS) + 'px; height: ' + (E7.H * TS) + 'px; pointer-events: none; z-index: 62; background: url(\'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + E7.W + ' ' + E7.H + '">' + g + '</svg>') + '\') no-repeat 0 0 / 100% 100%'; }
     if (beamsOn) { const E6 = this.E, cx = bSel.x + 0.5, cy = bSel.y + 0.5; let g = '';
       for (const b of bList) { const tx = b.q.x + 0.5, ty = b.q.y + 0.5, wid = (0.09 + 0.05 * Math.min(3, Math.abs(b.v))).toFixed(3), col = b.v >= 0 ? '#7fa06a' : b.v <= -1 ? '#b5543b' : '#b5a48c';
         g += '<line x1="' + cx + '" y1="' + cy + '" x2="' + tx + '" y2="' + ty + '" stroke="#1a1009" stroke-opacity="0.6" stroke-width="' + (+wid + 0.06).toFixed(3) + '" stroke-linecap="round"' + (b.v < 0 ? ' stroke-dasharray="0.35 0.25"' : '') + '/>';
@@ -7841,7 +7856,7 @@ class Component extends DCLogic {
       vigBg: 'radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(12,7,4,' + (0.55 * Math.max(0, 1 - (this._sat ? this._sat.m : 0) / 0.2)).toFixed(3) + ') 100%)',
       rootStyle: 'position: fixed; left: 0; top: 0; width: ' + VP.w + 'px; height: ' + VP.h + 'px; transform: scale(' + VP.u.toFixed(4) + '); transform-origin: 0 0; overflow: hidden; background: #1c110b; color: var(--ink); font-family: system-ui, -apple-system, \'Segoe UI\', sans-serif; font-size: 15px; line-height: 22px',
       worldStyle: 'position: absolute; left: 0; top: 0; width: ' + WPX + 'px; height: ' + HPX + 'px; z-index: 0; transform-origin: 0 0; transition: ' + (folA ? 'transform ' + ms + 'ms linear' : 'none') + '; transform: translate(' + (fx + zpx).toFixed(1) + 'px, ' + (fy + zpy).toFixed(1) + 'px) scale(' + (fit * zk).toFixed(4) + '); --wk: ' + (this._wkv = this._wkv === undefined || Math.abs(WND.sp / 10 - this._wkv) > 0.25 ? Math.round(WND.sp / 10 * 10) / 10 : this._wkv).toFixed(1) + '; --wdx: ' + (this._wdv = this._wdv === undefined || Math.abs(WND.dx - this._wdv) > 0.3 ? Math.round(WND.dx * 4) / 4 : this._wdv).toFixed(2) + '; --ww: ' + WPX + 'px; --wh: ' + HPX + 'px; --wc: ' + W + '; cursor: ' + (s.armed ? 'crosshair' : this._pd && this._pd.moved ? 'grabbing' : insp ? 'crosshair' : 'default') + ';' + this._sat.worldStyle(this._geo),
-      ovlStyle: ovlStyle, ovl: ovlV, beamsStyle,
+      ovlStyle: ovlStyle, ovl: ovlV, beamsStyle, walkStyle,
       topoStyle: 'position: absolute; left: 0; top: 0; width: ' + WPX + 'px; height: ' + HPX + 'px; pointer-events: none; z-index: 58; opacity: ' + (s.topo ? 1 : 0) + '; transition: opacity 250ms linear',
       hud, hoverBox, hoverTip, descText, descStyle, pinBox, card, legend, bolt, fireGlows: fireGlows.concat(fireSparks), embers, burnTiles,
       logoOpen: lo, logoClosed: !lo, closeLogo: () => this.setState({ logo: false }), openLogo: () => this.setState({ logo: true }),
