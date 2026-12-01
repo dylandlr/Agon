@@ -3014,3 +3014,18 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
   hash-match). Something module-level carries across worlds (candidates: window.__HARV/AGON_LOG-style
   globals, cached closures). Players who switch worlds get a different run. Needs its own round.
 - Remaining Phase 3: Structures panel (Works tab exists; spec asks rooms, builder credits, timeline).
+
+## UI Phase 3 (part 3) — Structures panel (render + one inert record). UI PHASE 3 COMPLETE.
+- Works tab -> "Structures" (the tab had no panel title before). Carved tiles: walls, doors, floors,
+  rooms (E.NROOM), roofs. Colony-built walls by material plus "older" walls (map walls the colony did
+  not raise), and the material in use now. Building now: sites with builder NAME and progress.
+  Builders: credits by name, † for the dead (the old tab showed raw ids like A01). Recent building:
+  newest first, grouped by day and builder ("Kuzamo finished 2 dry stone sections").
+- New top-level s.buildHist: each finished segment (tick, key, wall material in force, site owner) and
+  each segment that came down; one world (evWid); capped 3000; nothing in the sim reads it.
+- Honesty fix found while building it: store.built holds 62 finished segments but only 45 stand as
+  walls (17 became doors or openings), so the first draft said "62 colony-built" with 61 walls
+  standing. Wall counts now come only from segments that are walls now; history says "sections".
+- Inertness: fresh-page temperate21 byte-MATCH ab_rare B. Screenshots docs/chrome-candidates/phase3_structures_*.png.
+- Next UI: Phase 4 (Ecology panel, overlay picker, relationship beams, remaining event grammar).
+  Open bug from part 2: second world in the same page diverges from a fresh load.

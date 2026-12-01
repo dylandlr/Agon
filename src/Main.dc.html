@@ -190,6 +190,7 @@ body.agon-paused *{animation-play-state:paused !important}
         <sc-if value="{{hud.open}}" hint-placeholder-val="{{ false }}"><div style="pointer-events: auto; flex-shrink: 0; width: 330px; max-height: 460px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #9a8a76 rgba(0,0,0,0.25); box-sizing: border-box; padding: 8px 12px 10px; background: rgba(48,35,27,0.96); border: 1px solid #1c110b; border-radius: 4px 4px 0 4px; color: #e9dcc8">
           <div style="font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #ffd23f; margin-bottom: 4px">{{hud.title}} <span style="color: #9a8a76; font-weight: 600">{{hud.goalsDone}}</span></div>
           <sc-if value="{{hud.empty}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: #9a8a76">Nothing yet.</div></sc-if>
+          <sc-if value="{{hud.hasStats}}" hint-placeholder-val="{{ false }}"><div style="display: flex; justify-content: space-between; gap: 4px; margin: 4px 0 8px"><sc-for list="{{hud.stats}}" as="t" hint-placeholder-count="5"><div style="display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px"><span style="{{t.tok}}"></span><span style="font-size: 14px; line-height: 16px; font-weight: 700; color: #ece2cf">{{t.n}}</span><span style="font-size: 11px; line-height: 13px; color: #b5a48c">{{t.lab}}</span></div></sc-for></div></sc-if>
           <sc-if value="{{hud.isTech}}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; margin: 2px 0 8px"><sc-for list="{{hud.tl}}" as="e" hint-placeholder-count="3"><div title="{{e.tip}}" style="{{e.row}}"><span style="{{e.tok}}"></span><span style="display: flex; flex-direction: column; min-width: 0"><span style="{{e.lSt}}">{{e.l}}</span><span style="font-size: 11px; line-height: 14px; color: #b5a48c">{{e.r}}</span><sc-if value="{{e.hasBar}}" hint-placeholder-val="{{ false }}"><span style="{{e.b1.bar}}"><span style="{{e.b1.fill}}"></span></span></sc-if><sc-if value="{{e.hasB2}}" hint-placeholder-val="{{ false }}"><span style="{{e.b2.bar}}"><span style="{{e.b2.fill}}"></span></span></sc-if></span></div></sc-for></div></sc-if>
           <sc-for list="{{hud.rows}}" as="q" hint-placeholder-count="3"><div onClick="{{q.pick}}" style="{{q.rowStyle}}"><span style="{{q.lStyle}}">{{q.l}}</span><sc-if value="{{q.hasB}}" hint-placeholder-val="{{ false }}"><span style="{{q.b1.bar}}"><span style="{{q.b1.fill}}"></span></span></sc-if><sc-if value="{{q.hasB4}}" hint-placeholder-val="{{ false }}"><span style="{{q.b2.bar}}"><span style="{{q.b2.fill}}"></span></span><span style="{{q.b3.bar}}"><span style="{{q.b3.fill}}"></span></span><span style="{{q.b4.bar}}"><span style="{{q.b4.fill}}"></span></span></sc-if><span style="color: #9a8a76; min-width: 44px; text-align: right">{{q.r}}</span></div></sc-for>
         </div></sc-if>
@@ -6908,8 +6909,17 @@ class Component extends DCLogic {
     // the Knowledge timeline reads (the 500-entry ring drops early discoveries). Both are top-level,
     // outside agents/store, and nothing in the sim reads them.
     const evWid = (s.biome || '') + ':' + (s.wseed || 0), evSame = s.evWid === evWid;
+    // UI Phase 3 Structures: s.buildHist records each finished wall segment (tick, key, the colony's
+    // wall material at that moment, the site's owner) and each segment that came down. Top-level,
+    // one world, nothing in the sim reads it. The material is the practice in force when it was
+    // finished (per-wall material is not sim state).
+    const bhOld = evSame ? (s.buildHist || []) : [], bhLive = new Set();
+    for (const e of bhOld) { if (e.gone) bhLive.delete(e.k); else bhLive.add(e.k); }
+    const bhCur = new Set(store.built || []), bhOwn = (s.store || {}).bown || {}, bhNew = [];
+    for (const k of bhCur) if (!bhLive.has(k)) bhNew.push({ t: tick, k, m: store.wallMat || 'wattle', by: bhOwn[k] || (store.bown || {})[k] || null });
+    for (const k of bhLive) if (!bhCur.has(k)) bhNew.push({ t: tick, k, gone: 1 });
     const thNew = []; for (const e of log.slice(s.log.length)) { const m1 = /^The colony now knows (.+?):/.exec(e.text || ''), m2 = /^The knowledge of (.+?) is lost/.exec(e.text || ''); const lab = m1 ? m1[1] : m2 ? m2[1] : null; if (!lab) continue; const tk = A.TECH.find((t) => t.label.toLowerCase() === lab); if (tk) thNew.push({ t: e.t, k: tk.key, lost: m2 ? 1 : 0 }); }
-    this.setState({ tick, lex: lexOut, eco: EC, story, agents, animals, bushes, carc, plots, store, fires, tents: (s.tents || []).filter((q) => q.t > tick), burnt: [...burnt], strike, rel, log: log.slice(-5), evWid, events: (evSame ? (s.events || []) : []).concat(log.slice(s.log.length)).slice(-500), techHist: (evSame ? (s.techHist || []) : []).concat(thNew), history, hEnd: tick, keys, shiftTick, jump: false, cdisc: cdiscOut, crub: crubOut });
+    this.setState({ tick, lex: lexOut, eco: EC, story, agents, animals, bushes, carc, plots, store, fires, tents: (s.tents || []).filter((q) => q.t > tick), burnt: [...burnt], strike, rel, log: log.slice(-5), evWid, events: (evSame ? (s.events || []) : []).concat(log.slice(s.log.length)).slice(-500), techHist: (evSame ? (s.techHist || []) : []).concat(thNew), buildHist: bhNew.length ? bhOld.concat(bhNew).slice(-3000) : bhOld, history, hEnd: tick, keys, shiftTick, jump: false, cdisc: cdiscOut, crub: crubOut });
   }
   // Move the camera so a point on the minimap ends up in the middle of the view.
   miniGoTo(fx01, fy01) {
@@ -7621,6 +7631,7 @@ class Component extends DCLogic {
       ['Survive a winter', s.tick >= 2000, Math.min(1, s.tick / 2000)],
       ['Survive 3 years', s.tick >= 6000, Math.min(1, s.tick / 6000)],
     ];
+    let hudStats = [];
     let hudTl = [];
     const hudTab = s.hudTab || '';
     const rowSt = 'display: flex; gap: 8px; align-items: center; font-size: 12px; line-height: 18px; padding: 1px 0';
@@ -7666,22 +7677,33 @@ class Component extends DCLogic {
       hudRows = hudRows.concat([{ l: 'Born / died (all kinds)', r: Object.values(bi).reduce((n, v) => n + v, 0) + ' / ' + Object.entries(di).reduce((n, [k, v]) => n + (k.endsWith('_eaten') ? 0 : v), 0) + ' (+' + Object.entries(di).reduce((n, [k, v]) => n + (k.endsWith('_eaten') ? v : 0), 0) + ' eaten)' }]);
     }
     if (hudTab === 'works') {
-      // Structures panel v1 (UI Phase 2): the colony's built ledger — standing walls, live
-      // construction sites with owner and progress, and builder credits. Per-wall material
-      // and build ticks are not recorded state, so the deeper ledger waits for its own round.
-      const bp2 = (s.store || {}).bprog || {}, bo2 = (s.store || {}).bown || {};
-      const standing = ((s.store || {}).built || []).length;
-      hudRows = [{ l: 'Walls standing', r: String(standing), on: true }];
-      hudRows.push({ l: 'Building practice', r: ((s.store || {}).wallMat || 'wattle') + ' walls' });
+      // Structures panel (UI Phase 3): what stands (walls by material, doors, floors, rooms, roofs),
+      // what is being built and by whom, builder credits by name, and recent building from s.buildHist
+      // (newest first, grouped by day and builder). Render-only.
+      const E3 = this.E || {}, st3 = s.store || {}, bp2 = st3.bprog || {}, bo2 = st3.bown || {}, nm3 = (id) => { const q = s.agents.find((z) => z.id === id); return q ? (q.name || q.id) + (q.alive ? '' : ' †') : id; };
+      const tile = (svg, n, lab) => ({ tok: 'width: 30px; height: 30px; background: url(\'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36"><path d="M8 1 H28 L35 8 V28 L28 35 H8 L1 28 V8 Z" fill="#57402c" stroke="#241709" stroke-width="1.5"/><g transform="translate(7,7) scale(1.1)" fill="none" stroke="#ece2cf" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + svg.map((d) => '<path d="' + d + '"/>').join('') + '</g></svg>') + '\') no-repeat center / 30px 30px', n: String(n), lab });
+      const SI = { wall: ['M2.5 5 H17.5 V15 H2.5 Z', 'M2.5 10 H17.5', 'M8 5 V10', 'M12 10 V15'], door: ['M5 18 V3 H15 V18', 'M2 18 H18', 'M12 10.5 V11'], floor: ['M2 10 L10 5 L18 10 L10 15 Z', 'M6 7.5 L14 12.5', 'M14 7.5 L6 12.5'], room: ['M8 17 H3 V3 H17 V17 H12'], roof: ['M2 11 L10 4 L18 11', 'M5 9 V16 H15 V9'] };
+      const sz = (x) => (x && x.size !== undefined ? x.size : Array.isArray(x) ? x.length : 0);
+      const bh = (s.buildHist || []).filter((e) => e.t <= s.tick), live3 = new Map(); for (const e of bh) { if (e.gone) live3.delete(e.k); else live3.set(e.k, e); }
+      // count only segments that stand as WALLS now (a finished segment can become a door)
+      const W3 = E3.WALLS && E3.WALLS.has ? E3.WALLS : new Set(), byMat = {}; let mine = 0; for (const e of live3.values()) if (W3.has(e.k)) { byMat[e.m] = (byMat[e.m] || 0) + 1; mine++; }
+      const wallsAll = sz(E3.WALLS), older = Math.max(0, wallsAll - mine);
+      hudStats = [tile(SI.wall, wallsAll, 'walls'), tile(SI.door, sz(E3.DOORS), 'doors'), tile(SI.floor, sz(E3.FLOORS), 'floors'), tile(SI.room, E3.NROOM || 0, 'rooms'), tile(SI.roof, sz(E3.ROOF), 'roofs')];
+      const matTxt = Object.entries(byMat).sort((x, y) => y[1] - x[1]).map(([m, n]) => n + ' ' + ((E3.WALLMATS || {})[m] ? E3.WALLMATS[m].label.toLowerCase() : m)).join(', ');
+      hudRows = [{ l: (mine ? 'Colony-built walls: ' + matTxt : 'No walls raised by the colony yet') + (older ? ' · ' + older + ' older' : '') + '. Builds in ' + ((E3.WALLMATS || {})[st3.wallMat || 'wattle'] || { label: st3.wallMat || 'wattle' }).label.toLowerCase() + ' now.', wrap: true, r: '' }];
       const sites = Object.keys(bp2);
-      hudRows.push({ l: 'Under construction', r: String(sites.length), on: true });
-      for (const k2 of sites.slice(0, 8)) { const own3 = bo2[k2]; hudRows.push({ l: 'segment ' + k2 + (own3 ? ' · ' + own3 : ''), r: Math.round((bp2[k2] || 0) * 100) + '%', b1: barO(bp2[k2] || 0, '#d8a43b') }); }
-      if (!sites.length) hudRows.push({ l: 'No project underway.', wrap: true, r: '' });
+      hudRows.push({ l: 'Building now', r: String(sites.length), on: true });
+      for (const k2 of sites.slice(0, 8)) hudRows.push({ l: (bo2[k2] ? nm3(bo2[k2]) : 'unclaimed') + ' · wall at ' + k2, r: Math.round((bp2[k2] || 0) * 100) + '%', b1: barO(bp2[k2] || 0, '#d8a43b') });
+      if (!sites.length) hudRows.push({ l: 'No wall underway.', wrap: true, r: '' });
       const crd = s.agents.filter((a2) => !a2.fac && (a2.work || {}).build > 0).sort((p2, q2) => (q2.work.build || 0) - (p2.work.build || 0));
-      hudRows.push({ l: 'Builder credits', r: '', on: true });
+      hudRows.push({ l: 'Builders', r: '', on: true });
       const topB = (crd[0] || { work: { build: 1 } }).work.build || 1;
-      for (const a2 of crd.slice(0, 10)) hudRows.push({ l: a2.id + (a2.alive ? '' : ' †'), r: String(a2.work.build), b1: barO(a2.work.build / topB, '#7fa06a') });
+      for (const a2 of crd.slice(0, 10)) hudRows.push({ l: nm3(a2.id), r: String(a2.work.build), b1: barO(a2.work.build / topB, '#7fa06a') });
       if (!crd.length) hudRows.push({ l: 'No one has built anything yet.', wrap: true, r: '' });
+      const grp = []; for (const e of bh) { const d = Math.floor(e.t / 50), key = d + '|' + (e.gone ? '-' : (e.by || '') + '|' + e.m), g = grp.length && grp[grp.length - 1].key === key ? grp[grp.length - 1] : null; if (g) g.n++; else grp.push({ key, t: e.t, by: e.by, m: e.m, gone: e.gone, n: 1 }); }
+      if (grp.length) { hudRows.push({ l: 'Recent building', r: '', on: true });
+        for (const g of grp.slice(-10).reverse()) { const c = calOf(g.t), mat = ((E3.WALLMATS || {})[g.m] || { label: g.m || '' }).label.toLowerCase();
+          hudRows.push({ l: g.gone ? g.n + (g.n > 1 ? ' sections came down' : ' section came down') : (g.by ? nm3(g.by) : 'Someone') + ' finished ' + g.n + ' ' + mat + (g.n > 1 ? ' sections' : ' section'), r: 'Y' + c.year + ' ' + SEASONS[c.season].slice(0, 3) + ' d' + c.sday, wrap: false }); } }
     }
     if (hudTab === 'tech') {
       // discovered technology: what the colony knows (and what it lets people do), what is within reach and how far along it is, and what is still out of sight
@@ -7751,8 +7773,8 @@ class Component extends DCLogic {
       vitalsClick: () => this.setState({ hudTab: 'colony' }),
       res: resList.map((q) => ({ label: q.l, num: String(q.v), spark: q.sp, numStyle: 'min-width: 34px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: ' + (q.warn ? '#ff9a8a' : '#e9dcc8'), dot: 'display: inline-block; width: 8px; height: 8px; border: 1px solid #1c110b; background: ' + q.c })),
       tabs: [hudBtn('colony', 'Colony'), hudBtn('stock', 'Stock'), hudBtn('works', 'Works'), hudBtn('goals', 'Goals'), hudBtn('events', 'Events'), hudBtn('wild', 'Wildlife'), hudBtn('tech', 'Tech')],
-      isTech: hudTab === 'tech', tl: hudTl,
-      open: !!hudTab, title: { colony: 'Colony', stock: 'Stockpile', goals: 'Goals', events: 'Events', wild: 'Wildlife', tech: 'Technology' }[hudTab] || '',
+      isTech: hudTab === 'tech', tl: hudTl, hasStats: hudStats.length > 0, stats: hudStats,
+      open: !!hudTab, title: { colony: 'Colony', stock: 'Stockpile', goals: 'Goals', events: 'Events', wild: 'Wildlife', tech: 'Technology', works: 'Structures' }[hudTab] || '',
       rows: hudRows.map((q) => ({ ...q, rowStyle: rowSt + (q.on ? '; background: rgba(255,210,63,0.18)' : '') + (q.pick ? '; cursor: pointer' : '') + (q.done ? '; opacity: 0.6' : ''), pick: q.pick || (() => {}), hasB: !!q.b1, hasB4: !!q.b4, lStyle: q.wrap ? 'flex: 1; min-width: 0; white-space: normal; color: #b8a890; font-size: 11px; line-height: 15px; padding-bottom: 3px' : 'flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap', b1: q.b1 || barO(0, '#000'), b2: q.b2 || barO(0, '#000'), b3: q.b3 || barO(0, '#000'), b4: q.b4 || barO(0, '#000') })),
       empty: hudRows.length === 0,
       goalsDone: hudTab === 'goals' ? GOALS.filter((g) => g[1]).length + '/' + GOALS.length : '',
