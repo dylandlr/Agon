@@ -3063,3 +3063,21 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - Screenshots: docs/chrome-candidates/phase4_layers_*.png.
 - Next Phase 4: relationship beams on Inspector Bonds hover; event grammar (repelled-attack recoil,
   defection walk-out).
+
+## UI Phase 4 (part 3) — Bonds in the Inspector + relationship lines (render-only)
+- The Inspector had no Bonds view (Phase 2 planned "Inspector v2, Bonds tab first"; only the Chronicle
+  shipped). New Bonds section above Orders: the selected colonist's top 3 warm ties (warmth >= 0.4) and
+  top 2 cold ones (< 0), each with a word: close (>= 1.5), friendly, wary, feud (<= -1). Reads a.relc.
+- "Show on map" draws lines from the colonist to each tie: warm = solid moss, cold = dashed (feud in
+  blood red, wary muted), width by strength, ring at the far end. Pattern and word carry the meaning,
+  not colour alone. Toggle state s.beams is UI state; nothing in the sim reads it.
+- Verified: temperate21 byte-MATCH ab_rare B with lines on mid-run (6000 ticks total). The cold-line
+  screenshot uses a hand-set feud in a throwaway page (no living colonist had a cold tie at t3000);
+  that page was not used for any hash check.
+- Test lessons: camera follow needs zoom > 1 and live frames, so screenshots now fit the whole
+  80x25-tile world in a 3100px viewport and crop; selection is never -1 in the game (a test that set
+  it caused the only page error seen).
+- Screenshots: docs/chrome-candidates/phase4_bonds_*.png.
+- Remaining Phase 4: event grammar (repelled-attack recoil, defection walk-out). Repelled attacks
+  are not in state today (spec: "currently invisible in state") — a sim-side marker, so it needs
+  its own panel-tested round, not render-only.
