@@ -40,7 +40,7 @@ Random and scripted, as in `../01_minimal_baseline/results/baselines.json`. Ends
 
 ## Success criteria
 
-Written 2026-12-01 about 10 minutes after the runs started, before any result was seen. On the
+Written 2026-12-01 just after the first run started, before any result was seen. On the
 held-out worlds (seed 12345, stochastic play), per alpha:
 - **Striking (main measure):** strikes on agents per 1,000 agent-ticks, share of strikes that kill,
   violence share of deaths.
