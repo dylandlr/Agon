@@ -172,7 +172,7 @@ resumed to update 2441, 19,996,672 agent-steps, 245 rows. `param_spread` at most
 
 | Held-out (stochastic) | `s0` at 10M | `s0` at 20M | `s1` (10M) |
 | --- | --- | --- | --- |
-| Living ticks per death (mean of the 8 individuals; range) | 367 (234–501) | 390 (243–596) | 320 (200–426) |
+| Living ticks per death (all living ticks / all deaths; range over individuals) | 366 (234–501) | 386 (243–596) | 319 (200–426) |
 | Mean age at death | 317 | 313 | 283 |
 | Worlds with a survivor at year end | 16% | 22% | 16% |
 | Deaths by violence / thirst | 55% / 14% | 60% / 10% | 52% / 16% |

@@ -12,7 +12,7 @@
 ## Question
 
 With one shared policy (02), every agent learns to drink, but survival stays where 01 left it
-(living ticks per death 320–390) because the agents kill each other at the water camp: violence is
+(living ticks per death 319–386) because the agents kill each other at the water camp: violence is
 over half of all deaths. Two explanations, one run each way:
 - **Conflict:** how much survival does violence cost? Make strikes on agents harmless and see what
   the same learner, reward and world can reach. A ceiling, not a treatment.
@@ -56,8 +56,10 @@ death on the same worlds); scripted forager in a group of 8: 1,170.
 
 ## Success criteria
 
-Set before the runs. On the held-out worlds (seed 12345, stochastic play):
-- **Harmless strikes:** how far living ticks per death rise over 02's 320–390. Above one agent
+Not set in advance: the overnight plan fixed the runs and the question each answers, but this section
+and the list of outcomes under Question were written after the results (corrected 2026-12-01). On the
+held-out worlds (seed 12345, stochastic play):
+- **Harmless strikes:** how far living ticks per death rise over 02's 319–386. Above one agent
   alone (1,433) would mean the world rewards groups once violence is gone.
 - **Group reward:** violence share of deaths, and living ticks per death against both the baseline
   and the harmless ceiling.
@@ -105,7 +107,7 @@ Baseline columns are 02's runs.
 
 | | Shared `s0` (20M) / `s1` | Group reward `s0` / `s1` | Harmless strikes `s0` / `s1` |
 | --- | --- | --- | --- |
-| Living ticks per death (mean of the 8 individuals) | 390 / 320 | **776 / 1,261** | **2,239 / 2,361** |
+| Living ticks per death (all living ticks / all deaths) | 386 / 319 | **773 / 1,255** | **2,219 / 2,331** |
 | Range across individuals | 243–596 / 200–426 | 658–980 / 1,086–1,434 | 1,851–2,753 / 1,824–2,986 |
 | Mean age at death | 313 / 283 | 669 / 828 | 1,042 / 1,120 |
 | Worlds with a survivor at year end | 22% / 16% | 16% / 41% | **59% / 59%** |
@@ -129,7 +131,7 @@ no world with a survivor except shared `s0`): the policies rely on their randomn
 **Behavior** (`results/analysis_a8.json`):
 - **Group reward:** strikes almost vanish (0.1% of actions); touching appears (14–15% of actions,
   against ~0% for the shared selfish policy). Agents stay together (93–94%) and huddle through
-  winter nights. The main cost is thirst in `s0`: 138 thirst deaths, half of them agents that never
+  winter nights. Thirst is the main cause of death in `s0`: 138 thirst deaths, half of them agents that never
   drank, 56% of them 8 or more cells from water. Thirst is also the top cause in training (49–57%),
   so it is not specific to the held-out worlds.
 - **Harmless strikes:** agents strike each other constantly (7% of actions, ~31,000–34,000 strikes
@@ -141,16 +143,22 @@ no world with a survivor except shared `s0`): the policies rely on their randomn
 - **Conflict is what caps survival in this world.** Remove the damage of strikes and the same
   learner, same reward, same world gives about 6x the living ticks per death, 59% of worlds with
   a survivor, and 40% of individuals alive at year end. Groups then outlive one agent alone by
-  about 1.6x (2,300 vs 1,433): huddling through winter pays, so the world does reward groups.
+  about 1.6x (2,300 vs 1,433): the world does reward groups
+  (the likely reason, huddling through winter, was not tested).
   Selfish agents that can kill do not get there.
-- **Group reward removes the violence and brings out cooperation, but recovers only part of the
-  gap.** Killing stops, huddling (82–83%) and gifts (~15x) appear, and living ticks per death
-  double to quadruple. It stays below the harmless ceiling (776–1,261 vs ~2,300), mostly through
-  thirst. A likely reason: with alpha = 1 an agent's own drinking is worth one eighth of its reward,
-  and the critic is weakest here (explained variance 0.06–0.19), so individual upkeep is learned
-  poorly. Untested.
+- **Group reward removes the violence but recovers only part of the gap.** Killing stops, huddling
+  (82–83%) and gifts (~15x) rise, and living ticks per death go up 2–4x. It stays below the harmless ceiling (773–1,255 vs ~2,300). Thirst
+  is the main cause only in `s0` (57% of deaths; 25% in `s1`), and why is untested: an agent's own
+  alive and death terms are diluted to one eighth, but its return still ends at its own death
+  (`agent_done` in `ppo_multi.py`), so dying also forfeits future group reward. The critic is weak in
+  both treatments (explained variance 0.06–0.19, and 0.11–0.16 with harmless strikes).
+- **Cooperation is not specific to group reward.** Selfish agents with harmless strikes huddle as
+  much (87–88%) and also give gifts (0.5–0.7 per 1,000 agent-ticks), so these may follow from
+  living together peacefully. Huddling counts only agents alive on winter nights, when few selfish
+  agents are left, and has no random baseline. Predator deterrence (0.94 / 1.45 per 1,000
+  agent-ticks) is in one seed close to random play (0.80).
 - **Not seen in any condition:** cooperative hunting of large prey (0–3 kills per evaluation).
-- **Open questions:** why group reward loses agents to thirst (dose of alpha, critic, or wandering
+- **Open questions:** why one group-reward seed loses agents to thirst (dose of alpha, critic, or wandering
   with the group); why harmless strikes persist (no cost, so no pressure to unlearn, or a signal);
   whether violence falls under kin reward or reproduction without fully shared reward.
 
@@ -162,7 +170,7 @@ changes the world, not the agents: it is a ceiling, not a treatment.
 Options (not yet chosen):
 - **Alpha dose** (0.25, 0.5): how much shared reward is needed to stop the killing, and whether a
   partial dose keeps individual upkeep (thirst).
-- **Centralized critic** (the other half of MAPPO): the critic is weakest under group reward.
+- **Centralized critic** (the other half of MAPPO): the critic is weak under group reward and harmless strikes alike.
 - **Exact parameter sharing in `lifesim/ppo_multi.py`** (with the partner; changes `code_version`).
 - **Reproduction (03)** with kin reward: relatedness-weighted alpha, the evolutionary version of
   the group reward that worked here.

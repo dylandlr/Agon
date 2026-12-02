@@ -1,4 +1,4 @@
-# Project status: Agon: Eos (as of 2026-11-09)
+# Project status: Agon: Eos (as of 2026-11-09, corrected 2026-12-01)
 
 Written to inform the literature survey and the status write-up. It covers what has changed since
 the proposal (`Project Proposal.pdf`, Dylan De La Rosa and Preston Piercey), which experiments have
@@ -15,9 +15,9 @@ kill each other at the water. Sharing one policy across agents fixed the learnin
 agent learns, survival is even) but not survival: violence rose to over half of deaths. Two
 follow-ups separate the causes: with strikes made harmless, the same learner survives about 6x
 longer and groups outlive a lone agent (the world rewards groups); with a fully shared group reward
-(α = 1), violence nearly disappears and the first cooperative behaviors appear (winter huddling,
-gifts, predator deterrence), with survival 2–4x the selfish baseline but still short of the
-no-violence ceiling. That is early support for the proposal's hypothesis that social reward
+(α = 1), violence nearly disappears and survival is 2–4x the selfish baseline, still short of the
+no-violence ceiling. Huddling and gifts rise, but they also rise for selfish agents with harmless
+strikes, so they are not evidence for group reward specifically. That is early support for the proposal's hypothesis that social reward
 increases survival and global reward, on a simplified world, two seeds, and α ∈ {0, 1} only.
 
 ## The proposal in brief
@@ -81,7 +81,7 @@ per world-day.
 
 | | Random | Scripted | 01 IPPO (3 seeds) | 02 shared (2) | 04 group reward α = 1 (2) | 04 harmless strikes (2) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Living ticks per death | 190 | 1,171 | 294 / 442 / 385 | 390 / 320 | 776 / 1,261 | 2,239 / 2,361 |
+| Living ticks per death | 190 | 1,171 | 294 / 442 / 385 | 386 / 319 | 773 / 1,255 | 2,219 / 2,331 |
 | Mean age at death | 206 | 831 | 276 / 351 / 337 | 313 / 283 | 669 / 828 | 1,042 / 1,120 |
 | Worlds with a survivor at year end | 0% | 41% | 9% / 38% / 19% | 22% / 16% | 16% / 41% | 59% / 59% |
 | Global reward per world-day | −2.50 | 0.48 | −0.74 / −0.38 / −0.48 | −0.50 / −0.72 | 0.07 / 0.31 | 0.77 / 0.63 |
@@ -90,7 +90,7 @@ per world-day.
 | Winter huddling | | | ~0 | 15% / 0% | 83% / 82% | 88% / 87% |
 
 One agent alone, same learner and world (`solo_s0`): 1,433 living ticks per death. Scripted
-forager alone: 570. 02's `s0` here is at 20M; at 10M it was 367 living ticks per death.
+forager alone: 570. 02's `s0` here is at 20M; at 10M it was 366 living ticks per death.
 
 ## Key findings so far
 
@@ -112,10 +112,12 @@ forager alone: 570. 02's `s0` here is at 20M; at 10M it was 367 living ticks per
 5. **Violence is what caps survival (04).** With harmless strikes, the same learner, reward and
    world give about 6x the living ticks per death, 59% of worlds with a survivor and 40% of agents
    alive at year end; groups then outlive a lone agent by about 1.6x.
-6. **Group reward stops the killing and brings out cooperation, partly (04).** At α = 1 violence is
-   0–1% of deaths, winter huddling 82–83%, gifts about 15x, predator deterrence 2–3x, global reward
-   positive; living ticks per death 2–4x the selfish baseline but below the harmless ceiling,
-   mostly through thirst (57% of deaths in one seed; half of those agents never drank).
+6. **Group reward nearly stops the killing and recovers part of the survival gap (04).** At α = 1 violence is
+   0–1% of deaths, winter huddling 82–83%, gifts about 15x, predator deterrence 2–3x 02's
+   (0.94 in one seed, near random's 0.80), global reward positive; living ticks per death 2–4x the
+   selfish baseline but below the harmless ceiling. Thirst is 57% of deaths in one seed, 25% in the
+   other. Huddling (87–88%) and gifts (0.5–0.7 per 1,000) are also high with harmless strikes and
+   selfish reward, so they may come from living together peacefully rather than from group reward.
 7. **Not seen anywhere:** sustained cooperative hunting of large prey (0–3 kills per evaluation),
    though the world makes two hunters much faster than one.
 8. **Policies depend on their randomness:** greedy (most likely action) play is worse than sampling
@@ -150,10 +152,12 @@ the one adding this file; everything after `74491f4` is not yet pushed (see Admi
   per update, then weights and Adam moments are averaged. Measured drift between agents within an
   update stayed ≤ 0.00024 per weight in every run, so it behaves close to true sharing. The critic
   is still local (no centralized critic).
-- **Group reward on a shared policy is a fully cooperative team reward.** With α = 1 and shared
-  weights, all agents optimize the same objective; an agent's own drinking is worth one eighth of
-  its reward, which may explain the thirst deaths (untested). The critic is weakest there
-  (explained variance 0.06–0.19, against 0.20–0.33 in 01 and 0.45 alone).
+- **Group reward on a shared policy is close to a fully cooperative team reward, with one
+  exception.** At α = 1 all agents get the same per-tick reward, but an agent's return ends at its
+  own death (`agent_done` in `ppo_multi.py`), so dying forfeits future group reward and what happens
+  to the group afterwards is not credited. Why one seed loses many agents to thirst is untested. The
+  critic is weak in both 04 conditions (explained variance 0.06–0.19 with group reward, 0.11–0.16
+  with harmless strikes, against 0.20–0.33 in 01 and 0.45 alone).
 - **The harmless-strike run is an ablation of the world, not a treatment**: strikes on agents still
   happen (agents strike constantly, ~90 per 1,000 agent-ticks) but deal no damage. It gives a
   ceiling for any intervention against violence.
