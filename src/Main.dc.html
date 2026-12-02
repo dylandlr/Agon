@@ -6367,10 +6367,19 @@ class Component extends DCLogic {
           a.brO = brOpt; /* applied after the rules have also decided (below), so the log always holds the rules' label for the state the brain is in (DAgger) */
         }
       }
-      if (a.sat < pE) a.eatM = true; else if (a.sat >= pEF) a.eatM = false;
-      if (a.hyd < pD) a.drM = true; else if (a.hyd >= 0.85) a.drM = false;
+      /* PFALL (opt-in AGON_P.pfall; Dyl: colonists still make mistakes, "too dumb or distracted"): the decision to START eating or drinking
+         uses PERCEIVED fullness and thirst. Absorbed workers (industrious / curious), the frightened (stress) and the dull (low intel) feel
+         fine for longer and set out late. Stopping, waking and the emergency switch still use the true body state. */
+      let sP = a.sat, hP = a.hyd;
+      if (PP.pfall && !a.fac && a.build !== 'child') {
+        const P8 = a.pers || [], busy = a.act && a.act !== 'wander' && a.act !== 'sleep' && a.act !== 'eat' && a.act !== 'drink' ? 1 : 0;
+        const slip = busy * 0.5 * ((P8[5] ?? 0.5) + (P8[2] ?? 0.5)) * (PP.brainAbsorb ?? 0.12) + Math.max(0, (a.stress || 0) - 0.5) * (PP.brainFear ?? 0.2) + (PP.dull ?? 0.1) * Math.max(0, 1 - (a.g.intel || 1));
+        sP = Math.min(1, a.sat + slip); hP = Math.min(1, a.hyd + slip);
+      }
+      if (sP < pE) a.eatM = true; else if (a.sat >= pEF) a.eatM = false;
+      if (hP < pD) a.drM = true; else if (a.hyd >= 0.85) a.drM = false;
       // one need at a time: when hungry and thirsty at once, pick the lower one and keep that choice for 12 ticks, so the colonist walks to one place instead of thrashing between food and water as the two values cross
-      const needE0 = a.sat < pE || (a.eatM && a.sat < pEF), needD0 = a.hyd < pD || (a.drM && a.hyd < pDF);
+      const needE0 = sP < pE || (a.eatM && a.sat < pEF), needD0 = hP < pD || (a.drM && a.hyd < pDF);
       if (needE0 && needD0 && (!(a.ncT > tick) || Math.min(a.sat, a.hyd) < 0.12)) { a.nc = a.sat <= a.hyd - 0.05 ? 'eat' : a.hyd <= a.sat - 0.05 ? 'drink' : (a.nc || 'eat'); a.ncT = tick + 12; }
       let needE = needE0 && !(needD0 && a.nc === 'drink' && a.ncT > tick), needD = needD0 && !(needE0 && a.nc === 'eat' && a.ncT > tick);
       // action-outcome check (monitor): when a need is urgent and sixteen ticks of whatever the colonist was doing have not improved it, the approach is failing, whatever the cause (no route, a hunt that never lands, flip-flopping between far targets).

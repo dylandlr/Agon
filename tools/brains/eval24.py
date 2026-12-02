@@ -13,12 +13,13 @@ def one(job):
     extra = {k: (v if k == 'personal' else float(v)) for k, v in kv.items() if k in ('personal', 'plr')}
     tau = float(kv.get('tau', 1.0))
     P = {'paused': 1, 'headless': 1}
-    if src != 'rules':
+    if src == 'rules': P.update({k: float(v) for k, v in kv.items()})  # e.g. rules:pneed=1:pfall=1
+    else:
         P['brain'] = {**json.load(open(src)), 'tau': tau, 'follow': 1, **extra}
         if 'absorb' in kv: P['brainAbsorb'] = float(kv['absorb'])
         if 'fear' in kv: P['brainFear'] = float(kv['fear'])
     r = run(b, s, P); r.pop('log', None); r.update(arm=name, biome=b, seed=s)
-    if src == 'rules': r['ref_match'] = r['hash'] == REF[(b, s)]['hash']
+    if src == 'rules' and not kv: r['ref_match'] = r['hash'] == REF[(b, s)]['hash']
     print(name, b, s, 'alive', r['alive'], 'dead', r['dead'], 'starve', r['starve'], 'thirst', r['thirst'], r.get('ref_match', ''), r['errs'], flush=True)
     out.append(r); json.dump(out, open(out_path, 'w'))
 with ThreadPoolExecutor(2) as ex: list(ex.map(one, [(n, s, w) for n, s in arms for w in WORLDS]))

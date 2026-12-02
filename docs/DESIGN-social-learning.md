@@ -345,3 +345,11 @@ Options:
    the skill's structure stays hand-written, only its timing is learned.
 2. Keep the full learned replacement and accept ~25-30% fewer survivors (could be offset elsewhere, e.g. food abundance).
 3. Keep debugging the hand-off: diminishing returns; no single fix found >2 colonists/world.
+
+## 21. Option 1: learned / personal TIMING inside the rules (iterate-refine, max 3 rounds)
+Criteria (24 worlds): (1) alive >= 90% of rules (>= 314); (2) per-colonist meal-start fullness sd >= 0.05 and some trait
+|r| >= 0.3; (3) needs deaths > 398 and <= 458, the extra coming from distracted / dull colonists; (4) rules-off hashes
+match; (5) no errors.
+Round 1 build: PNEED (prudence sets margin and meal size, r82) + PFALL (opt-in AGON_P.pfall): the START of eating or
+drinking uses perceived fullness / hydration (absorption while busy, fear above stress 0.5, dullness 0.1 x (1 - intel));
+stopping, waking and the emergency switch use the true body state. Arms: pneed, pneed + pfall.
