@@ -6344,7 +6344,7 @@ class Component extends DCLogic {
           const OPTS = ['none', 'eat', 'drink', 'sleep'], cur = a.brO, crit = a.sat < 0.15 || a.hyd < 0.15;
           const keep = BN.follow && ((cur === 'eat' && a.sat < pEF && !(a.hyd < 0.15)) || (cur === 'drink' && a.hyd < 0.85 && !(a.sat < 0.15)) || (cur === 'sleep' && a.ene < 0.9 && !(crit && a.ene >= 0.15)));
           let k, dcd = 1;
-          if (keep) { k = OPTS.indexOf(cur); dcd = 0; }
+          if (keep) { k = OPTS.indexOf(cur); dcd = 0; a._bf = null; /* DAgger under follow-through: only label the ticks where the brain actually chooses */ }
           else {
             if (PLm) { /* close the previous option: credit it with the drive reduction it achieved, then update this colonist's own weights */
               const pl = a.pl, d1 = drv0(a.sat, a.hyd, a.ene);

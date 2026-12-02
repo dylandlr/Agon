@@ -287,3 +287,16 @@ features. Learned during life by REINFORCE on drive REDUCTION over each finished
 rate x intel gene. (Reward on drive level instead would teach that eating is bad: one only eats when hungry.)
 Smoke, temperate21 3000 ticks, plr 0.05: no errors; 60-500 updates per colonist; C colonists raised drink bias and
 thirst pull most (they learn to drink more, the base's weakness), but |w| <= 0.2. Panel: A, C at plr 0.05 and 0.25.
+Panel result (24 worlds, tau 1.0; one run per world, per-world sd of the difference ~4.5, so +-2/world is the bar):
+| arm | alive | vs follow, mean/world | starvation | thirst |
+|---|---|---|---|---|
+| C, plr 0.05 | 235 | -1.0 | 328 | 139 |
+| C, plr 0.25 | 224 | -1.5 | 334 | 128 |
+| A, plr 0.05 | 252 | -0.3 | 322 | 133 |
+| A, plr 0.25 | 268 | +0.4 | 358 | 140 |
+No arm moves survival measurably. Every brain trades a few thirst deaths for starvation; needs deaths stay ~460 for all
+brains vs 398 for the rules. In-life learning gets too weak a signal: the cost of drinking late accrues over many
+one-tick 'carry on' options, each only slightly worse.
+Likelier root cause of the thirst gap: the base was cloned PER TICK (labels mostly "keep doing what you are doing"),
+while under follow-through only START decisions matter. Next: DAgger on start decisions only (dagger_follow.py: the
+brain plays with follow on; kept ticks are not logged).
