@@ -1,8 +1,8 @@
-"""Evaluate brains vs rules on canonical worlds. Rules reference comes from the shipped panel (ab_def2 arm B)."""
+"""Evaluate brains vs rules on canonical worlds. Rules reference: ref_rules.json."""
 import json, sys
 from concurrent.futures import ThreadPoolExecutor
 from run_world import run
-R = {(r['biome_'], r['seed']): r for r in json.load(open('/tmp/mar/ab_def2.json'))['B']}
+R = {(r['biome_'], r['seed']): r for r in json.load(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'ref_rules.json')))['B']}
 WORLDS = [('temperate', 21), ('desert', 21), ('tundra', 21), ('alpine', 3)]
 brain = json.load(open(sys.argv[1])); taus = [float(t) for t in sys.argv[2].split(',')]; out = []
 def one(j):

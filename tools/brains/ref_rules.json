@@ -1,0 +1,221 @@
+{
+"note": "rules reference, 24 held-out worlds x 6000 ticks, after the trade-of-places fix (3a63b61)",
+"B": [
+{
+"biome_": "alpine",
+"seed": 3,
+"hash": "vv97bk",
+"alive": 6,
+"dead": 27,
+"starve": 21,
+"thirst": 1
+},
+{
+"biome_": "alpine",
+"seed": 21,
+"hash": "1rfxdhk",
+"alive": 0,
+"dead": 27,
+"starve": 3,
+"thirst": 2
+},
+{
+"biome_": "badlands",
+"seed": 3,
+"hash": "1x4iera",
+"alive": 23,
+"dead": 14,
+"starve": 9,
+"thirst": 0
+},
+{
+"biome_": "badlands",
+"seed": 21,
+"hash": "1jhhw85",
+"alive": 24,
+"dead": 9,
+"starve": 0,
+"thirst": 1
+},
+{
+"biome_": "desert",
+"seed": 3,
+"hash": "18gv9qh",
+"alive": 16,
+"dead": 28,
+"starve": 13,
+"thirst": 0
+},
+{
+"biome_": "desert",
+"seed": 21,
+"hash": "1jzlbee",
+"alive": 24,
+"dead": 13,
+"starve": 6,
+"thirst": 1
+},
+{
+"biome_": "forest",
+"seed": 3,
+"hash": "1ioe01n",
+"alive": 5,
+"dead": 37,
+"starve": 30,
+"thirst": 1
+},
+{
+"biome_": "forest",
+"seed": 21,
+"hash": "14wlzp2",
+"alive": 7,
+"dead": 27,
+"starve": 22,
+"thirst": 4
+},
+{
+"biome_": "grassland",
+"seed": 3,
+"hash": "ez6zxv",
+"alive": 18,
+"dead": 17,
+"starve": 17,
+"thirst": 0
+},
+{
+"biome_": "grassland",
+"seed": 21,
+"hash": "1ht7sfc",
+"alive": 19,
+"dead": 22,
+"starve": 18,
+"thirst": 2
+},
+{
+"biome_": "highlands",
+"seed": 3,
+"hash": "4fd8fz",
+"alive": 14,
+"dead": 33,
+"starve": 21,
+"thirst": 2
+},
+{
+"biome_": "highlands",
+"seed": 21,
+"hash": "1rnnc0t",
+"alive": 11,
+"dead": 26,
+"starve": 21,
+"thirst": 0
+},
+{
+"biome_": "jungle",
+"seed": 3,
+"hash": "1ahlljx",
+"alive": 6,
+"dead": 28,
+"starve": 22,
+"thirst": 3
+},
+{
+"biome_": "jungle",
+"seed": 21,
+"hash": "wciadz",
+"alive": 3,
+"dead": 43,
+"starve": 26,
+"thirst": 2
+},
+{
+"biome_": "savanna",
+"seed": 3,
+"hash": "14w93gx",
+"alive": 9,
+"dead": 25,
+"starve": 16,
+"thirst": 2
+},
+{
+"biome_": "savanna",
+"seed": 21,
+"hash": "fgrdmt",
+"alive": 24,
+"dead": 18,
+"starve": 5,
+"thirst": 0
+},
+{
+"biome_": "temperate",
+"seed": 3,
+"hash": "7nol3i",
+"alive": 12,
+"dead": 19,
+"starve": 18,
+"thirst": 1
+},
+{
+"biome_": "temperate",
+"seed": 21,
+"hash": "zfey58",
+"alive": 24,
+"dead": 8,
+"starve": 2,
+"thirst": 1
+},
+{
+"biome_": "tundra",
+"seed": 3,
+"hash": "nfzvrq",
+"alive": 5,
+"dead": 30,
+"starve": 11,
+"thirst": 2
+},
+{
+"biome_": "tundra",
+"seed": 21,
+"hash": "1hsyr0k",
+"alive": 11,
+"dead": 26,
+"starve": 15,
+"thirst": 0
+},
+{
+"biome_": "volcanic",
+"seed": 3,
+"hash": "1f0oqog",
+"alive": 15,
+"dead": 28,
+"starve": 23,
+"thirst": 0
+},
+{
+"biome_": "volcanic",
+"seed": 21,
+"hash": "18mai1p",
+"alive": 18,
+"dead": 20,
+"starve": 18,
+"thirst": 0
+},
+{
+"biome_": "wetland",
+"seed": 3,
+"hash": "b8tko7",
+"alive": 11,
+"dead": 23,
+"starve": 18,
+"thirst": 1
+},
+{
+"biome_": "wetland",
+"seed": 21,
+"hash": "6y5u89",
+"alive": 16,
+"dead": 22,
+"starve": 20,
+"thirst": 2
+}
+]
+}

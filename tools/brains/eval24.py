@@ -1,9 +1,9 @@
 """All 24 held-out worlds (12 biomes x seeds 3, 21), 6000 ticks, for several arms. Usage: eval24.py out.json name=brain.json|rules ...
-Rules runs are checked against the shipped reference hash (ab_def2 arm B)."""
+Rules runs are checked against ref_rules.json (rules after the trade-of-places fix)."""
 import json, sys
 from concurrent.futures import ThreadPoolExecutor
 from run_world import run
-REF = {(r['biome_'], r['seed']): r for r in json.load(open('/tmp/mar/ab_def2.json'))['B']}
+REF = {(r['biome_'], r['seed']): r for r in json.load(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'ref_rules.json')))['B']}
 WORLDS = sorted(REF); out_path = sys.argv[1]; arms = [a.split('=', 1) for a in sys.argv[2:]]; out = []
 def one(job):
     name, src, (b, s) = job

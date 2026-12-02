@@ -3,7 +3,7 @@ with the TRUE fullness / hydration at that moment, then reports the spread betwe
 Usage: AGON_PAGE=... meal_starts.py '{"pneed":1}' biome seed [biome seed ...]"""
 import json, sys, os, numpy as np
 from playwright.sync_api import sync_playwright
-PAGE = os.environ.get('AGON_PAGE', 'file:///tmp/ab3/app_zoom/Agon.html'); P = {'paused': 1, 'headless': 1, **json.loads(sys.argv[1])}
+PAGE = os.environ.get('AGON_PAGE', 'file:///tmp/ab4/app_zoom/Agon.html'); P = {'paused': 1, 'headless': 1, **json.loads(sys.argv[1])}
 W = [(sys.argv[i], int(sys.argv[i + 1])) for i in range(2, len(sys.argv), 2)]
 JS = """(T) => { const g = window.__agon; g.setState({ playing: false }); const prev = {}, rec = {};
   for (let i = 0; i < T; i++) { g.advance();

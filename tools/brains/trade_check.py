@@ -3,7 +3,7 @@ Usage: AGON_PAGE=... trade_check.py biome seed [biome seed ...]"""
 import json, os, sys
 from concurrent.futures import ThreadPoolExecutor
 from playwright.sync_api import sync_playwright
-PAGE = os.environ.get('AGON_PAGE', 'file:///tmp/ab3/app_zoom/Agon.html'); W = [(sys.argv[i], int(sys.argv[i + 1])) for i in range(1, len(sys.argv), 2)]
+PAGE = os.environ.get('AGON_PAGE', 'file:///tmp/ab4/app_zoom/Agon.html'); W = [(sys.argv[i], int(sys.argv[i + 1])) for i in range(1, len(sys.argv), 2)]
 def go(w):
     with sync_playwright() as pw:
         b = pw.chromium.launch(); pg = b.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))

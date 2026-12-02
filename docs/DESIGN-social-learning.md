@@ -391,3 +391,13 @@ Watch builds (tools/brains/make_watch.py): same build, settings injected, openin
 rules). Per-world spread behind the 92%: -12 jungle3, -12 temperate21 (rules 23 alive, 3 starved; new 11 alive, 24
 starved), -11 savanna3 ... +8 alpine3, +8 highlands3. Temperate21 is the most informative watch: a mild world where the
 new timing collapses.
+
+## 22. Collision: trading places (r?, default on)
+Walls, boulders, loose stones, furniture, temporary rubble, water, mountain, lava, cliff and ravine block movement;
+one creature per tile; diagonal steps cannot squeeze between two blocked tiles (canStep and the pathfinder both check);
+cliffs are climbable by ability. Gap fixed: when a walker traded places with a standing colonist or shoved a calm animal,
+the walker's stamina / injury climb check and the displaced creature's step back were never checked, so a creature could
+be pushed up a slope it cannot climb. Now both moves must be legal steps (tradeOK; canStep gained a `free` flag that
+skips only the occupied-tile test). Refused trades over 6000 ticks: temperate21 1, alpine3 11, highlands3 46, jungle3 11.
+24 worlds: 321 alive vs 349 before (-1.2 / world, per-world sd 4.7: inside noise); needs deaths 403 vs 398; no errors.
+21 of 24 worlds now play out differently, so tools/brains/ref_rules.json replaces the old /tmp reference; scripts read it.
