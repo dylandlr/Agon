@@ -353,3 +353,10 @@ match; (5) no errors.
 Round 1 build: PNEED (prudence sets margin and meal size, r82) + PFALL (opt-in AGON_P.pfall): the START of eating or
 drinking uses perceived fullness / hydration (absorption while busy, fear above stress 0.5, dullness 0.1 x (1 - intel));
 stopping, waking and the emergency switch use the true body state. Arms: pneed, pneed + pfall.
+Round 1 (24 worlds): pneed 334 alive (96%), needs deaths 385; pneed + pfall 337 (97%), needs deaths 461 (starvation 428,
+thirst 33). Rules-off hashes match; no errors. Personality (temperate21 + desert21, 18 colonists with >= 3 starts):
+meal-start fullness sd 0.043, drink-start sd 0.078; industrious r = -0.51 with meal start (absorption); prudence r = 0.07.
+Scorecard: (1) pass; (2) borderline, small sample, and the intended prudence effect is invisible; (3) 461 vs cap 458 and
+attribution unmeasured; (4) pass; (5) pass. The 3-death overshoot is noise-sized: not tuned for.
+Round 2: widen prudence (AGON_P.prudW margin spread 0.5 -> 1.0, prudWE meal-size spread 0.1 -> 0.2; defaults = r82);
+measure on 6 worlds; attribution = traits of colonists who died of hunger / thirst vs everyone else.
