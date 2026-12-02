@@ -328,3 +328,20 @@ thirst deaths 11 -> 7.
 The remaining deaths follow a chain: a long walk to food while fullness hits 0, energy collapses to ~0, sleep never
 restores it, and the exhausted are exempt from waking (also true in the rules). So what is left is edge-case plumbing
 between the brain's choice and the game's execution, not the decisions themselves (95% agreement with the rules).
+Wake fix result (24 worlds): 231 alive, thirst 153 (switch: 261 / 138). No gain; the grassland21 drop was that world's
+noise. Kept, since it is the rules' own wake rule, but it is not the answer.
+
+## 20. Where the learned-survival experiment stands (stop point for Dyl's decision)
+Five fixes after follow-through (RL, in-life personal layer, fallibility off, start-decision DAgger, lower-need switch,
+wake rule) each landed inside per-world noise. Every brain sits at 231-270 alive vs the rules' 349 (66-77%), needs deaths
+~440-480 vs 398. The brain agrees with the rules' decisions ~95% of the time; the loss lives in the hand-off between a
+learned choice and the rules' execution machinery (one-need commitment, failing-approach monitor, wake rules, emergency
+overrides), each of which has to be re-derived inside follow-through, and each recovers little alone.
+Options:
+1. Learned TIMING inside the rules (recommended): keep every rule mechanism; the brain (or each colonist's personal
+   knobs) sets only WHEN to start: the eat / drink / sleep thresholds pE, pD, slpThr. Personality and fallibility act on
+   those thresholds. PNEED (r82, opt-in, never paneled) is the hand-set version of this. Expected survival near the rules;
+   personality-dependent; mistakes traceable (late thresholds, absorption, fear). Gives up "no hard-coded survival skill":
+   the skill's structure stays hand-written, only its timing is learned.
+2. Keep the full learned replacement and accept ~25-30% fewer survivors (could be offset elsewhere, e.g. food abundance).
+3. Keep debugging the hand-off: diminishing returns; no single fix found >2 colonists/world.
