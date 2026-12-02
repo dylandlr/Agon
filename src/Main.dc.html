@@ -1938,7 +1938,7 @@ const WINDOWS = new Set([...CAMP.windows.map(ck), ...(ANX ? ANX.windows.map(ck) 
 const DOORS = [...doors].map((k) => { const [x, y] = k.split(',').map(Number); return { x, y, axis: WALLS.has(key(x, y - 1)) && WALLS.has(key(x, y + 1)) ? 'v' : 'h' }; });
 for (const [x, y] of [...TABLE, ...CRATES, HEARTH, ...STOOLS, ...SHELVES, ...BENCH, ...BARRELS]) BLOCK.add(key(x, y));
 const doorOpen = (st, d) => st.agents.some((a) => a.alive && Math.max(Math.abs(a.x - d.x), Math.abs(a.y - d.y)) <= 1);
-const blocked = (x, y) => { const t = terAt(x, y); return (t === 2 && !!(window.AGON_P && window.AGON_P.solidForest)) || t === 4 || t === 5 || t === 8 || t === 12 || t === 13 || BOUL.has(key(x, y)) || WALLS.has(key(x, y)) || BLOCK.has(key(x, y)); };
+const blocked = (x, y) => { const t = terAt(x, y); return (t === 2 && !!(window.AGON_P && window.AGON_P.solidForest)) || t === 4 || t === 5 || t === 8 || t === 12 || t === 13 || ((k) => BOUL.has(k) || WALLS.has(k) || BLOCK.has(k))(key(x, y)); }; /* one key string per call, not three: blocked() runs in the pathfinder's inner loop (was ~20% of tick time) */
 // step grade of a move between two tiles, by the vertical rise: 0 walk, 1 scramble (hands, slower, small slip risk), 2 climb (needs strength and agility, or a rope), 3 sheer (needs rope and a belt tool).
 // Going down is easier than going up, so the rise is scaled by 0.7 when descending.
 const STEPT = [0.065, 0.12, 0.17];
@@ -6330,6 +6330,7 @@ class Component extends DCLogic {
           brOpt = ['none', 'eat', 'drink', 'sleep'][k];
           /* commitment (intentions): a choice is kept for `hold` ticks before it is reconsidered, so one noisy tick cannot abandon a meal half-way */
           const hold = BN.hold ?? 1; if (hold > 1 && a.brO && a.brT > tick) brOpt = a.brO; else a.brT = tick + hold;
+          if (PP.brainRL) (window.AGON_RLLOG = window.AGON_RLLOG || []).push([a.id, tick, k, +tau.toFixed(4), fp.map((v) => Math.round(v * 1000) / 1000), +a.sat.toFixed(3), +a.hyd.toFixed(3), +a.ene.toFixed(3)]); /* RL: perceived features, action, temperature, needs */
           a.brO = brOpt; /* applied after the rules have also decided (below), so the log always holds the rules' label for the state the brain is in (DAgger) */
         }
       }
@@ -7054,9 +7055,11 @@ class Component extends DCLogic {
       store.bad = Math.min(store.bad || 0, store.food);
       const sk = Object.keys(spoilNote); if (sk.length) { store.spoiled = (store.spoiled || 0) + sk.reduce((n, k) => n + spoilNote[k], 0); log.push({ t: tick, text: sk.map((k) => spoilNote[k] + ' ' + ((A.PERISH[k] || {}).label || k)).join(', ') + ' went off in the store', kind: 'info' }); }
     }
-    const js = JSON.stringify({ tick, agents, animals, bushes, carc, plots, store, fires, burnt: [...burnt], rs: [rel.score, rel.clashes, rel.trades, rel.kills || 0, rel.hits || 0] });
-    const history = hist.concat(js).slice(-300);
-    if (tick % 25 === 0) keys = keys.concat({ t: tick, j: js }).slice(-200);
+    /* AGON_P.headless (training runs): skip the per-tick rewind snapshot. Nothing in the sim reads it (only the rewind UI); it was ~45% of tick time. */
+    const HLS = !!(window.AGON_P || {}).headless;
+    const js = HLS ? null : JSON.stringify({ tick, agents, animals, bushes, carc, plots, store, fires, burnt: [...burnt], rs: [rel.score, rel.clashes, rel.trades, rel.kills || 0, rel.hits || 0] });
+    const history = HLS ? hist : hist.concat(js).slice(-300);
+    if (!HLS && tick % 25 === 0) keys = keys.concat({ t: tick, j: js }).slice(-200);
     // animals are drawn by list position: when one is removed the others slide into its slot, so tell the renderer to snap instead of gliding
     const shiftTick = animals.some((q, i) => s.animals[i] && (s.animals[i].u ?? i) !== (q.u ?? i)) ? tick : (s.shiftTick || -1);
     // Chronicle ring buffer (UI Phase 2): every log entry also lands in s.events, a bounded
