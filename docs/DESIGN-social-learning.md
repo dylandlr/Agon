@@ -264,3 +264,8 @@ Result, no further training (4 canonical worlds, 6000 ticks):
 Starvation equals the rules; the whole gap is thirst. Brain off: hashes still match.
 PPO run 2: decision-level (semi-MDP) credit; only ticks where the brain chose are policy samples, each credited with the
 discounted reward until the next decision, GAE over decisions; Adam step counts split per network (bug in run 1).
+PPO run 2 result (30 iterations, ~55 min): training worlds revisited in iterations 18-29 kept 282 alive vs 241 in 0-11
+(+17%, one-year episodes, noisy). Held-out 4 worlds, tau 1.0: 55 alive (21 / 18 / 10 / 6), 94 dead, starvation 51,
+thirst 20 (follow brain before RL: 53 alive, starvation 43, thirst 26). Thirst fell, starvation rose; +2 alive is inside
+single-seed noise. Verdict: follow-through closed most of the gap (34 -> 53 of 66); RL on top gave no measurable gain at
+this budget. Weights: tools/brains/brain_rl_opt30.json.
