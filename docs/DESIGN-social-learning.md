@@ -203,3 +203,33 @@ option's initiation and its learned value replaces the fixed threshold.
   takes the genome as input (trained over thousands of random genomes, no presets); children get a
   mixed, mutated genome and pick up habits by WATCHING PARENTS (upbringing), not by inheritance.
 - Frozen base + personal layer: liked, under refinement (section 13 pending).
+
+## 13. Survival-learning experiment A-D (Dyl 18:14: "test A through D to see if we can get around hard coding basic survival skills")
+Arms on the 24 canonical worlds, base brain trained on held-out seeds:
+- R  today's rules (reference)          Z  trained base only (no personal layer)
+- A  frozen base + personal layer       B  each colonist fine-tunes a full copy
+- C  frozen base + ~12 personal knobs   D  A with an experience-earned handover
+- A+ A with FALLIBLE reflexes (a reflex fires only if the colonist notices in time)
+Learned arms have no hard-coded triggers. Rules still carry out the chosen action.
+Observation: hunger, thirst, fatigue, cold, pain, fear (nearest predator), distance to known food,
+water and shelter, time of day, carrying food, genome (8 traits + quirks). Options: eat, drink,
+sleep, warm, flee, carry on. Reward: homeostatic drive reduction (Keramati & Gutkin 2014), cost for
+any need near danger, large cost for death. Training: Python learner + headless game; behaviour
+cloning of today's rules first, then batch value learning (Expected-Sarsa / fitted Q) over
+iterations of seeded rollouts. Staged: prove the pipeline on 4 worlds (A, D), then the full set.
+
+## 14. Fallibility (Dyl 18:2x: agents should still make mistakes / dumb decisions)
+Mistakes must have causes a viewer can trace, and must not collapse survival:
+- intelligence sets decision noise (softmax temperature): duller colonists choose worse more often;
+- absorption: industrious/curious colonists notice hunger and thirst late while working or exploring;
+- stress and fear narrow attention (needs register late);
+- habit slips: an older habit sometimes wins over a newer learned choice;
+- reflexes (in A+) fire only if the colonist notices in time.
+New metric for every survival round: deaths by NEGLECT (starved or died of thirst with food or water
+within reach), reported beside alive and extinctions.
+
+## 15. Provenance note
+Commit 800f9aa (opt-in `sl` share-or-keep/trust/gossip) carries this session's ID but quotes Dyl
+messages this conversation never received; it broke the build (SL name collision, fixed in 9cfc2e7).
+No Agon: Eos content is on colony-sim; the only Eos-named commits are Dyl's own October README edits on
+ecology / measurement / minimal-baseline / body-model.
