@@ -319,3 +319,12 @@ do NOT serve food and water together. When both flags are on they commit to the 
 (a.nc / a.ncT), interleaving a few bites and a few sips. Follow-through instead kept a meal to fed and only broke off for
 water at hydration 0.15. 'Both' removed. Fix: the rules' own switch as a follow-through stop: a meal ends after >= 12
 ticks if thirst has become the lower need by 0.05 (and below pD), a drink likewise; the brain then re-decides.
+Switch result (24 worlds): 261 alive, thirst 138 (start-decision brain 251 / 151). Inside noise. Rules hashes still match.
+Four guessed fixes (RL, personal layer, fallibility off, food-and-water switch) each moved thirst little, so the next step
+was evidence: trace the last 200 ticks of every brain colonist who died of thirst (grassland21: brain 14 thirst deaths,
+rules 1). Finding: in the final ~100 ticks with hydration < 0.3, ~70 were in the SLEEP option. Follow-through woke a
+sleeper only at need < 0.15; the rules wake at < 0.25 (if energy >= 0.15). Fixed to the rules' wake rule: grassland21
+thirst deaths 11 -> 7.
+The remaining deaths follow a chain: a long walk to food while fullness hits 0, energy collapses to ~0, sleep never
+restores it, and the exhausted are exempt from waking (also true in the rules). So what is left is edge-case plumbing
+between the brain's choice and the game's execution, not the decisions themselves (95% agreement with the rules).

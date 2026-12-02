@@ -6341,10 +6341,10 @@ class Component extends DCLogic {
           const tau = (PP.brain.tau ?? 0.3) / Math.max(0.4, (a.g.intel || 1)), mx = Math.max(...q), ex = q.map((z) => Math.exp((z - mx) / tau)), sm = ex.reduce((x, y) => x + y, 0);
           /* follow-through (options): with BN.follow a started meal, drink or sleep runs to the rules' own stop point (fed to pEF, watered to 0.85, rested to 0.9)
              and is only dropped early when another need turns critical. The brain then decides WHEN to start and WHICH need first; it is not re-asked every tick. */
-          const OPTS = ['none', 'eat', 'drink', 'sleep'], cur = a.brO, crit = a.sat < 0.15 || a.hyd < 0.15;
+          const OPTS = ['none', 'eat', 'drink', 'sleep'], cur = a.brO;
           /* the rules' own switch (one need at a time, lower need first, re-checked every 12 ticks): a meal ends early when thirst has become the lower need, and a drink when hunger has */
           const swap = BN.follow && tick >= (a.brS ?? 0) + 12 && ((cur === 'eat' && a.hyd < pD && a.hyd <= a.sat - 0.05) || (cur === 'drink' && a.sat < pE && a.sat <= a.hyd - 0.05));
-          const keep = BN.follow && !swap && ((cur === 'eat' && a.sat < pEF && !(a.hyd < 0.15)) || (cur === 'drink' && a.hyd < 0.85 && !(a.sat < 0.15)) || (cur === 'sleep' && a.ene < 0.9 && !(crit && a.ene >= 0.15)));
+          const keep = BN.follow && !swap && ((cur === 'eat' && a.sat < pEF && !(a.hyd < 0.15)) || (cur === 'drink' && a.hyd < 0.85 && !(a.sat < 0.15)) || (cur === 'sleep' && a.ene < 0.9 && !((a.sat < 0.25 || a.hyd < 0.25) && a.ene >= 0.15)) /* the rules' wake rule: hungry or thirsty sleepers get up unless exhausted */);
           let k, dcd = 1;
           if (keep) { k = OPTS.indexOf(cur); dcd = 0; a._bf = null; /* DAgger under follow-through: only label the ticks where the brain actually chooses */ }
           else {
