@@ -360,3 +360,12 @@ Scorecard: (1) pass; (2) borderline, small sample, and the intended prudence eff
 attribution unmeasured; (4) pass; (5) pass. The 3-death overshoot is noise-sized: not tuned for.
 Round 2: widen prudence (AGON_P.prudW margin spread 0.5 -> 1.0, prudWE meal-size spread 0.1 -> 0.2; defaults = r82);
 measure on 6 worlds; attribution = traits of colonists who died of hunger / thirst vs everyone else.
+Round 2 (prudW 1.0, prudWE 0.2): 287 alive (82%): FAIL (1). The careless' halved margin costs too much. Personality, 6
+worlds, 58 colonists: meal-start sd 0.029 (fail), drink-start sd 0.087; industrious r -0.41 (meal), prudence r +0.31
+(drink). Needs deaths 435 (within cap) but NOT attributable: needs-dead vs others intel 1.022 / 1.020, slip potential
+0.067 / 0.070, prudence 0.49 / 0.48.
+Finding: meals start at fullness ~0.15 whatever the personality, because the planner's last-call floor (0.2) binds
+almost always (drE x (k x dE + margin) is ~0.1 for near food). Personality on the margin barely touches food timing; and
+starvation is environmental (food runs out), not a timing mistake, under these rules and the base rules alike.
+Round 3 (last): prudence spread back to r82; AGON_P.prudFloor 0.12 raises the floor for the prudent only (0.2 .. 0.32
+for food, 0.15 .. 0.27 for water); the careless keep the shared floor.

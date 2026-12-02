@@ -6297,8 +6297,9 @@ class Component extends DCLogic {
         // critical reflexes are untouched. Fleeing already scales with bravery (r56 PERS2). OPT-IN (AGON_P.pneed) until tested.
         const PNEED = !!PP.pneed, prud = a.pers[7] ?? 0.5;
         const drE = 0.0048 * (PP.hung ?? 1) * a.g.metabolism, drD = 0.0072, mg = PP.planMargin ?? (PNEED ? 16 * (1 - (PP.prudW ?? 0.5) / 2 + (PP.prudW ?? 0.5) * prud) : 16), k = PP.planK ?? 1.6;
-        pE = Math.max(PP.planFloor ?? 0.2, Math.min(0.55, drE * (k * dE + mg))); pEF = PP.planFull ?? (PNEED ? 0.6 - (PP.prudWE ?? 0.1) / 2 + (PP.prudWE ?? 0.1) * prud : 0.6) /* prudW / prudWE: how far prudence spreads setting-out margin and meal size (defaults = r82) */; // a meal ends when comfortably fed, not stuffed: the old 0.9 kept colonists in eating mode for most of the day
-        pD = Math.max(PP.planFloorD ?? 0.15, Math.min(0.5, drD * (k * a.dW + mg))); pDF = PP.planFullD ?? 0.7;
+        const pfl = PNEED ? (PP.prudFloor ?? 0) * Math.max(0, prud - 0.5) * 2 : 0; /* prudFloor: the prudent raise their own last-call floor (careless stay at the shared floor) */
+        pE = Math.max((PP.planFloor ?? 0.2) + pfl, Math.min(0.55, drE * (k * dE + mg))); pEF = PP.planFull ?? (PNEED ? 0.6 - (PP.prudWE ?? 0.1) / 2 + (PP.prudWE ?? 0.1) * prud : 0.6) /* prudW / prudWE: how far prudence spreads setting-out margin and meal size (defaults = r82) */; // a meal ends when comfortably fed, not stuffed: the old 0.9 kept colonists in eating mode for most of the day
+        pD = Math.max((PP.planFloorD ?? 0.15) + pfl, Math.min(0.5, drD * (k * a.dW + mg))); pDF = PP.planFullD ?? 0.7;
         a.plE = pE; a.plD = pD;
         if ((PP.eveHome ?? 1) && Math.floor(tick / 500) % 4 >= 2 && (tick % 50) >= (PP.eveFrom ?? 17) && !a.gear.clothing) { // cold season, evening: anything short of urgent waits for the morning
           pE = Math.min(pE, 0.28); pD = Math.min(pD, 0.28); pEF = Math.min(pEF, 0.5); pDF = Math.min(pDF, 0.55);
