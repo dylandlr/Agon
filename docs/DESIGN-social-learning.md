@@ -401,3 +401,17 @@ be pushed up a slope it cannot climb. Now both moves must be legal steps (tradeO
 skips only the occupied-tile test). Refused trades over 6000 ticks: temperate21 1, alpine3 11, highlands3 46, jungle3 11.
 24 worlds: 321 alive vs 349 before (-1.2 / world, per-world sd 4.7: inside noise); needs deaths 403 vs 398; no errors.
 21 of 24 worlds now play out differently, so tools/brains/ref_rules.json replaces the old /tmp reference; scripts read it.
+
+## 23. Walk animation stopping mid-game (render), and animation coverage
+Cause: the frame-rate governor (Main ~4805) raised the quality tier one step after two 3-second windows averaging over
+22 ms per frame, and never lowered it. Tier 5 (.agq5 svg *) stopped every SVG animation, colonists' legs included, so
+one slow stretch froze the walk cycle for the rest of the game while pawns kept sliding between tiles. Measured in a
+4x game: leg animations 16 at tick 10, 0 from tick 111 to 571 with 4-16 colonists walking. (Not the sim: 99% of tile
+changes happen while act === 'move', the act that drives the gait; and leg animations are not restarted per tick.)
+Fixes: recovery (three windows under 60% of the budget restore one step; measured 5 -> 2 in 36 s); tier 5 keeps the
+pawn walk cycle (ag-step*, ag-arm*): 12 leg animations running at tier 5 for 11 walkers, other SVG animation 136 -> 32.
+Combat footwork primitive 'step' had no pose and no gait (glided); now walks. Sim hashes unchanged.
+Coverage: every combat primitive has a pose (jab swing thrust slash bash shove grapple shoot throw wind feint guard
+taunt dash side back, plus stun / held states). Everyday acts drawn: move (walk / run / carry), eat, drink, sleep,
+strike, build and craft (work; cheer on success), gather (forage), tame (wave), hurt, stumble, dead. Fall back to the
+idle stand: shelter, share (giving food), down (incapacitated), rest. All crafting verbs share the one 'work' loop.
