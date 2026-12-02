@@ -2567,8 +2567,8 @@ for (const k of WALLS) for (const mat of (RVWALL.has(k) ? ['wattle'] : ['wattle'
   const [x, y] = k.split(',').map(Number);
   const has = (dx, dy) => linksAt(x + dx, y + dy);
   const m = (has(0, -1) ? 1 : 0) | (has(1, 0) ? 2 : 0) | (has(0, 1) ? 4 : 0) | (has(-1, 0) ? 8 : 0), win = WINDOWS.has(k) ? 1 : 0, rv = RVWALL.has(k);
-  if (mat === 'wattle') SCENERY.push({ outer: 'position: absolute; left: ' + x * TS + 'px; top: ' + y * TS + 'px; width: 48px; height: 48px; z-index: ' + ((y + 1) * TS - 2) + '; pointer-events: none', inner: 'width: 100%; height: 100%', cls: 'wsh' + m });
-  SCENERY.push({ mat: rv ? null : mat, outer: 'position: absolute; left: ' + x * TS + 'px; top: ' + y * TS + 'px; width: 48px; height: 48px; z-index: ' + ((y + 1) * TS), inner: 'width: 100%; height: 100%', cls: 'wl' + mat[0] + m + win });
+  if (mat === 'wattle') SCENERY.push({ wks: rv ? null : [k], outer: 'position: absolute; left: ' + x * TS + 'px; top: ' + y * TS + 'px; width: 48px; height: 48px; z-index: ' + ((y + 1) * TS - 2) + '; pointer-events: none', inner: 'width: 100%; height: 100%', cls: 'wsh' + m });
+  SCENERY.push({ wks: rv ? null : [k], mat: rv ? null : mat, outer: 'position: absolute; left: ' + x * TS + 'px; top: ' + y * TS + 'px; width: 48px; height: 48px; z-index: ' + ((y + 1) * TS), inner: 'width: 100%; height: 100%', cls: 'wl' + mat[0] + m + win });
 }
 // corner filler, as RimWorld's Graphic_LinkedCornerFiller: a diagonal neighbour that links, with both flanking cardinals linked too, gets a flat cover patch over the shared corner; checking each wall's south-east corner once covers every such meeting point
 for (const k of WALLS) {
@@ -2577,7 +2577,7 @@ for (const k of WALLS) {
   if (!(lk(1, 0) && lk(0, 1) && lk(1, 1))) continue;
   const rv = RVWALL.has(k);
   for (const mat of (rv ? ['wattle'] : ['wattle', 'timber', 'stone']))
-    SCENERY.push({ mat: rv ? null : mat, outer: 'position: absolute; left: ' + (x * TS + 36) + 'px; top: ' + (y * TS + 36) + 'px; width: 24px; height: 24px; z-index: ' + ((y + 2) * TS) + '; pointer-events: none', inner: 'width: 100%; height: 100%', cls: 'wcf' + mat[0] });
+    SCENERY.push({ wks: rv ? null : [k, key(x + 1, y), key(x, y + 1), key(x + 1, y + 1)].filter((q) => WALLS.has(q)), mat: rv ? null : mat, outer: 'position: absolute; left: ' + (x * TS + 36) + 'px; top: ' + (y * TS + 36) + 'px; width: 24px; height: 24px; z-index: ' + ((y + 2) * TS) + '; pointer-events: none', inner: 'width: 100%; height: 100%', cls: 'wcf' + mat[0] });
 }
 grMark('storage');
 CRATES.forEach(([x, y], i) => {
@@ -8138,7 +8138,7 @@ class Component extends DCLogic {
       dockCls: 'dock' + (s.dockOpen ? ' open' : ''), dockOpen: !!s.dockOpen, toggleDock: () => this.setState({ dockOpen: !s.dockOpen }), dockArrow: s.dockOpen ? 'v' : '^', dockSummary: 'Tick ' + s.tick + ' · ' + (s.playing ? 'playing ' + s.speed + 'x' : 'paused'),
       onLeave: () => { this._pd = null; this._mq = null; { const ov = document.getElementById('agon-marq'); if (ov) ov.remove(); } if (this.state.hover) this.setState({ hover: null }); },
       onWorldClick: (e) => { if (this.state.armed) { const q0 = evPt(e); if (q0) giveOrder(this.state.sel, { goal: 'goto', x: Math.max(0, Math.min(W - 1, Math.floor(q0[0] / TS))), y: Math.max(0, Math.min(H - 1, Math.floor(q0[1] / TS))) }); return; } if (this._dragged) { this._dragged = false; return; } if (this.state.msel && this.state.msel.length) this.setState({ msel: [] }); if (this.state.inspect === false) return; const q = evPt(e); if (!q) return; const t = hitTest(this.state, q[0], q[1]); if (t.key === this.state.pin) { this.setState({ pin: null }); return; } const patch = { pin: t.key }; if (t.kind === 'pawn') patch.sel = t.idx; this.setState(patch); },
-      tiles, props: SCENERY.filter((o) => (!o.tk || !burntSet.has(o.tk)) && (!o.grp || E0.CAMPON[o.grp]) && (!o.mat || o.mat === wallMatNow)).concat(RIVAL_PROPS, bushes, plotProps, carcProps, beds, covers, doorsP, wellP, tallyP, tentProps, fireProps, shelfIcons).filter(inV).flatMap((o) => {
+      tiles, props: SCENERY.filter((o) => (!o.tk || !burntSet.has(o.tk)) && (!o.grp || E0.CAMPON[o.grp]) && (!o.wks || o.wks.every((q) => E0.WALLS.has(q))) && (!o.mat || o.mat === wallMatNow)) /* a wall is drawn when that wall stands, not when its room is opened: rooms used to appear whole while their walls were still being raised */.concat(RIVAL_PROPS, bushes, plotProps, carcProps, beds, covers, doorsP, wellP, tallyP, tentProps, fireProps, shelfIcons).filter(inV).flatMap((o) => {
         // window ladder (r62 carpentry rung; r69 DAGFIX adds the openings rung below it):
         // no 'openings' tech -> the plan's window tile is SOLID WALL; openings without
         // carpentry -> plain wall with a crude lashed opening (dark gap behind stick bars);

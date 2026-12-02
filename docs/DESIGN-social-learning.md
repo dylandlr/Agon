@@ -415,3 +415,17 @@ Coverage: every combat primitive has a pose (jab swing thrust slash bash shove g
 taunt dash side back, plus stun / held states). Everyday acts drawn: move (walk / run / carry), eat, drink, sleep,
 strike, build and craft (work; cheer on success), gather (forage), tame (wave), hurt, stumble, dead. Fall back to the
 idle stand: shelter, share (giving food), down (incapacitated), rest. All crafting verbs share the one 'work' loop.
+
+## 24. Run audit, temperate21 with pneed + pfall + prudFloor (6000 ticks, screenshots every 150)
+"Half a house appears": wall artwork is per-tile SCENERY tagged with its room's build group, and the renderer drew it
+when the room OPENED (shelter learned; later rooms on carpentry + markmaking), not when each wall stood. Shelter at tick
+240, first wall raised at 813: from 300 to 800 the screen showed a finished room with 0 walls built, and colonists
+walked through the drawn walls. Fix: each wall piece (and each corner piece, via every wall it joins) carries wks and is
+drawn only while those tiles are in WALLS. Verified: tick 300 shows no walls; tick 1100 shows exactly the 3 standing
+segments plus build sites. Render only; sim hashes unchanged.
+Open findings (evidence, not yet fixed):
+- Floors, the rug and the bench appear when a room opens, before any wall (by design per the tileOn comment).
+- Famine, year 2 winter: 18 of 24 colonists starve in ticks 3694-3917 (5 rivals too). Food store sat at 0-2 meals from
+  tick 900; births grew the colony 15 -> 24 with no reserve. No brake on growth without stores; winter foraging collapse.
+- Thirst with water in store: 2-4 colonists thirsty and A28 died of thirst (3724) while the store held 28-46 water.
+- Downed colonists get no help: A02 downed and injured at tick ~300, died of thirst at 336; no rescue / tend behaviour.
