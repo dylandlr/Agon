@@ -7,7 +7,10 @@ REF = {(r['biome_'], r['seed']): r for r in json.load(open('/tmp/mar/ab_def2.jso
 WORLDS = sorted(REF); out_path = sys.argv[1]; arms = [a.split('=') for a in sys.argv[2:]]; out = []
 def one(job):
     name, src, (b, s) = job
-    P = {'paused': 1, 'headless': 1} if src == 'rules' else {'paused': 1, 'headless': 1, 'brain': {**json.load(open(src)), 'tau': 1.0, 'follow': 1}}
+    src, *opt = src.split(':')  # brain.json[:personal[:plr]] e.g. brain_mlp4_follow.json:C:0.25
+    extra = {'personal': opt[0]} if opt else {}
+    if len(opt) > 1: extra['plr'] = float(opt[1])
+    P = {'paused': 1, 'headless': 1} if src == 'rules' else {'paused': 1, 'headless': 1, 'brain': {**json.load(open(src)), 'tau': 1.0, 'follow': 1, **extra}}
     r = run(b, s, P); r.pop('log', None); r.update(arm=name, biome=b, seed=s)
     if src == 'rules': r['ref_match'] = r['hash'] == REF[(b, s)]['hash']
     print(name, b, s, 'alive', r['alive'], 'dead', r['dead'], 'starve', r['starve'], 'thirst', r['thirst'], r.get('ref_match', ''), r['errs'], flush=True)

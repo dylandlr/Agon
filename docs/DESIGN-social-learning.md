@@ -269,3 +269,21 @@ PPO run 2 result (30 iterations, ~55 min): training worlds revisited in iteratio
 thirst 20 (follow brain before RL: 53 alive, starvation 43, thirst 26). Thirst fell, starvation rose; +2 alive is inside
 single-seed noise. Verdict: follow-through closed most of the gap (34 -> 53 of 66); RL on top gave no measurable gain at
 this budget. Weights: tools/brains/brain_rl_opt30.json.
+
+## 18. All 24 held-out worlds (12 biomes x seeds 3, 21), 6000 ticks, tau 1.0
+Rules rerun hash-matched the shipped reference on 24/24.
+| arm | alive | dead | starvation | thirst |
+|---|---|---|---|---|
+| rules | 349 | 568 | 366 | 32 |
+| follow brain (Z, no RL) | 259 (74%) | 595 | 305 | 153 |
+| follow + PPO run 2 | 270 (77%) | 626 | 353 | 117 |
+The brain starves LESS than the rules; its whole deficit is thirst. RL's +11 is inside per-world noise (single worlds
+swing by 10+, e.g. wetland follow 26 vs RL 13). Follow >= rules on 6 of 24 worlds (alpine, forest, highlands).
+The follow brain is the shared base (Z) for the A-D arms.
+
+## 19. In-life personal layer (arms A and C), BN.personal
+C = 7 knobs per colonist (bias per option + felt hunger / thirst / tiredness pull); A = linear correction on all 30
+features. Learned during life by REINFORCE on drive REDUCTION over each finished option, own running baseline, learning
+rate x intel gene. (Reward on drive level instead would teach that eating is bad: one only eats when hungry.)
+Smoke, temperate21 3000 ticks, plr 0.05: no errors; 60-500 updates per colonist; C colonists raised drink bias and
+thirst pull most (they learn to drink more, the base's weakness), but |w| <= 0.2. Panel: A, C at plr 0.05 and 0.25.
