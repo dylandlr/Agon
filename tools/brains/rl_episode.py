@@ -2,7 +2,8 @@
 (perceived features, action, temperature, needs) and how each colonist ended (alive / cause of death)."""
 import json
 from playwright.sync_api import sync_playwright
-PAGE = 'file:///tmp/ab3/app_zoom/Agon.html'
+import os
+PAGE = os.environ.get('AGON_PAGE', 'file:///tmp/ab3/app_zoom/Agon.html')
 JS = """(T) => { const g = window.__agon; g.setState({ playing: false }); window.AGON_RLLOG = [];
   for (let i = 0; i < T; i++) g.advance();
   const end = {}; for (const a of g.state.agents) if (!a.fac) end[a.id] = a.alive ? 'alive' : String(a.cause || 'dead');

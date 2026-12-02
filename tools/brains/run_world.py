@@ -2,7 +2,8 @@
 metrics and (optionally) the brain training log. Usage is from collect.py / evaluate.py."""
 import json
 from playwright.sync_api import sync_playwright
-PAGE = 'file:///tmp/ab3/app_zoom/Agon.html'
+import os
+PAGE = os.environ.get('AGON_PAGE', 'file:///tmp/ab3/app_zoom/Agon.html')
 JS = """([T, wantLog]) => { const g = window.__agon; g.setState({ playing: false }); const T0 = performance.now(), s0 = g.state; let neglect = 0, starve = 0, thirst = 0;
   const seenDead = new Set(), alive0 = s0.agents.filter(a => a.alive && !a.fac).length;
   for (let i = 0; i < T; i++) { g.advance(); const s = g.state;
