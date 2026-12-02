@@ -386,3 +386,8 @@ Open: in today's worlds hunger deaths come from food running out, not from start
 behaviour but not in who dies. Making "dumb" deaths traceable needs deaths that were avoidable (died with food or water
 in reach: the neglect metric of section 14), which is a world-design question, not a timing one.
 Settings to ship if Dyl agrees: AGON_P pneed = 1, pfall = 1, prudFloor = 0.12 (all opt-in today).
+Dyl 2026-12-02: make pneed / pfall / prudFloor default only AFTER watching a full run with them and confirming results.
+Watch builds (tools/brains/make_watch.py): same build, settings injected, opening on temperate21 (new survival / plain
+rules). Per-world spread behind the 92%: -12 jungle3, -12 temperate21 (rules 23 alive, 3 starved; new 11 alive, 24
+starved), -11 savanna3 ... +8 alpine3, +8 highlands3. Temperate21 is the most informative watch: a mild world where the
+new timing collapses.
