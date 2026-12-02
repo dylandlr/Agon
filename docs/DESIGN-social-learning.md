@@ -300,3 +300,9 @@ one-tick 'carry on' options, each only slightly worse.
 Likelier root cause of the thirst gap: the base was cloned PER TICK (labels mostly "keep doing what you are doing"),
 while under follow-through only START decisions matter. Next: DAgger on start decisions only (dagger_follow.py: the
 brain plays with follow on; kept ticks are not logged).
+DAgger on start decisions (3 iterations x 8 training worlds, follow on): held-out recall none 0.97 / eat 0.95 / drink
+0.87 / sleep 0.97. 24 worlds: 251 alive, starvation 290, thirst 151 (follow base 259 / 305 / 153). No gain: imitation of
+the rules' decisions is no longer the limit.
+Remaining suspect: the designed fallibility. The brain acts on PERCEIVED needs (absorption up to +0.12, fear up to +0.1
+on felt fullness and hydration) with intel-scaled noise; the rules see true needs, deterministically. Ablation running:
+same brain with absorb = fear = 0 (tau 1.0), and also tau 0.3.

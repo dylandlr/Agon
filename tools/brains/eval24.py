@@ -7,10 +7,16 @@ REF = {(r['biome_'], r['seed']): r for r in json.load(open('/tmp/mar/ab_def2.jso
 WORLDS = sorted(REF); out_path = sys.argv[1]; arms = [a.split('=') for a in sys.argv[2:]]; out = []
 def one(job):
     name, src, (b, s) = job
-    src, *opt = src.split(':')  # brain.json[:personal[:plr]] e.g. brain_mlp4_follow.json:C:0.25
-    extra = {'personal': opt[0]} if opt else {}
-    if len(opt) > 1: extra['plr'] = float(opt[1])
-    P = {'paused': 1, 'headless': 1} if src == 'rules' else {'paused': 1, 'headless': 1, 'brain': {**json.load(open(src)), 'tau': 1.0, 'follow': 1, **extra}}
+    src, *opt = src.split(':')  # brain.json[:key=val...] keys: personal, plr, tau, absorb, fear; a bare token = personal (old form)
+    kv = dict(o.split('=') if '=' in o else ('personal', o) for o in opt)
+    if len(opt) > 1 and '=' not in opt[1]: kv = {'personal': opt[0], 'plr': opt[1]}
+    extra = {k: (v if k == 'personal' else float(v)) for k, v in kv.items() if k in ('personal', 'plr')}
+    tau = float(kv.get('tau', 1.0))
+    P = {'paused': 1, 'headless': 1}
+    if src != 'rules':
+        P['brain'] = {**json.load(open(src)), 'tau': tau, 'follow': 1, **extra}
+        if 'absorb' in kv: P['brainAbsorb'] = float(kv['absorb'])
+        if 'fear' in kv: P['brainFear'] = float(kv['fear'])
     r = run(b, s, P); r.pop('log', None); r.update(arm=name, biome=b, seed=s)
     if src == 'rules': r['ref_match'] = r['hash'] == REF[(b, s)]['hash']
     print(name, b, s, 'alive', r['alive'], 'dead', r['dead'], 'starve', r['starve'], 'thirst', r['thirst'], r.get('ref_match', ''), r['errs'], flush=True)
