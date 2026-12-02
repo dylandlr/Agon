@@ -6321,7 +6321,9 @@ class Component extends DCLogic {
           /* attention: what the colonist actually registers. Absorption (industrious/curious, while working) and fear (stress) make hunger and thirst register late. */
           const busy = a.act && a.act !== 'wander' && a.act !== 'sleep' && a.act !== 'eat' && a.act !== 'drink' ? 1 : 0, absorb = busy * 0.5 * ((P8[5] ?? 0.5) + (P8[2] ?? 0.5)) * (PP.brainAbsorb ?? 0.12), fear = Math.max(0, (a.stress || 0) - 0.5) * (PP.brainFear ?? 0.2);
           const fp = f.slice(); fp[1] = Math.min(1, sat + absorb + fear); fp[2] = Math.min(1, hyd + absorb + fear); fp[4] = fp[1] * fp[1]; fp[5] = fp[2] * fp[2]; fp[19] = fp[1] * de; fp[20] = fp[2] * dw;
-          const W = PP.brain.W, q = W.map((w) => { let z = 0; for (let i = 0; i < w.length; i++) z += w[i] * fp[i]; return z; });
+          const BN = PP.brain; let q;
+          if (BN.W1) { const zz = fp.map((v, i) => (v - BN.mu[i]) / BN.sd[i]), hh = BN.W1.map((w, j) => { let z = BN.b1[j]; for (let i = 0; i < w.length; i++) z += w[i] * zz[i]; return Math.tanh(z); }); q = BN.W2.map((w, k) => { let z = BN.b2[k]; for (let j = 0; j < w.length; j++) z += w[j] * hh[j]; return z; }); }
+          else q = BN.W.map((w) => { let z = 0; for (let i = 0; i < w.length; i++) z += w[i] * fp[i]; return z; });
           /* intelligence sets decision noise: tau scales inversely with the intel gene (duller = noisier) */
           const tau = (PP.brain.tau ?? 0.3) / Math.max(0.4, (a.g.intel || 1)), mx = Math.max(...q), ex = q.map((z) => Math.exp((z - mx) / tau)), sm = ex.reduce((x, y) => x + y, 0);
           let u = r() * sm, k = 0; while (k < 3 && (u -= ex[k]) > 0) k++;
