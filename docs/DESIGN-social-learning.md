@@ -306,3 +306,11 @@ the rules' decisions is no longer the limit.
 Remaining suspect: the designed fallibility. The brain acts on PERCEIVED needs (absorption up to +0.12, fear up to +0.1
 on felt fullness and hydration) with intel-scaled noise; the rules see true needs, deterministically. Ablation running:
 same brain with absorb = fear = 0 (tau 1.0), and also tau 0.3.
+Fallibility ablation (24 worlds, start-decision brain): absorb = fear = 0, tau 1.0: 230 alive, thirst 130; same with
+tau 0.3: 268 alive, thirst 136. The built-in mistakes are NOT the cause of the thirst gap.
+Structural cause found (temperate21, 3000 ticks, adult-ticks): the rules want food AND water at once 12.5% of the time,
+41% of all wanting-water time; the brain never does (one option at a time) and wants water 18% of the time vs 30%.
+The DAgger label also hid it: label = sleep ? 3 : eat ? 1 : drink ? 2 : 0, so "both" was taught as "eat".
+Fix: fifth option 'both' (eat and drink on the way, kept until fed AND watered), label 4 when the rules want both. Still
+learned, no hard-coded trigger. Personal layer stays 4-option only. Training: DAgger 3 iterations from the start-decision
+brain, then 24 worlds.

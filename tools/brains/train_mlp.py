@@ -4,7 +4,7 @@ import json, glob, sys, numpy as np
 X, Y = [], []
 for f in sorted(glob.glob(sys.argv[1])):
     for o, x in json.load(open(f)): X.append(x); Y.append(o)
-X, Y = np.array(X, float), np.array(Y, int); n, F = X.shape; K, H = 4, 32
+X, Y = np.array(X, float), np.array(Y, int); n, F = X.shape; K, H = max(4, int(Y.max()) + 1), 32  # 5 when the "both" label is present
 mu, sd = X.mean(0), X.std(0); mu[0], sd[0] = 0, 1; sd[sd < 1e-6] = 1; Z = (X - mu) / sd
 rng = np.random.default_rng(0); idx = rng.permutation(n); te, tr = idx[: n // 5], idx[n // 5:]
 P = {'W1': rng.normal(0, 1 / np.sqrt(F), (H, F)), 'b1': np.zeros(H), 'W2': rng.normal(0, 1 / np.sqrt(H), (K, H)), 'b2': np.zeros(K)}
