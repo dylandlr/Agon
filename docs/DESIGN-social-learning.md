@@ -369,3 +369,20 @@ almost always (drE x (k x dE + margin) is ~0.1 for near food). Personality on th
 starvation is environmental (food runs out), not a timing mistake, under these rules and the base rules alike.
 Round 3 (last): prudence spread back to r82; AGON_P.prudFloor 0.12 raises the floor for the prudent only (0.2 .. 0.32
 for food, 0.15 .. 0.27 for water); the careless keep the shared floor.
+Round 3 (pneed + pfall + prudFloor 0.12): 321 alive (92%), needs deaths 412 (starvation 382, thirst 30); rules-off
+hashes match; no errors. Personality, 6 worlds, 61 colonists: meal-start fullness mean 0.189 sd 0.056, drink-start sd
+0.100; prudence r +0.67 (meal) / +0.30 (drink); industrious -0.35 (meal); curious -0.33 (drink); intel +0.31 (meal).
+Attribution: needs-dead vs others intel 0.998 / 1.039, slip potential 0.066 / 0.072, prudence 0.48 / 0.49: the late
+starters are NOT the ones who die.
+Final (iterate-refine, 3 rounds, stopped on budget):
+| # | criterion | round 3 |
+|---|---|---|
+| 1 | alive >= 90% of rules | pass, 92% (round 1: 97%; the gap is inside per-world noise) |
+| 2 | timing depends on personality | pass, sd 0.056, prudence r +0.67 |
+| 3 | mistakes add deaths, from the fallible | count pass (412); attribution FAIL |
+| 4 | rules-off unchanged | pass |
+| 5 | no errors | pass |
+Open: in today's worlds hunger deaths come from food running out, not from starting late, so fallibility shows in
+behaviour but not in who dies. Making "dumb" deaths traceable needs deaths that were avoidable (died with food or water
+in reach: the neglect metric of section 14), which is a world-design question, not a timing one.
+Settings to ship if Dyl agrees: AGON_P pneed = 1, pfall = 1, prudFloor = 0.12 (all opt-in today).
