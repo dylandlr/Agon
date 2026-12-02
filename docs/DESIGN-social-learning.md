@@ -314,3 +314,8 @@ The DAgger label also hid it: label = sleep ? 3 : eat ? 1 : drink ? 2 : 0, so "b
 Fix: fifth option 'both' (eat and drink on the way, kept until fed AND watered), label 4 when the rules want both. Still
 learned, no hard-coded trigger. Personal layer stays 4-option only. Training: DAgger 3 iterations from the start-decision
 brain, then 24 worlds.
+'Both' result: 0 'both' labels in ~40k decisions, so the brain stayed 4-output (253 alive = no change). Reason: the rules
+do NOT serve food and water together. When both flags are on they commit to the LOWER need and re-check every 12 ticks
+(a.nc / a.ncT), interleaving a few bites and a few sips. Follow-through instead kept a meal to fed and only broke off for
+water at hydration 0.15. 'Both' removed. Fix: the rules' own switch as a follow-through stop: a meal ends after >= 12
+ticks if thirst has become the lower need by 0.05 (and below pD), a drink likewise; the brain then re-decides.
