@@ -1,4 +1,4 @@
-# Project status: Agon: Eos (as of 2026-11-09, corrected 2026-12-01)
+# Project status: Agon: Eos (as of 2026-11-09, corrected 2026-12-01, 05 added 2026-12-02)
 
 Written to inform the literature survey and the status write-up. It covers what has changed since
 the proposal (`Project Proposal.pdf`, Dylan De La Rosa and Preston Piercey), which experiments have
@@ -18,7 +18,8 @@ longer and groups outlive a lone agent (the world rewards groups); with a fully 
 (α = 1), violence nearly disappears and survival is 2–4x the selfish baseline, still short of the
 no-violence ceiling. Huddling and gifts rise, but they also rise for selfish agents with harmless
 strikes, so they are not evidence for group reward specifically. That is early support for the proposal's hypothesis that social reward
-increases survival and global reward, on a simplified world, two seeds, and α ∈ {0, 1} only.
+increases survival and global reward, on a simplified world, two seeds. Experiment 05 fills in
+α = 0.25, 0.5, 0.75: violence falls mostly by 0.25, and every α > 0 run outlives every α = 0 run.
 
 ## The proposal in brief
 
@@ -51,7 +52,7 @@ increases survival and global reward, on a simplified world, two seeds, and α �
 | Environment size | 11 × 11 × 26 view + 198 personal values; 42 actions | The code base grew: 8,298 observation values per agent (11 × 11 × 61 view plus personal state), 84 actions, 4 × 32-symbol messages | Partner's development of the environment after the proposal |
 | Reward | Survival terms plus novelty and touch; moral sentiments proposed | **Own survival only**: +0.01 alive, −1 death, plus potential-based shaping on felt well-being (Ng, Harada & Russell 1999); every channel through which others' fortunes enter one's reward set to zero (care weights, heartache, attachment) | So that any cooperation is learned, not paid for (01) |
 | Learner | IPPO, conv encoder, per-agent learning-rate gene | IPPO in 01 with an **MLP encoder** and the same learning rate for everyone; then **approximate parameter sharing** (02, 04): agents' weights and Adam moments averaged after every PPO update | MLP is faster on our GPU (1,763 vs 1,352 agent-steps/s); the gene is a confound. Sharing because diagnostics showed most of 01's eight networks never learned (02) |
-| α values | 0, 0.5, 1 | 0 and 1 run; 0.5 not yet | The extreme first, to see whether shared reward changes anything (04) |
+| α values | 0, 0.5, 1 | 0, 0.25, 0.5, 0.75 and 1 run | The extreme first, to see whether shared reward changes anything (04); then the doses between (05) |
 | Food and world size conditions | Normal vs. 40% food; 32 × 32 vs. 64 × 64 | Not run; normal food, 32 × 32 only | The baseline had to work first: food did not limit survival (water access and violence did) |
 | Social learning (imitation) | With and without | Not run | Parameter sharing already spreads skills; imitation is less informative now (04) |
 | Seeds | 3 per condition | 3 for 01; 2 per condition for 02 and 04 | Overnight compute on one GPU |
@@ -74,6 +75,7 @@ proposal named.
 | 02 | [Shared baseline](02_shared_baseline/README.md) | Do selfish agents survive better with one shared policy? | `s0` (10M, extended to 20M), `s1` (10M) | Done |
 | 03 | Reproduction | Can bands with births reach a steady-state, collaborative society? | — | Planned |
 | 04 | [Conflict and group reward](04_conflict_and_group_reward/README.md) | What caps survival on the shared policy: the selfish incentive or the conflict itself? | `alpha1_s0`, `alpha1_s1`, `harmless_s0`, `harmless_s1` (10M each) | Done |
+| 05 | [Alpha dose](05_alpha_dose/README.md) | How does a partial dose of group reward change striking and survival? (tables in its README) | `alpha025/050/075_s0`, `_s1`, `alpha000_s0` (10M each) | Done |
 
 Held-out results (32 worlds, seed 12345, stochastic play). Living ticks per death counts the time
 of survivors as well as the dead; global reward is all agents' own base reward before α mixing,
@@ -137,6 +139,7 @@ checkpoints and raw logs (`runs/`) are git-ignored and exist only on Preston's m
 | 01 | `experiments/01_minimal_baseline/`: `README.md`; `train.py`, `evaluate.py`, `analyze.py`, `playback.py`; `results/baselines.json` (random, scripted), `results/<run>/history.json` (`s0`–`s2`, `solo_s0`), `results/eval.json` (held-out), `results/analysis_a8.json`, `results/analysis_a1.json` (diagnostics) | 408 MB: `runs/<run>/checkpoint.pkl` and `train.log`; `runs/s1/playback.html` (8-day replay of `s1`); evaluation and analysis logs |
 | 02 | `experiments/02_shared_baseline/`: `README.md`; `train.py` (sharing, plus 04's flags); `results/s0/`, `results/s1/` histories; `results/eval.json`, `results/analysis_a8.json` | 240 MB: `runs/s0/`, `runs/s1/` |
 | 04 | `experiments/04_conflict_and_group_reward/`: `README.md`; `train.py` (runs 02's script); `results/<run>/history.json` for the four runs; `results/eval.json`, `results/analysis_a8.json` | 480 MB: `runs/<run>/`; `runs/overnight.sh` and its log |
+| 05 | `experiments/05_alpha_dose/`: `README.md`; `train.py` (runs 02's script); `results/<run>/history.json` for the seven runs; `results/eval.json`, `results/analysis_a8.json` | 840 MB: `runs/<run>/`; `runs/overnight.sh` and its log |
 | Index | `experiments/README.md` (conventions and index), `experiments/TEMPLATE.md`, this file | |
 
 Each `history.json` stores the run's arguments and one row per 10 updates (survival, deaths by
@@ -176,8 +179,8 @@ the one adding this file; everything after `74491f4` is not yet pushed (see Admi
 
 ## Open questions and candidate next steps
 
-- **Alpha dose** (0.25, 0.5; the proposal's 0.5 is still owed): how much shared reward stops the
-  killing, and whether a partial dose keeps individual upkeep.
+- **Alpha dose:** run in 05 (0.25, 0.5, 0.75). Open: whether survival really peaks near 0.5 (a third
+  seed, or longer α = 1 runs).
 - **Centralized critic** (the other half of MAPPO), for the weak critic under group reward.
 - **Exact parameter sharing in `lifesim/ppo_multi.py`**, with the partner (changes `code_version`).
 - **Reproduction (03)** with kin reward (relatedness-weighted α, Hamilton's rule), toward a

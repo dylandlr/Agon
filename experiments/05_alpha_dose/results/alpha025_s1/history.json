@@ -1,0 +1,4693 @@
+{
+ "args": {
+  "share": "mean",
+  "agents": 8,
+  "grid": 32,
+  "worlds": 8,
+  "steps": 128,
+  "agent_steps": 10000000.0,
+  "encoder": "mlp",
+  "gamma": 0.997,
+  "alpha": 0.25,
+  "scarcity": 1.0,
+  "harmless_strikes": false,
+  "seed": 1,
+  "log_every": 10,
+  "ckpt_every": 50,
+  "run_name": "alpha025_s1",
+  "resume": false,
+  "code_version": "32b65fbbdc97",
+  "agent_strike_scale": 0.25
+ },
+ "history": [
+  {
+   "update": 10,
+   "agent_steps": 81920,
+   "mean_age_at_death": 203.1,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.2891,
+   "deaths": {
+    "starvation": 1,
+    "thirst": 114,
+    "exhaustion": 6,
+    "cold": 11,
+    "predation": 17,
+    "violence": 48,
+    "injury": 4,
+    "fall": 7
+   },
+   "in_company_share": 0.726,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.87,
+    "large_prey_hits": 1.035,
+    "meat_eaten": 0.083,
+    "strikes_on_agents": 16.666,
+    "gifts": 0.269,
+    "touches": 15.962,
+    "messages": 182.853
+   },
+   "kills": {
+    "small_prey": 28,
+    "large_prey": 0,
+    "predator": 10
+   },
+   "hunting_gini": 0.0,
+   "entropy": 2.318,
+   "agent_sps": 658.3,
+   "param_spread": 0.00011898531083716079
+  },
+  {
+   "update": 20,
+   "agent_steps": 163840,
+   "mean_age_at_death": 206.4,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 0.9336,
+   "deaths": {
+    "thirst": 76,
+    "cold": 6,
+    "disease": 3,
+    "predation": 13,
+    "violence": 67,
+    "injury": 7,
+    "fall": 9,
+    "age": 2
+   },
+   "in_company_share": 0.665,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.602,
+    "large_prey_hits": 1.361,
+    "meat_eaten": 0.026,
+    "strikes_on_agents": 20.358,
+    "gifts": 0.445,
+    "touches": 19.18,
+    "messages": 189.24
+   },
+   "kills": {
+    "small_prey": 20,
+    "large_prey": 0,
+    "predator": 9
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.965,
+   "agent_sps": 1045.8,
+   "param_spread": 0.0001041171868564561
+  },
+  {
+   "update": 30,
+   "agent_steps": 245760,
+   "mean_age_at_death": 222.0,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.0016,
+   "deaths": {
+    "thirst": 86,
+    "cold": 16,
+    "disease": 1,
+    "predation": 18,
+    "violence": 53,
+    "injury": 5,
+    "fall": 14
+   },
+   "in_company_share": 0.728,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.59,
+    "large_prey_hits": 1.254,
+    "meat_eaten": 0.025,
+    "strikes_on_agents": 18.86,
+    "gifts": 0.123,
+    "touches": 19.967,
+    "messages": 205.075
+   },
+   "kills": {
+    "small_prey": 17,
+    "large_prey": 0,
+    "predator": 8
+   },
+   "hunting_gini": 0.0,
+   "entropy": 2.335,
+   "agent_sps": 1288.7,
+   "param_spread": 0.00013976779591757805
+  },
+  {
+   "update": 40,
+   "agent_steps": 327680,
+   "mean_age_at_death": 235.6,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.0939,
+   "deaths": {
+    "thirst": 82,
+    "cold": 6,
+    "disease": 2,
+    "predation": 14,
+    "violence": 41,
+    "injury": 15,
+    "fall": 8
+   },
+   "in_company_share": 0.721,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.872,
+    "large_prey_hits": 1.42,
+    "meat_eaten": 0.05,
+    "strikes_on_agents": 16.942,
+    "gifts": 0.399,
+    "touches": 17.067,
+    "messages": 201.889
+   },
+   "kills": {
+    "small_prey": 17,
+    "large_prey": 0,
+    "predator": 2
+   },
+   "hunting_gini": 0.0,
+   "entropy": 2.395,
+   "agent_sps": 1466.7,
+   "param_spread": 0.00016594000917393714
+  },
+  {
+   "update": 50,
+   "agent_steps": 409600,
+   "mean_age_at_death": 237.4,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.0915,
+   "deaths": {
+    "thirst": 80,
+    "cold": 25,
+    "disease": 4,
+    "predation": 13,
+    "violence": 35,
+    "injury": 6,
+    "fall": 7,
+    "age": 1
+   },
+   "in_company_share": 0.706,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.817,
+    "large_prey_hits": 1.114,
+    "meat_eaten": 0.05,
+    "strikes_on_agents": 13.916,
+    "gifts": 0.446,
+    "touches": 17.754,
+    "messages": 219.884
+   },
+   "kills": {
+    "small_prey": 14,
+    "large_prey": 0,
+    "predator": 6
+   },
+   "hunting_gini": 0.0,
+   "entropy": 2.286,
+   "agent_sps": 1589.9,
+   "param_spread": 0.00018255791655974463
+  },
+  {
+   "update": 60,
+   "agent_steps": 491520,
+   "mean_age_at_death": 252.5,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.0339,
+   "deaths": {
+    "thirst": 59,
+    "cold": 2,
+    "disease": 7,
+    "predation": 18,
+    "violence": 33,
+    "injury": 14,
+    "fall": 6,
+    "age": 1
+   },
+   "in_company_share": 0.728,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.721,
+    "large_prey_hits": 0.638,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 15.559,
+    "gifts": 0.61,
+    "touches": 19.303,
+    "messages": 237.873
+   },
+   "kills": {
+    "small_prey": 9,
+    "large_prey": 0,
+    "predator": 12
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.969,
+   "agent_sps": 1680.6,
+   "param_spread": 0.00017647324275458232
+  },
+  {
+   "update": 70,
+   "agent_steps": 573440,
+   "mean_age_at_death": 278.3,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 0.991,
+   "deaths": {
+    "thirst": 40,
+    "cold": 2,
+    "disease": 8,
+    "predation": 8,
+    "violence": 50,
+    "injury": 6,
+    "fall": 1
+   },
+   "in_company_share": 0.694,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.705,
+    "large_prey_hits": 0.398,
+    "meat_eaten": 0.031,
+    "strikes_on_agents": 16.881,
+    "gifts": 0.705,
+    "touches": 21.323,
+    "messages": 237.309
+   },
+   "kills": {
+    "small_prey": 11,
+    "large_prey": 0,
+    "predator": 6
+   },
+   "hunting_gini": 0.0,
+   "entropy": 2.023,
+   "agent_sps": 1751.8,
+   "param_spread": 0.0001667653261392843
+  },
+  {
+   "update": 80,
+   "agent_steps": 655360,
+   "mean_age_at_death": 286.0,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.1822,
+   "deaths": {
+    "thirst": 66,
+    "cold": 4,
+    "disease": 2,
+    "predation": 10,
+    "violence": 42,
+    "injury": 8,
+    "fall": 10
+   },
+   "in_company_share": 0.725,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.66,
+    "large_prey_hits": 0.786,
+    "meat_eaten": 0.076,
+    "strikes_on_agents": 14.612,
+    "gifts": 0.279,
+    "touches": 17.935,
+    "messages": 224.347
+   },
+   "kills": {
+    "small_prey": 24,
+    "large_prey": 0,
+    "predator": 5
+   },
+   "hunting_gini": 0.0,
+   "entropy": 2.25,
+   "agent_sps": 1805.9,
+   "param_spread": 0.00019730824860744178
+  },
+  {
+   "update": 90,
+   "agent_steps": 737280,
+   "mean_age_at_death": 270.2,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.2614,
+   "deaths": {
+    "thirst": 58,
+    "cold": 15,
+    "disease": 5,
+    "predation": 8,
+    "violence": 44,
+    "injury": 12,
+    "fall": 5,
+    "age": 1
+   },
+   "in_company_share": 0.728,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.527,
+    "large_prey_hits": 0.288,
+    "meat_eaten": 0.096,
+    "strikes_on_agents": 14.002,
+    "gifts": 0.408,
+    "touches": 16.663,
+    "messages": 233.355
+   },
+   "kills": {
+    "small_prey": 16,
+    "large_prey": 0,
+    "predator": 6
+   },
+   "hunting_gini": 0.0,
+   "entropy": 2.029,
+   "agent_sps": 1852.9,
+   "param_spread": 0.00020750712283188478
+  },
+  {
+   "update": 100,
+   "agent_steps": 819200,
+   "mean_age_at_death": 265.7,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.1131,
+   "deaths": {
+    "thirst": 46,
+    "cold": 21,
+    "disease": 6,
+    "predation": 13,
+    "violence": 38,
+    "injury": 7,
+    "fall": 6
+   },
+   "in_company_share": 0.741,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.988,
+    "large_prey_hits": 0.401,
+    "meat_eaten": 0.027,
+    "strikes_on_agents": 13.86,
+    "gifts": 0.374,
+    "touches": 16.53,
+    "messages": 248.858
+   },
+   "kills": {
+    "small_prey": 9,
+    "large_prey": 0,
+    "predator": 4
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.809,
+   "agent_sps": 1897.8,
+   "param_spread": 0.00018523696708143688
+  },
+  {
+   "update": 110,
+   "agent_steps": 901120,
+   "mean_age_at_death": 294.9,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 0.9943,
+   "deaths": {
+    "thirst": 32,
+    "cold": 1,
+    "disease": 4,
+    "predation": 14,
+    "violence": 38,
+    "injury": 15,
+    "fall": 4
+   },
+   "in_company_share": 0.679,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.75,
+    "large_prey_hits": 0.094,
+    "meat_eaten": 0.031,
+    "strikes_on_agents": 12.12,
+    "gifts": 0.344,
+    "touches": 13.589,
+    "messages": 291.672
+   },
+   "kills": {
+    "small_prey": 7,
+    "large_prey": 0,
+    "predator": 2
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.444,
+   "agent_sps": 1914.9,
+   "param_spread": 0.0001591622320120223
+  },
+  {
+   "update": 120,
+   "agent_steps": 983040,
+   "mean_age_at_death": 301.0,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.0978,
+   "deaths": {
+    "thirst": 26,
+    "cold": 13,
+    "disease": 5,
+    "predation": 17,
+    "violence": 41,
+    "injury": 11,
+    "fall": 2,
+    "age": 1
+   },
+   "in_company_share": 0.712,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.8,
+    "large_prey_hits": 0.228,
+    "meat_eaten": 0.057,
+    "strikes_on_agents": 14.22,
+    "gifts": 0.485,
+    "touches": 17.047,
+    "messages": 295.031
+   },
+   "kills": {
+    "small_prey": 6,
+    "large_prey": 0,
+    "predator": 2
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.551,
+   "agent_sps": 1950.9,
+   "param_spread": 0.00018056063272524624
+  },
+  {
+   "update": 130,
+   "agent_steps": 1064960,
+   "mean_age_at_death": 305.2,
+   "share_alive_at_episode_end": 0.028,
+   "share_of_worlds_reaching_year_end": 0.222,
+   "survival_score_per_world_day": 0.9098,
+   "deaths": {
+    "thirst": 24,
+    "cold": 4,
+    "disease": 7,
+    "predation": 7,
+    "violence": 24,
+    "injury": 9,
+    "fall": 2
+   },
+   "in_company_share": 0.615,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.516,
+    "large_prey_hits": 0.332,
+    "meat_eaten": 0.074,
+    "strikes_on_agents": 11.177,
+    "gifts": 0.332,
+    "touches": 12.911,
+    "messages": 288.281
+   },
+   "kills": {
+    "small_prey": 5,
+    "large_prey": 0,
+    "predator": 2
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.329,
+   "agent_sps": 1986.6,
+   "param_spread": 0.0001488419271481689
+  },
+  {
+   "update": 140,
+   "agent_steps": 1146880,
+   "mean_age_at_death": 297.1,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 0.9474,
+   "deaths": {
+    "thirst": 11,
+    "cold": 7,
+    "disease": 8,
+    "predation": 9,
+    "violence": 49,
+    "injury": 8,
+    "fall": 5
+   },
+   "in_company_share": 0.696,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.736,
+    "large_prey_hits": 0.535,
+    "meat_eaten": 0.033,
+    "strikes_on_agents": 17.853,
+    "gifts": 0.501,
+    "touches": 18.154,
+    "messages": 284.11
+   },
+   "kills": {
+    "small_prey": 6,
+    "large_prey": 0,
+    "predator": 1
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.28,
+   "agent_sps": 2008.0,
+   "param_spread": 0.00015433781809406354
+  },
+  {
+   "update": 150,
+   "agent_steps": 1228800,
+   "mean_age_at_death": 361.5,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.1651,
+   "deaths": {
+    "thirst": 36,
+    "cold": 5,
+    "disease": 10,
+    "predation": 8,
+    "violence": 33,
+    "injury": 7,
+    "fall": 2
+   },
+   "in_company_share": 0.747,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.772,
+    "large_prey_hits": 0.401,
+    "meat_eaten": 0.029,
+    "strikes_on_agents": 11.872,
+    "gifts": 0.286,
+    "touches": 11.729,
+    "messages": 271.521
+   },
+   "kills": {
+    "small_prey": 10,
+    "large_prey": 0,
+    "predator": 3
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.751,
+   "agent_sps": 2026.9,
+   "param_spread": 0.00017422484161215833
+  },
+  {
+   "update": 160,
+   "agent_steps": 1310720,
+   "mean_age_at_death": 329.0,
+   "share_alive_at_episode_end": 0.01,
+   "share_of_worlds_reaching_year_end": 0.077,
+   "survival_score_per_world_day": 1.0761,
+   "deaths": {
+    "thirst": 28,
+    "cold": 8,
+    "disease": 12,
+    "predation": 11,
+    "violence": 33,
+    "injury": 3,
+    "fall": 4
+   },
+   "in_company_share": 0.75,
+   "winter_huddle_share": 0.058,
+   "per_1000_agent_ticks": {
+    "deterred": 0.639,
+    "large_prey_hits": 0.578,
+    "meat_eaten": 0.152,
+    "strikes_on_agents": 12.54,
+    "gifts": 0.396,
+    "touches": 11.353,
+    "messages": 275.414
+   },
+   "kills": {
+    "small_prey": 7,
+    "large_prey": 0,
+    "predator": 1
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.992,
+   "agent_sps": 2050.3,
+   "param_spread": 0.00016257383103948086
+  },
+  {
+   "update": 170,
+   "agent_steps": 1392640,
+   "mean_age_at_death": 315.9,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.2755,
+   "deaths": {
+    "thirst": 36,
+    "cold": 6,
+    "disease": 6,
+    "predation": 21,
+    "violence": 34,
+    "injury": 8,
+    "fall": 3
+   },
+   "in_company_share": 0.732,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.803,
+    "large_prey_hits": 0.259,
+    "meat_eaten": 0.052,
+    "strikes_on_agents": 11.396,
+    "gifts": 0.57,
+    "touches": 11.525,
+    "messages": 256.792
+   },
+   "kills": {
+    "small_prey": 4,
+    "large_prey": 0,
+    "predator": 4
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.886,
+   "agent_sps": 2059.9,
+   "param_spread": 0.00018310887535335496
+  },
+  {
+   "update": 180,
+   "agent_steps": 1474560,
+   "mean_age_at_death": 304.4,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.2085,
+   "deaths": {
+    "thirst": 38,
+    "cold": 8,
+    "disease": 5,
+    "predation": 13,
+    "violence": 42,
+    "injury": 9,
+    "fall": 4
+   },
+   "in_company_share": 0.744,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.823,
+    "large_prey_hits": 0.133,
+    "meat_eaten": 0.053,
+    "strikes_on_agents": 10.774,
+    "gifts": 0.929,
+    "touches": 12.605,
+    "messages": 261.743
+   },
+   "kills": {
+    "small_prey": 6,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.009,
+   "agent_sps": 2075.8,
+   "param_spread": 0.00017143706863862463
+  },
+  {
+   "update": 190,
+   "agent_steps": 1556480,
+   "mean_age_at_death": 406.2,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.1058,
+   "deaths": {
+    "thirst": 19,
+    "cold": 9,
+    "disease": 7,
+    "predation": 7,
+    "violence": 30,
+    "injury": 6,
+    "fall": 4,
+    "age": 1
+   },
+   "in_company_share": 0.668,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.878,
+    "large_prey_hits": 0.094,
+    "meat_eaten": 0.125,
+    "strikes_on_agents": 12.324,
+    "gifts": 0.878,
+    "touches": 12.48,
+    "messages": 240.075
+   },
+   "kills": {
+    "small_prey": 7,
+    "large_prey": 0,
+    "predator": 2
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.715,
+   "agent_sps": 2084.6,
+   "param_spread": 0.00016419373132521288
+  },
+  {
+   "update": 200,
+   "agent_steps": 1638400,
+   "mean_age_at_death": 346.9,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.1726,
+   "deaths": {
+    "thirst": 26,
+    "cold": 12,
+    "disease": 6,
+    "predation": 13,
+    "violence": 25,
+    "injury": 9,
+    "fall": 5
+   },
+   "in_company_share": 0.772,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 1.184,
+    "large_prey_hits": 0.289,
+    "meat_eaten": 0.029,
+    "strikes_on_agents": 11.873,
+    "gifts": 2.109,
+    "touches": 13.318,
+    "messages": 238.827
+   },
+   "kills": {
+    "small_prey": 7,
+    "large_prey": 0,
+    "predator": 2
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.609,
+   "agent_sps": 2096.1,
+   "param_spread": 0.0001740144143695943
+  },
+  {
+   "update": 210,
+   "agent_steps": 1720320,
+   "mean_age_at_death": 331.9,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.1497,
+   "deaths": {
+    "thirst": 35,
+    "cold": 7,
+    "disease": 17,
+    "predation": 17,
+    "violence": 29,
+    "injury": 7,
+    "fall": 6,
+    "age": 1
+   },
+   "in_company_share": 0.736,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.988,
+    "large_prey_hits": 0.659,
+    "meat_eaten": 0.082,
+    "strikes_on_agents": 11.228,
+    "gifts": 1.345,
+    "touches": 13.013,
+    "messages": 243.315
+   },
+   "kills": {
+    "small_prey": 6,
+    "large_prey": 0,
+    "predator": 2
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.316,
+   "agent_sps": 2099.5,
+   "param_spread": 0.00016464583022752778
+  },
+  {
+   "update": 220,
+   "agent_steps": 1802240,
+   "mean_age_at_death": 391.5,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.2144,
+   "deaths": {
+    "thirst": 13,
+    "cold": 1,
+    "heat": 1,
+    "disease": 8,
+    "predation": 15,
+    "violence": 30,
+    "injury": 7,
+    "fall": 3
+   },
+   "in_company_share": 0.706,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.593,
+    "large_prey_hits": 0.208,
+    "meat_eaten": 0.059,
+    "strikes_on_agents": 10.532,
+    "gifts": 1.691,
+    "touches": 10.591,
+    "messages": 258.107
+   },
+   "kills": {
+    "small_prey": 5,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.531,
+   "agent_sps": 2112.9,
+   "param_spread": 0.00015373521455330774
+  },
+  {
+   "update": 230,
+   "agent_steps": 1884160,
+   "mean_age_at_death": 405.4,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 0.9549,
+   "deaths": {
+    "thirst": 17,
+    "cold": 3,
+    "disease": 8,
+    "predation": 10,
+    "violence": 30,
+    "injury": 3,
+    "fall": 3
+   },
+   "in_company_share": 0.631,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.54,
+    "large_prey_hits": 0.108,
+    "meat_eaten": 0.036,
+    "strikes_on_agents": 10.73,
+    "gifts": 1.188,
+    "touches": 11.09,
+    "messages": 252.413
+   },
+   "kills": {
+    "small_prey": 5,
+    "large_prey": 0,
+    "predator": 2
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.284,
+   "agent_sps": 2120.1,
+   "param_spread": 0.00012068845680914819
+  },
+  {
+   "update": 240,
+   "agent_steps": 1966080,
+   "mean_age_at_death": 302.4,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.0306,
+   "deaths": {
+    "thirst": 10,
+    "cold": 20,
+    "disease": 8,
+    "predation": 12,
+    "violence": 39,
+    "injury": 8,
+    "fall": 7
+   },
+   "in_company_share": 0.738,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.772,
+    "large_prey_hits": 0.093,
+    "meat_eaten": 0.031,
+    "strikes_on_agents": 15.438,
+    "gifts": 2.254,
+    "touches": 15.747,
+    "messages": 272.826
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 2
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.458,
+   "agent_sps": 2129.2,
+   "param_spread": 0.00014949592514312826
+  },
+  {
+   "update": 250,
+   "agent_steps": 2048000,
+   "mean_age_at_death": 376.3,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.3259,
+   "deaths": {
+    "thirst": 28,
+    "cold": 3,
+    "disease": 14,
+    "predation": 11,
+    "violence": 26,
+    "injury": 11,
+    "fall": 3
+   },
+   "in_company_share": 0.788,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.871,
+    "large_prey_hits": 0.026,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 9.529,
+    "gifts": 1.98,
+    "touches": 11.508,
+    "messages": 264.108
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.409,
+   "agent_sps": 2138.8,
+   "param_spread": 0.00017044834530679509
+  },
+  {
+   "update": 260,
+   "agent_steps": 2129920,
+   "mean_age_at_death": 373.0,
+   "share_alive_at_episode_end": 0.013,
+   "share_of_worlds_reaching_year_end": 0.1,
+   "survival_score_per_world_day": 1.1228,
+   "deaths": {
+    "thirst": 22,
+    "cold": 4,
+    "disease": 12,
+    "predation": 9,
+    "violence": 17,
+    "injury": 11,
+    "fall": 6
+   },
+   "in_company_share": 0.724,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.842,
+    "large_prey_hits": 0.156,
+    "meat_eaten": 0.031,
+    "strikes_on_agents": 9.079,
+    "gifts": 1.591,
+    "touches": 11.075,
+    "messages": 259.539
+   },
+   "kills": {
+    "small_prey": 2,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.225,
+   "agent_sps": 2147.1,
+   "param_spread": 0.00016399976884713398
+  },
+  {
+   "update": 270,
+   "agent_steps": 2211840,
+   "mean_age_at_death": 464.2,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.3272,
+   "deaths": {
+    "thirst": 17,
+    "cold": 1,
+    "disease": 17,
+    "predation": 15,
+    "violence": 25,
+    "injury": 6,
+    "fall": 1
+   },
+   "in_company_share": 0.76,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.876,
+    "large_prey_hits": 0.164,
+    "meat_eaten": 0.027,
+    "strikes_on_agents": 8.764,
+    "gifts": 2.136,
+    "touches": 12.215,
+    "messages": 281.872
+   },
+   "kills": {
+    "small_prey": 4,
+    "large_prey": 0,
+    "predator": 1
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.423,
+   "agent_sps": 2154.9,
+   "param_spread": 0.00015640498895663768
+  },
+  {
+   "update": 280,
+   "agent_steps": 2293760,
+   "mean_age_at_death": 425.1,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.459,
+   "deaths": {
+    "thirst": 17,
+    "cold": 8,
+    "disease": 14,
+    "predation": 13,
+    "violence": 25,
+    "injury": 11,
+    "fall": 2
+   },
+   "in_company_share": 0.848,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 1.146,
+    "large_prey_hits": 0.05,
+    "meat_eaten": 0.1,
+    "strikes_on_agents": 9.794,
+    "gifts": 1.844,
+    "touches": 12.859,
+    "messages": 276.429
+   },
+   "kills": {
+    "small_prey": 6,
+    "large_prey": 0,
+    "predator": 2
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.81,
+   "agent_sps": 2157.0,
+   "param_spread": 0.0001719930791296065
+  },
+  {
+   "update": 290,
+   "agent_steps": 2375680,
+   "mean_age_at_death": 481.3,
+   "share_alive_at_episode_end": 0.028,
+   "share_of_worlds_reaching_year_end": 0.111,
+   "survival_score_per_world_day": 1.7167,
+   "deaths": {
+    "thirst": 17,
+    "cold": 6,
+    "disease": 12,
+    "predation": 10,
+    "violence": 22,
+    "injury": 6,
+    "fall": 1,
+    "age": 2
+   },
+   "in_company_share": 0.836,
+   "winter_huddle_share": 0.389,
+   "per_1000_agent_ticks": {
+    "deterred": 0.769,
+    "large_prey_hits": 0.045,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 7.508,
+    "gifts": 1.492,
+    "touches": 9.136,
+    "messages": 275.949
+   },
+   "kills": {
+    "small_prey": 3,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.522,
+   "agent_sps": 2165.3,
+   "param_spread": 0.00015155475994106383
+  },
+  {
+   "update": 300,
+   "agent_steps": 2457600,
+   "mean_age_at_death": 546.3,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.4976,
+   "deaths": {
+    "thirst": 9,
+    "cold": 14,
+    "disease": 8,
+    "predation": 16,
+    "violence": 22,
+    "injury": 2,
+    "fall": 1
+   },
+   "in_company_share": 0.731,
+   "winter_huddle_share": 0.468,
+   "per_1000_agent_ticks": {
+    "deterred": 0.536,
+    "large_prey_hits": 0.128,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 7.024,
+    "gifts": 1.379,
+    "touches": 10.524,
+    "messages": 272.267
+   },
+   "kills": {
+    "small_prey": 3,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.794,
+   "agent_sps": 2168.5,
+   "param_spread": 0.0001610163257282693
+  },
+  {
+   "update": 310,
+   "agent_steps": 2539520,
+   "mean_age_at_death": 415.7,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.2058,
+   "deaths": {
+    "thirst": 31,
+    "cold": 16,
+    "disease": 8,
+    "predation": 11,
+    "violence": 21,
+    "injury": 3,
+    "burns": 1
+   },
+   "in_company_share": 0.75,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 1.063,
+    "large_prey_hits": 0.345,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 7.868,
+    "gifts": 1.551,
+    "touches": 13.267,
+    "messages": 271.43
+   },
+   "kills": {
+    "small_prey": 2,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.495,
+   "agent_sps": 2176.0,
+   "param_spread": 0.00016447008601971902
+  },
+  {
+   "update": 320,
+   "agent_steps": 2621440,
+   "mean_age_at_death": 471.9,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.3271,
+   "deaths": {
+    "thirst": 11,
+    "cold": 10,
+    "disease": 12,
+    "predation": 17,
+    "violence": 22,
+    "injury": 10,
+    "fall": 3,
+    "age": 1
+   },
+   "in_company_share": 0.816,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.786,
+    "large_prey_hits": 0.433,
+    "meat_eaten": 0.054,
+    "strikes_on_agents": 7.775,
+    "gifts": 1.273,
+    "touches": 12.056,
+    "messages": 286.248
+   },
+   "kills": {
+    "small_prey": 3,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.41,
+   "agent_sps": 2182.9,
+   "param_spread": 0.00017553081997903063
+  },
+  {
+   "update": 330,
+   "agent_steps": 2703360,
+   "mean_age_at_death": 452.5,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.5929,
+   "deaths": {
+    "thirst": 7,
+    "cold": 6,
+    "disease": 6,
+    "predation": 8,
+    "violence": 29,
+    "injury": 13,
+    "fall": 5,
+    "age": 1
+   },
+   "in_company_share": 0.844,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.844,
+    "large_prey_hits": 0.145,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 7.256,
+    "gifts": 1.543,
+    "touches": 12.897,
+    "messages": 310.504
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.436,
+   "agent_sps": 2188.2,
+   "param_spread": 0.00015139138922677376
+  },
+  {
+   "update": 340,
+   "agent_steps": 2785280,
+   "mean_age_at_death": 558.7,
+   "share_alive_at_episode_end": 0.028,
+   "share_of_worlds_reaching_year_end": 0.222,
+   "survival_score_per_world_day": 1.4123,
+   "deaths": {
+    "thirst": 10,
+    "cold": 2,
+    "disease": 9,
+    "predation": 15,
+    "violence": 15,
+    "injury": 10,
+    "fall": 4,
+    "age": 1
+   },
+   "in_company_share": 0.781,
+   "winter_huddle_share": 0.282,
+   "per_1000_agent_ticks": {
+    "deterred": 0.953,
+    "large_prey_hits": 0.272,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 5.527,
+    "gifts": 1.851,
+    "touches": 11.68,
+    "messages": 327.625
+   },
+   "kills": {
+    "small_prey": 2,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.625,
+   "agent_sps": 2192.7,
+   "param_spread": 0.00015749307203805074
+  },
+  {
+   "update": 350,
+   "agent_steps": 2867200,
+   "mean_age_at_death": 439.1,
+   "share_alive_at_episode_end": 0.011,
+   "share_of_worlds_reaching_year_end": 0.091,
+   "survival_score_per_world_day": 1.4045,
+   "deaths": {
+    "thirst": 18,
+    "cold": 4,
+    "disease": 12,
+    "predation": 15,
+    "violence": 24,
+    "injury": 11,
+    "fall": 3
+   },
+   "in_company_share": 0.804,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.879,
+    "large_prey_hits": 0.026,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 7.139,
+    "gifts": 1.526,
+    "touches": 15.26,
+    "messages": 304.071
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.57,
+   "agent_sps": 2193.6,
+   "param_spread": 0.00017893019394250588
+  },
+  {
+   "update": 360,
+   "agent_steps": 2949120,
+   "mean_age_at_death": 479.6,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.4755,
+   "deaths": {
+    "thirst": 23,
+    "cold": 3,
+    "disease": 11,
+    "predation": 12,
+    "violence": 13,
+    "injury": 5,
+    "fall": 4,
+    "age": 1
+   },
+   "in_company_share": 0.806,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.698,
+    "large_prey_hits": 0.026,
+    "meat_eaten": 0.052,
+    "strikes_on_agents": 5.585,
+    "gifts": 1.138,
+    "touches": 11.014,
+    "messages": 308.866
+   },
+   "kills": {
+    "small_prey": 2,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.818,
+   "agent_sps": 2196.2,
+   "param_spread": 0.00016864355275174602
+  },
+  {
+   "update": 370,
+   "agent_steps": 3031040,
+   "mean_age_at_death": 613.6,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.3603,
+   "deaths": {
+    "thirst": 4,
+    "cold": 9,
+    "disease": 5,
+    "predation": 10,
+    "violence": 14,
+    "injury": 6,
+    "fall": 5,
+    "age": 1
+   },
+   "in_company_share": 0.765,
+   "winter_huddle_share": 0.163,
+   "per_1000_agent_ticks": {
+    "deterred": 1.424,
+    "large_prey_hits": 0.291,
+    "meat_eaten": 0.029,
+    "strikes_on_agents": 4.126,
+    "gifts": 1.075,
+    "touches": 8.861,
+    "messages": 322.06
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 3
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.342,
+   "agent_sps": 2201.0,
+   "param_spread": 0.00015741199094918557
+  },
+  {
+   "update": 380,
+   "agent_steps": 3112960,
+   "mean_age_at_death": 567.1,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.5092,
+   "deaths": {
+    "thirst": 21,
+    "cold": 7,
+    "disease": 6,
+    "predation": 8,
+    "violence": 17,
+    "injury": 11,
+    "fall": 5,
+    "age": 1
+   },
+   "in_company_share": 0.806,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.779,
+    "large_prey_hits": 0.101,
+    "meat_eaten": 0.05,
+    "strikes_on_agents": 6.458,
+    "gifts": 0.98,
+    "touches": 14.398,
+    "messages": 348.318
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 1
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.376,
+   "agent_sps": 2205.9,
+   "param_spread": 0.0001637438894249499
+  },
+  {
+   "update": 390,
+   "agent_steps": 3194880,
+   "mean_age_at_death": 500.7,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.7385,
+   "deaths": {
+    "starvation": 4,
+    "thirst": 9,
+    "cold": 12,
+    "disease": 12,
+    "predation": 7,
+    "violence": 24,
+    "injury": 5,
+    "fall": 9,
+    "age": 1
+   },
+   "in_company_share": 0.871,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.771,
+    "large_prey_hits": 0.066,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 5.772,
+    "gifts": 0.551,
+    "touches": 12.734,
+    "messages": 359.889
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.259,
+   "agent_sps": 2209.6,
+   "param_spread": 0.00016486132808495312
+  },
+  {
+   "update": 400,
+   "agent_steps": 3276800,
+   "mean_age_at_death": 564.0,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.3273,
+   "deaths": {
+    "starvation": 2,
+    "thirst": 7,
+    "cold": 7,
+    "heat": 1,
+    "disease": 6,
+    "predation": 5,
+    "violence": 28,
+    "injury": 5,
+    "fall": 8
+   },
+   "in_company_share": 0.79,
+   "winter_huddle_share": 0.351,
+   "per_1000_agent_ticks": {
+    "deterred": 0.909,
+    "large_prey_hits": 0.057,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 6.077,
+    "gifts": 0.483,
+    "touches": 16.47,
+    "messages": 388.119
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.002,
+   "agent_sps": 2212.6,
+   "param_spread": 0.00014193832539604044
+  },
+  {
+   "update": 410,
+   "agent_steps": 3358720,
+   "mean_age_at_death": 481.2,
+   "share_alive_at_episode_end": 0.042,
+   "share_of_worlds_reaching_year_end": 0.333,
+   "survival_score_per_world_day": 1.3959,
+   "deaths": {
+    "starvation": 1,
+    "thirst": 15,
+    "cold": 6,
+    "disease": 8,
+    "predation": 9,
+    "violence": 7,
+    "injury": 4,
+    "fall": 1,
+    "age": 1
+   },
+   "in_company_share": 0.735,
+   "winter_huddle_share": 0.047,
+   "per_1000_agent_ticks": {
+    "deterred": 0.429,
+    "large_prey_hits": 0.057,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 4.26,
+    "gifts": 0.457,
+    "touches": 14.294,
+    "messages": 369.068
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.972,
+   "agent_sps": 2217.9,
+   "param_spread": 0.00014784779559704476
+  },
+  {
+   "update": 420,
+   "agent_steps": 3440640,
+   "mean_age_at_death": 583.9,
+   "share_alive_at_episode_end": 0.013,
+   "share_of_worlds_reaching_year_end": 0.1,
+   "survival_score_per_world_day": 1.6231,
+   "deaths": {
+    "starvation": 2,
+    "thirst": 17,
+    "cold": 4,
+    "disease": 5,
+    "predation": 11,
+    "violence": 11,
+    "injury": 7,
+    "fall": 2
+   },
+   "in_company_share": 0.841,
+   "winter_huddle_share": 0.478,
+   "per_1000_agent_ticks": {
+    "deterred": 0.913,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.099,
+    "strikes_on_agents": 5.404,
+    "gifts": 0.543,
+    "touches": 15.768,
+    "messages": 381.706
+   },
+   "kills": {
+    "small_prey": 2,
+    "large_prey": 0,
+    "predator": 1
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.431,
+   "agent_sps": 2223.3,
+   "param_spread": 0.00016538875133846885
+  },
+  {
+   "update": 430,
+   "agent_steps": 3522560,
+   "mean_age_at_death": 667.3,
+   "share_alive_at_episode_end": 0.042,
+   "share_of_worlds_reaching_year_end": 0.222,
+   "survival_score_per_world_day": 1.8004,
+   "deaths": {
+    "starvation": 1,
+    "thirst": 7,
+    "cold": 12,
+    "disease": 11,
+    "predation": 8,
+    "violence": 16,
+    "injury": 9,
+    "fall": 4,
+    "age": 4
+   },
+   "in_company_share": 0.84,
+   "winter_huddle_share": 0.264,
+   "per_1000_agent_ticks": {
+    "deterred": 1.052,
+    "large_prey_hits": 0.11,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 3.508,
+    "gifts": 0.439,
+    "touches": 11.642,
+    "messages": 351.926
+   },
+   "kills": {
+    "small_prey": 2,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.288,
+   "agent_sps": 2226.9,
+   "param_spread": 0.000172569825372193
+  },
+  {
+   "update": 440,
+   "agent_steps": 3604480,
+   "mean_age_at_death": 522.3,
+   "share_alive_at_episode_end": 0.011,
+   "share_of_worlds_reaching_year_end": 0.091,
+   "survival_score_per_world_day": 1.4295,
+   "deaths": {
+    "starvation": 4,
+    "thirst": 11,
+    "cold": 5,
+    "disease": 12,
+    "predation": 18,
+    "violence": 17,
+    "injury": 4,
+    "fall": 2
+   },
+   "in_company_share": 0.843,
+   "winter_huddle_share": 0.599,
+   "per_1000_agent_ticks": {
+    "deterred": 0.9,
+    "large_prey_hits": 0.026,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 5.159,
+    "gifts": 0.873,
+    "touches": 15.849,
+    "messages": 354.491
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.566,
+   "agent_sps": 2229.7,
+   "param_spread": 0.0001551962450321298
+  },
+  {
+   "update": 450,
+   "agent_steps": 3686400,
+   "mean_age_at_death": 624.3,
+   "share_alive_at_episode_end": 0.083,
+   "share_of_worlds_reaching_year_end": 0.333,
+   "survival_score_per_world_day": 1.6054,
+   "deaths": {
+    "starvation": 4,
+    "thirst": 9,
+    "cold": 1,
+    "heat": 1,
+    "disease": 9,
+    "predation": 9,
+    "violence": 3,
+    "injury": 6
+   },
+   "in_company_share": 0.857,
+   "winter_huddle_share": 0.492,
+   "per_1000_agent_ticks": {
+    "deterred": 1.092,
+    "large_prey_hits": 0.052,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.185,
+    "gifts": 0.702,
+    "touches": 13.967,
+    "messages": 348.705
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.235,
+   "agent_sps": 2233.0,
+   "param_spread": 0.00013872283889213577
+  },
+  {
+   "update": 460,
+   "agent_steps": 3768320,
+   "mean_age_at_death": 513.6,
+   "share_alive_at_episode_end": 0.08,
+   "share_of_worlds_reaching_year_end": 0.273,
+   "survival_score_per_world_day": 1.8378,
+   "deaths": {
+    "starvation": 2,
+    "thirst": 13,
+    "cold": 14,
+    "heat": 3,
+    "disease": 14,
+    "predation": 4,
+    "violence": 12,
+    "injury": 7,
+    "fall": 6
+   },
+   "in_company_share": 0.832,
+   "winter_huddle_share": 0.737,
+   "per_1000_agent_ticks": {
+    "deterred": 0.749,
+    "large_prey_hits": 0.043,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 3.982,
+    "gifts": 0.835,
+    "touches": 16.208,
+    "messages": 347.814
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 1
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.331,
+   "agent_sps": 2235.9,
+   "param_spread": 0.00018056935514323413
+  },
+  {
+   "update": 470,
+   "agent_steps": 3850240,
+   "mean_age_at_death": 858.3,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.7642,
+   "deaths": {
+    "starvation": 1,
+    "thirst": 1,
+    "cold": 11,
+    "disease": 8,
+    "predation": 13,
+    "violence": 11,
+    "injury": 5
+   },
+   "in_company_share": 0.871,
+   "winter_huddle_share": 0.16,
+   "per_1000_agent_ticks": {
+    "deterred": 0.962,
+    "large_prey_hits": 0.023,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 3.753,
+    "gifts": 0.727,
+    "touches": 20.288,
+    "messages": 354.09
+   },
+   "kills": {
+    "small_prey": 2,
+    "large_prey": 0,
+    "predator": 1
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.217,
+   "agent_sps": 2239.2,
+   "param_spread": 0.0001728189061395824
+  },
+  {
+   "update": 480,
+   "agent_steps": 3932160,
+   "mean_age_at_death": 690.9,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.9822,
+   "deaths": {
+    "starvation": 6,
+    "thirst": 2,
+    "cold": 15,
+    "heat": 1,
+    "disease": 13,
+    "predation": 16,
+    "violence": 16,
+    "injury": 6,
+    "fall": 4,
+    "age": 1
+   },
+   "in_company_share": 0.902,
+   "winter_huddle_share": 0.203,
+   "per_1000_agent_ticks": {
+    "deterred": 1.014,
+    "large_prey_hits": 0.099,
+    "meat_eaten": 0.02,
+    "strikes_on_agents": 4.236,
+    "gifts": 0.696,
+    "touches": 13.383,
+    "messages": 342.726
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.191,
+   "agent_sps": 2241.4,
+   "param_spread": 0.0001699619067949243
+  },
+  {
+   "update": 490,
+   "agent_steps": 4014080,
+   "mean_age_at_death": 704.6,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 2.2166,
+   "deaths": {
+    "starvation": 1,
+    "thirst": 10,
+    "cold": 1,
+    "disease": 1,
+    "predation": 7,
+    "violence": 9,
+    "injury": 12,
+    "fall": 4
+   },
+   "in_company_share": 0.903,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 0.985,
+    "large_prey_hits": 0.348,
+    "meat_eaten": 0.039,
+    "strikes_on_agents": 2.452,
+    "gifts": 0.29,
+    "touches": 15.892,
+    "messages": 357.136
+   },
+   "kills": {
+    "small_prey": 4,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.138,
+   "agent_sps": 2240.2,
+   "param_spread": 0.00019788548670476302
+  },
+  {
+   "update": 500,
+   "agent_steps": 4096000,
+   "mean_age_at_death": 709.9,
+   "share_alive_at_episode_end": 0.094,
+   "share_of_worlds_reaching_year_end": 0.375,
+   "survival_score_per_world_day": 1.6383,
+   "deaths": {
+    "starvation": 1,
+    "thirst": 7,
+    "cold": 5,
+    "disease": 11,
+    "predation": 11,
+    "violence": 10,
+    "injury": 8,
+    "fall": 6
+   },
+   "in_company_share": 0.828,
+   "winter_huddle_share": 0.193,
+   "per_1000_agent_ticks": {
+    "deterred": 0.955,
+    "large_prey_hits": 0.073,
+    "meat_eaten": 0.024,
+    "strikes_on_agents": 2.742,
+    "gifts": 0.318,
+    "touches": 20.195,
+    "messages": 354.532
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.179,
+   "agent_sps": 2243.0,
+   "param_spread": 0.0001697273582976777
+  },
+  {
+   "update": 510,
+   "agent_steps": 4177920,
+   "mean_age_at_death": 652.0,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.9984,
+   "deaths": {
+    "starvation": 4,
+    "thirst": 7,
+    "cold": 5,
+    "heat": 2,
+    "disease": 5,
+    "predation": 14,
+    "violence": 9,
+    "injury": 6,
+    "fall": 8
+   },
+   "in_company_share": 0.901,
+   "winter_huddle_share": 0.0,
+   "per_1000_agent_ticks": {
+    "deterred": 1.11,
+    "large_prey_hits": 0.021,
+    "meat_eaten": 0.021,
+    "strikes_on_agents": 3.331,
+    "gifts": 0.452,
+    "touches": 15.545,
+    "messages": 368.708
+   },
+   "kills": {
+    "small_prey": 2,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.874,
+   "agent_sps": 2245.1,
+   "param_spread": 0.00018138199666282163
+  },
+  {
+   "update": 520,
+   "agent_steps": 4259840,
+   "mean_age_at_death": 603.2,
+   "share_alive_at_episode_end": 0.125,
+   "share_of_worlds_reaching_year_end": 0.4,
+   "survival_score_per_world_day": 1.7206,
+   "deaths": {
+    "starvation": 2,
+    "thirst": 8,
+    "cold": 10,
+    "disease": 7,
+    "predation": 8,
+    "violence": 10,
+    "injury": 6,
+    "fall": 2,
+    "age": 1
+   },
+   "in_company_share": 0.908,
+   "winter_huddle_share": 0.774,
+   "per_1000_agent_ticks": {
+    "deterred": 0.855,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 3.539,
+    "gifts": 0.214,
+    "touches": 19.712,
+    "messages": 367.929
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.315,
+   "agent_sps": 2247.3,
+   "param_spread": 0.00017402728408342228
+  },
+  {
+   "update": 530,
+   "agent_steps": 4341760,
+   "mean_age_at_death": 727.8,
+   "share_alive_at_episode_end": 0.036,
+   "share_of_worlds_reaching_year_end": 0.143,
+   "survival_score_per_world_day": 1.6538,
+   "deaths": {
+    "starvation": 2,
+    "thirst": 3,
+    "cold": 2,
+    "disease": 11,
+    "predation": 7,
+    "violence": 15,
+    "injury": 10,
+    "burns": 1,
+    "fall": 1
+   },
+   "in_company_share": 0.886,
+   "winter_huddle_share": 0.445,
+   "per_1000_agent_ticks": {
+    "deterred": 1.013,
+    "large_prey_hits": 0.025,
+    "meat_eaten": 0.025,
+    "strikes_on_agents": 4.076,
+    "gifts": 0.939,
+    "touches": 13.612,
+    "messages": 368.725
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.293,
+   "agent_sps": 2250.0,
+   "param_spread": 0.0001546968429465778
+  },
+  {
+   "update": 540,
+   "agent_steps": 4423680,
+   "mean_age_at_death": 802.8,
+   "share_alive_at_episode_end": 0.075,
+   "share_of_worlds_reaching_year_end": 0.6,
+   "survival_score_per_world_day": 2.1976,
+   "deaths": {
+    "starvation": 7,
+    "thirst": 4,
+    "cold": 6,
+    "disease": 6,
+    "predation": 6,
+    "violence": 13,
+    "injury": 2,
+    "fall": 5
+   },
+   "in_company_share": 0.927,
+   "winter_huddle_share": 0.195,
+   "per_1000_agent_ticks": {
+    "deterred": 0.966,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.019,
+    "strikes_on_agents": 3.573,
+    "gifts": 0.966,
+    "touches": 22.015,
+    "messages": 390.553
+   },
+   "kills": {
+    "small_prey": 2,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.11,
+   "agent_sps": 2253.9,
+   "param_spread": 0.00017681228637229652
+  },
+  {
+   "update": 550,
+   "agent_steps": 4505600,
+   "mean_age_at_death": 933.6,
+   "share_alive_at_episode_end": 0.054,
+   "share_of_worlds_reaching_year_end": 0.286,
+   "survival_score_per_world_day": 2.2306,
+   "deaths": {
+    "starvation": 4,
+    "thirst": 1,
+    "cold": 11,
+    "heat": 1,
+    "disease": 6,
+    "predation": 6,
+    "violence": 9,
+    "injury": 4,
+    "fall": 2
+   },
+   "in_company_share": 0.925,
+   "winter_huddle_share": 0.429,
+   "per_1000_agent_ticks": {
+    "deterred": 0.962,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.501,
+    "gifts": 1.193,
+    "touches": 18.447,
+    "messages": 402.531
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.277,
+   "agent_sps": 2256.3,
+   "param_spread": 0.000168403192947153
+  },
+  {
+   "update": 560,
+   "agent_steps": 4587520,
+   "mean_age_at_death": 634.0,
+   "share_alive_at_episode_end": 0.125,
+   "share_of_worlds_reaching_year_end": 0.333,
+   "survival_score_per_world_day": 2.0042,
+   "deaths": {
+    "starvation": 8,
+    "thirst": 12,
+    "cold": 7,
+    "disease": 4,
+    "predation": 13,
+    "violence": 17,
+    "injury": 3,
+    "fall": 3,
+    "age": 1
+   },
+   "in_company_share": 0.887,
+   "winter_huddle_share": 0.771,
+   "per_1000_agent_ticks": {
+    "deterred": 1.271,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.04,
+    "strikes_on_agents": 2.886,
+    "gifts": 0.504,
+    "touches": 22.237,
+    "messages": 384.777
+   },
+   "kills": {
+    "small_prey": 2,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.119,
+   "agent_sps": 2260.4,
+   "param_spread": 0.00017883775872178375
+  },
+  {
+   "update": 570,
+   "agent_steps": 4669440,
+   "mean_age_at_death": 770.7,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.8456,
+   "deaths": {
+    "starvation": 7,
+    "thirst": 4,
+    "cold": 8,
+    "disease": 12,
+    "predation": 8,
+    "violence": 7,
+    "injury": 5,
+    "burns": 1,
+    "fall": 6
+   },
+   "in_company_share": 0.87,
+   "winter_huddle_share": 0.096,
+   "per_1000_agent_ticks": {
+    "deterred": 1.218,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.059,
+    "gifts": 0.686,
+    "touches": 15.208,
+    "messages": 388.196
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.101,
+   "agent_sps": 2266.0,
+   "param_spread": 0.00017342056817142292
+  },
+  {
+   "update": 580,
+   "agent_steps": 4751360,
+   "mean_age_at_death": 817.1,
+   "share_alive_at_episode_end": 0.054,
+   "share_of_worlds_reaching_year_end": 0.286,
+   "survival_score_per_world_day": 2.0453,
+   "deaths": {
+    "starvation": 2,
+    "thirst": 1,
+    "cold": 16,
+    "disease": 6,
+    "predation": 7,
+    "violence": 14,
+    "injury": 5
+   },
+   "in_company_share": 0.92,
+   "winter_huddle_share": 0.537,
+   "per_1000_agent_ticks": {
+    "deterred": 1.211,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.688,
+    "gifts": 0.78,
+    "touches": 15.8,
+    "messages": 394.058
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.376,
+   "agent_sps": 2267.7,
+   "param_spread": 0.00015907566994428636
+  },
+  {
+   "update": 590,
+   "agent_steps": 4833280,
+   "mean_age_at_death": 825.2,
+   "share_alive_at_episode_end": 0.083,
+   "share_of_worlds_reaching_year_end": 0.333,
+   "survival_score_per_world_day": 1.8725,
+   "deaths": {
+    "cold": 7,
+    "disease": 6,
+    "predation": 4,
+    "violence": 8,
+    "injury": 3,
+    "fall": 6,
+    "age": 1
+   },
+   "in_company_share": 0.906,
+   "winter_huddle_share": 0.443,
+   "per_1000_agent_ticks": {
+    "deterred": 0.875,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.785,
+    "gifts": 0.437,
+    "touches": 21.544,
+    "messages": 398.84
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.033,
+   "agent_sps": 2270.9,
+   "param_spread": 0.0001561070646857843
+  },
+  {
+   "update": 600,
+   "agent_steps": 4915200,
+   "mean_age_at_death": 1005.4,
+   "share_alive_at_episode_end": 0.107,
+   "share_of_worlds_reaching_year_end": 0.571,
+   "survival_score_per_world_day": 2.5579,
+   "deaths": {
+    "starvation": 3,
+    "thirst": 3,
+    "cold": 11,
+    "disease": 5,
+    "predation": 6,
+    "violence": 4,
+    "injury": 4,
+    "fall": 2,
+    "age": 3
+   },
+   "in_company_share": 0.896,
+   "winter_huddle_share": 0.583,
+   "per_1000_agent_ticks": {
+    "deterred": 1.21,
+    "large_prey_hits": 0.085,
+    "meat_eaten": 0.017,
+    "strikes_on_agents": 2.318,
+    "gifts": 0.92,
+    "touches": 17.181,
+    "messages": 382.809
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 1
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.149,
+   "agent_sps": 2272.4,
+   "param_spread": 0.00017147317557828501
+  },
+  {
+   "update": 610,
+   "agent_steps": 4997120,
+   "mean_age_at_death": 848.3,
+   "share_alive_at_episode_end": 0.069,
+   "share_of_worlds_reaching_year_end": 0.222,
+   "survival_score_per_world_day": 1.9939,
+   "deaths": {
+    "starvation": 5,
+    "thirst": 14,
+    "cold": 16,
+    "disease": 6,
+    "predation": 6,
+    "violence": 7,
+    "injury": 5,
+    "fall": 2
+   },
+   "in_company_share": 0.893,
+   "winter_huddle_share": 0.629,
+   "per_1000_agent_ticks": {
+    "deterred": 1.48,
+    "large_prey_hits": 0.144,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.912,
+    "gifts": 0.596,
+    "touches": 12.686,
+    "messages": 378.752
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.236,
+   "agent_sps": 2275.4,
+   "param_spread": 0.00018554731796029955
+  },
+  {
+   "update": 620,
+   "agent_steps": 5079040,
+   "mean_age_at_death": 865.7,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 2.364,
+   "deaths": {
+    "starvation": 1,
+    "thirst": 8,
+    "cold": 12,
+    "heat": 2,
+    "disease": 5,
+    "predation": 5,
+    "violence": 7,
+    "injury": 3,
+    "burns": 1,
+    "fall": 2
+   },
+   "in_company_share": 0.917,
+   "winter_huddle_share": 0.484,
+   "per_1000_agent_ticks": {
+    "deterred": 1.217,
+    "large_prey_hits": 0.073,
+    "meat_eaten": 0.036,
+    "strikes_on_agents": 1.708,
+    "gifts": 0.345,
+    "touches": 15.482,
+    "messages": 383.202
+   },
+   "kills": {
+    "small_prey": 2,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.319,
+   "agent_sps": 2279.3,
+   "param_spread": 0.00017364753293804824
+  },
+  {
+   "update": 630,
+   "agent_steps": 5160960,
+   "mean_age_at_death": 877.8,
+   "share_alive_at_episode_end": 0.188,
+   "share_of_worlds_reaching_year_end": 0.625,
+   "survival_score_per_world_day": 2.0437,
+   "deaths": {
+    "starvation": 1,
+    "thirst": 14,
+    "cold": 9,
+    "disease": 7,
+    "predation": 7,
+    "violence": 5,
+    "injury": 3,
+    "fall": 2
+   },
+   "in_company_share": 0.937,
+   "winter_huddle_share": 0.739,
+   "per_1000_agent_ticks": {
+    "deterred": 1.24,
+    "large_prey_hits": 0.021,
+    "meat_eaten": 0.021,
+    "strikes_on_agents": 2.211,
+    "gifts": 0.826,
+    "touches": 16.736,
+    "messages": 387.88
+   },
+   "kills": {
+    "small_prey": 2,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.245,
+   "agent_sps": 2280.0,
+   "param_spread": 0.0001700092077953741
+  },
+  {
+   "update": 640,
+   "agent_steps": 5242880,
+   "mean_age_at_death": 877.7,
+   "share_alive_at_episode_end": 0.05,
+   "share_of_worlds_reaching_year_end": 0.4,
+   "survival_score_per_world_day": 2.0085,
+   "deaths": {
+    "starvation": 21,
+    "thirst": 1,
+    "cold": 4,
+    "disease": 6,
+    "predation": 4,
+    "violence": 2,
+    "injury": 8,
+    "fall": 4,
+    "age": 1
+   },
+   "in_company_share": 0.927,
+   "winter_huddle_share": 0.454,
+   "per_1000_agent_ticks": {
+    "deterred": 0.751,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.063,
+    "strikes_on_agents": 1.877,
+    "gifts": 1.064,
+    "touches": 15.871,
+    "messages": 386.557
+   },
+   "kills": {
+    "small_prey": 3,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.146,
+   "agent_sps": 2283.5,
+   "param_spread": 0.00015695484617026523
+  },
+  {
+   "update": 650,
+   "agent_steps": 5324800,
+   "mean_age_at_death": 744.0,
+   "share_alive_at_episode_end": 0.167,
+   "share_of_worlds_reaching_year_end": 0.5,
+   "survival_score_per_world_day": 2.0983,
+   "deaths": {
+    "starvation": 3,
+    "thirst": 6,
+    "cold": 11,
+    "disease": 4,
+    "predation": 6,
+    "violence": 6,
+    "injury": 2,
+    "burns": 1,
+    "fall": 2
+   },
+   "in_company_share": 0.955,
+   "winter_huddle_share": 0.775,
+   "per_1000_agent_ticks": {
+    "deterred": 1.167,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.272,
+    "gifts": 0.86,
+    "touches": 17.477,
+    "messages": 368.868
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.188,
+   "agent_sps": 2285.1,
+   "param_spread": 0.00017636543343542145
+  },
+  {
+   "update": 660,
+   "agent_steps": 5406720,
+   "mean_age_at_death": 809.6,
+   "share_alive_at_episode_end": 0.028,
+   "share_of_worlds_reaching_year_end": 0.111,
+   "survival_score_per_world_day": 2.024,
+   "deaths": {
+    "starvation": 3,
+    "thirst": 14,
+    "cold": 7,
+    "heat": 1,
+    "disease": 10,
+    "predation": 7,
+    "violence": 7,
+    "injury": 5,
+    "fall": 1
+   },
+   "in_company_share": 0.907,
+   "winter_huddle_share": 0.449,
+   "per_1000_agent_ticks": {
+    "deterred": 1.274,
+    "large_prey_hits": 0.021,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.917,
+    "gifts": 1.007,
+    "touches": 16.023,
+    "messages": 337.435
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.494,
+   "agent_sps": 2286.2,
+   "param_spread": 0.00018298807990504428
+  },
+  {
+   "update": 670,
+   "agent_steps": 5488640,
+   "mean_age_at_death": 821.5,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 2.0767,
+   "deaths": {
+    "starvation": 2,
+    "thirst": 10,
+    "cold": 14,
+    "disease": 5,
+    "predation": 7,
+    "violence": 11,
+    "injury": 12,
+    "burns": 1,
+    "fall": 3
+   },
+   "in_company_share": 0.923,
+   "winter_huddle_share": 0.376,
+   "per_1000_agent_ticks": {
+    "deterred": 1.378,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.539,
+    "gifts": 0.905,
+    "touches": 17.145,
+    "messages": 321.779
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.267,
+   "agent_sps": 2287.6,
+   "param_spread": 0.0001771176524925977
+  },
+  {
+   "update": 680,
+   "agent_steps": 5570560,
+   "mean_age_at_death": 989.7,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.9326,
+   "deaths": {
+    "starvation": 9,
+    "thirst": 3,
+    "cold": 11,
+    "heat": 2,
+    "disease": 7,
+    "predation": 8,
+    "violence": 10,
+    "fall": 2
+   },
+   "in_company_share": 0.932,
+   "winter_huddle_share": 0.524,
+   "per_1000_agent_ticks": {
+    "deterred": 1.142,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.745,
+    "gifts": 0.883,
+    "touches": 19.449,
+    "messages": 335.609
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.301,
+   "agent_sps": 2290.0,
+   "param_spread": 0.00015098663134267555
+  },
+  {
+   "update": 690,
+   "agent_steps": 5652480,
+   "mean_age_at_death": 742.7,
+   "share_alive_at_episode_end": 0.025,
+   "share_of_worlds_reaching_year_end": 0.2,
+   "survival_score_per_world_day": 2.351,
+   "deaths": {
+    "starvation": 1,
+    "thirst": 10,
+    "cold": 16,
+    "disease": 4,
+    "predation": 4,
+    "violence": 8,
+    "injury": 4,
+    "fall": 2
+   },
+   "in_company_share": 0.928,
+   "winter_huddle_share": 0.536,
+   "per_1000_agent_ticks": {
+    "deterred": 0.926,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.27,
+    "gifts": 0.745,
+    "touches": 28.336,
+    "messages": 362.898
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.01,
+   "agent_sps": 2288.5,
+   "param_spread": 0.00019074067095061764
+  },
+  {
+   "update": 700,
+   "agent_steps": 5734400,
+   "mean_age_at_death": 930.6,
+   "share_alive_at_episode_end": 0.109,
+   "share_of_worlds_reaching_year_end": 0.25,
+   "survival_score_per_world_day": 2.3625,
+   "deaths": {
+    "starvation": 2,
+    "thirst": 4,
+    "cold": 13,
+    "disease": 2,
+    "predation": 3,
+    "violence": 11,
+    "injury": 2,
+    "fall": 4
+   },
+   "in_company_share": 0.951,
+   "winter_huddle_share": 0.708,
+   "per_1000_agent_ticks": {
+    "deterred": 1.248,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.018,
+    "strikes_on_agents": 2.844,
+    "gifts": 1.101,
+    "touches": 25.981,
+    "messages": 350.287
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.205,
+   "agent_sps": 2288.8,
+   "param_spread": 0.00018999399471795187
+  },
+  {
+   "update": 710,
+   "agent_steps": 5816320,
+   "mean_age_at_death": 1045.3,
+   "share_alive_at_episode_end": 0.078,
+   "share_of_worlds_reaching_year_end": 0.375,
+   "survival_score_per_world_day": 2.1904,
+   "deaths": {
+    "starvation": 7,
+    "thirst": 1,
+    "cold": 7,
+    "heat": 4,
+    "disease": 11,
+    "predation": 7,
+    "violence": 4,
+    "injury": 4,
+    "fall": 6
+   },
+   "in_company_share": 0.912,
+   "winter_huddle_share": 0.453,
+   "per_1000_agent_ticks": {
+    "deterred": 1.119,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.489,
+    "gifts": 0.56,
+    "touches": 33.225,
+    "messages": 375.511
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.351,
+   "agent_sps": 2291.6,
+   "param_spread": 0.00017372417787555605
+  },
+  {
+   "update": 720,
+   "agent_steps": 5898240,
+   "mean_age_at_death": 890.2,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 1.9072,
+   "deaths": {
+    "starvation": 12,
+    "thirst": 7,
+    "cold": 6,
+    "heat": 2,
+    "disease": 7,
+    "predation": 7,
+    "violence": 8,
+    "injury": 5,
+    "fall": 6
+   },
+   "in_company_share": 0.891,
+   "winter_huddle_share": 0.417,
+   "per_1000_agent_ticks": {
+    "deterred": 1.564,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.378,
+    "gifts": 0.45,
+    "touches": 29.966,
+    "messages": 395.065
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.334,
+   "agent_sps": 2292.2,
+   "param_spread": 0.00017109241380239837
+  },
+  {
+   "update": 730,
+   "agent_steps": 5980160,
+   "mean_age_at_death": 867.4,
+   "share_alive_at_episode_end": 0.094,
+   "share_of_worlds_reaching_year_end": 0.25,
+   "survival_score_per_world_day": 2.3147,
+   "deaths": {
+    "starvation": 3,
+    "thirst": 4,
+    "cold": 6,
+    "disease": 7,
+    "predation": 4,
+    "violence": 7,
+    "injury": 3,
+    "fall": 1,
+    "age": 1
+   },
+   "in_company_share": 0.948,
+   "winter_huddle_share": 0.745,
+   "per_1000_agent_ticks": {
+    "deterred": 1.132,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.038,
+    "strikes_on_agents": 1.831,
+    "gifts": 0.472,
+    "touches": 22.612,
+    "messages": 400.672
+   },
+   "kills": {
+    "small_prey": 2,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.089,
+   "agent_sps": 2292.8,
+   "param_spread": 0.00015070081281010062
+  },
+  {
+   "update": 740,
+   "agent_steps": 6062080,
+   "mean_age_at_death": 662.5,
+   "share_alive_at_episode_end": 0.156,
+   "share_of_worlds_reaching_year_end": 0.5,
+   "survival_score_per_world_day": 2.2285,
+   "deaths": {
+    "starvation": 4,
+    "thirst": 5,
+    "cold": 19,
+    "disease": 1,
+    "predation": 5,
+    "violence": 9,
+    "injury": 3,
+    "fall": 5,
+    "age": 1
+   },
+   "in_company_share": 0.947,
+   "winter_huddle_share": 0.699,
+   "per_1000_agent_ticks": {
+    "deterred": 1.251,
+    "large_prey_hits": 0.038,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.858,
+    "gifts": 0.398,
+    "touches": 16.496,
+    "messages": 373.258
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.988,
+   "agent_sps": 2291.5,
+   "param_spread": 0.0001627539844776038
+  },
+  {
+   "update": 750,
+   "agent_steps": 6144000,
+   "mean_age_at_death": 957.0,
+   "share_alive_at_episode_end": 0.125,
+   "share_of_worlds_reaching_year_end": 0.25,
+   "survival_score_per_world_day": 2.0572,
+   "deaths": {
+    "starvation": 8,
+    "thirst": 2,
+    "cold": 7,
+    "disease": 4,
+    "predation": 12,
+    "violence": 5,
+    "injury": 3,
+    "fall": 4,
+    "age": 1
+   },
+   "in_company_share": 0.934,
+   "winter_huddle_share": 0.686,
+   "per_1000_agent_ticks": {
+    "deterred": 1.134,
+    "large_prey_hits": 0.041,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.732,
+    "gifts": 0.227,
+    "touches": 19.923,
+    "messages": 353.456
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.061,
+   "agent_sps": 2292.8,
+   "param_spread": 0.00015738688525743783
+  },
+  {
+   "update": 760,
+   "agent_steps": 6225920,
+   "mean_age_at_death": 816.9,
+   "share_alive_at_episode_end": 0.042,
+   "share_of_worlds_reaching_year_end": 0.167,
+   "survival_score_per_world_day": 2.0761,
+   "deaths": {
+    "starvation": 17,
+    "cold": 6,
+    "disease": 9,
+    "predation": 6,
+    "violence": 7,
+    "injury": 1,
+    "fall": 3
+   },
+   "in_company_share": 0.944,
+   "winter_huddle_share": 0.679,
+   "per_1000_agent_ticks": {
+    "deterred": 1.159,
+    "large_prey_hits": 0.041,
+    "meat_eaten": 0.02,
+    "strikes_on_agents": 1.83,
+    "gifts": 0.142,
+    "touches": 22.749,
+    "messages": 360.886
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.007,
+   "agent_sps": 2292.2,
+   "param_spread": 0.00014975067169871182
+  },
+  {
+   "update": 770,
+   "agent_steps": 6307840,
+   "mean_age_at_death": 894.7,
+   "share_alive_at_episode_end": 0.083,
+   "share_of_worlds_reaching_year_end": 0.333,
+   "survival_score_per_world_day": 2.1331,
+   "deaths": {
+    "starvation": 7,
+    "thirst": 6,
+    "cold": 4,
+    "heat": 3,
+    "disease": 10,
+    "predation": 7,
+    "violence": 6,
+    "injury": 3,
+    "fall": 3,
+    "age": 1
+   },
+   "in_company_share": 0.951,
+   "winter_huddle_share": 0.851,
+   "per_1000_agent_ticks": {
+    "deterred": 1.188,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.307,
+    "gifts": 0.178,
+    "touches": 20.631,
+    "messages": 362.168
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.888,
+   "agent_sps": 2292.7,
+   "param_spread": 0.0001408813324815128
+  },
+  {
+   "update": 780,
+   "agent_steps": 6389760,
+   "mean_age_at_death": 927.8,
+   "share_alive_at_episode_end": 0.146,
+   "share_of_worlds_reaching_year_end": 0.5,
+   "survival_score_per_world_day": 2.3932,
+   "deaths": {
+    "starvation": 9,
+    "thirst": 2,
+    "cold": 5,
+    "heat": 4,
+    "disease": 1,
+    "predation": 3,
+    "violence": 5,
+    "injury": 6,
+    "fall": 3,
+    "age": 1
+   },
+   "in_company_share": 0.948,
+   "winter_huddle_share": 0.719,
+   "per_1000_agent_ticks": {
+    "deterred": 1.037,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.22,
+    "gifts": 0.273,
+    "touches": 22.655,
+    "messages": 356.553
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.206,
+   "agent_sps": 2297.2,
+   "param_spread": 0.00020595153619069607
+  },
+  {
+   "update": 790,
+   "agent_steps": 6471680,
+   "mean_age_at_death": 852.9,
+   "share_alive_at_episode_end": 0.107,
+   "share_of_worlds_reaching_year_end": 0.429,
+   "survival_score_per_world_day": 2.2212,
+   "deaths": {
+    "starvation": 7,
+    "cold": 14,
+    "disease": 7,
+    "predation": 4,
+    "violence": 7,
+    "injury": 2,
+    "fall": 8,
+    "age": 1
+   },
+   "in_company_share": 0.964,
+   "winter_huddle_share": 0.567,
+   "per_1000_agent_ticks": {
+    "deterred": 0.84,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.966,
+    "gifts": 0.305,
+    "touches": 27.221,
+    "messages": 411.599
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.18,
+   "agent_sps": 2300.5,
+   "param_spread": 0.00017700160096865148
+  },
+  {
+   "update": 800,
+   "agent_steps": 6553600,
+   "mean_age_at_death": 866.7,
+   "share_alive_at_episode_end": 0.047,
+   "share_of_worlds_reaching_year_end": 0.125,
+   "survival_score_per_world_day": 2.1955,
+   "deaths": {
+    "starvation": 9,
+    "thirst": 13,
+    "cold": 15,
+    "disease": 5,
+    "predation": 3,
+    "violence": 2,
+    "injury": 5,
+    "fall": 6
+   },
+   "in_company_share": 0.913,
+   "winter_huddle_share": 0.62,
+   "per_1000_agent_ticks": {
+    "deterred": 1.045,
+    "large_prey_hits": 0.019,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.235,
+    "gifts": 0.19,
+    "touches": 32.98,
+    "messages": 411.775
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.192,
+   "agent_sps": 2302.9,
+   "param_spread": 0.0001707597461063415
+  },
+  {
+   "update": 810,
+   "agent_steps": 6635520,
+   "mean_age_at_death": 868.3,
+   "share_alive_at_episode_end": 0.071,
+   "share_of_worlds_reaching_year_end": 0.286,
+   "survival_score_per_world_day": 2.0109,
+   "deaths": {
+    "starvation": 11,
+    "thirst": 3,
+    "cold": 6,
+    "heat": 1,
+    "disease": 14,
+    "predation": 5,
+    "violence": 5,
+    "injury": 4,
+    "fall": 5
+   },
+   "in_company_share": 0.946,
+   "winter_huddle_share": 0.58,
+   "per_1000_agent_ticks": {
+    "deterred": 1.491,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.698,
+    "gifts": 0.124,
+    "touches": 26.48,
+    "messages": 392.381
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.191,
+   "agent_sps": 2304.2,
+   "param_spread": 0.00016341754962923005
+  },
+  {
+   "update": 820,
+   "agent_steps": 6717440,
+   "mean_age_at_death": 792.8,
+   "share_alive_at_episode_end": 0.078,
+   "share_of_worlds_reaching_year_end": 0.25,
+   "survival_score_per_world_day": 1.9787,
+   "deaths": {
+    "starvation": 5,
+    "thirst": 5,
+    "cold": 8,
+    "disease": 8,
+    "predation": 5,
+    "violence": 9,
+    "injury": 4,
+    "fall": 7,
+    "age": 1
+   },
+   "in_company_share": 0.941,
+   "winter_huddle_share": 0.792,
+   "per_1000_agent_ticks": {
+    "deterred": 1.033,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.004,
+    "gifts": 0.253,
+    "touches": 28.79,
+    "messages": 378.483
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.242,
+   "agent_sps": 2306.0,
+   "param_spread": 0.00018055423715850337
+  },
+  {
+   "update": 830,
+   "agent_steps": 6799360,
+   "mean_age_at_death": 819.7,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 2.3277,
+   "deaths": {
+    "starvation": 4,
+    "thirst": 3,
+    "cold": 11,
+    "disease": 7,
+    "predation": 7,
+    "violence": 1,
+    "injury": 3,
+    "fall": 5
+   },
+   "in_company_share": 0.943,
+   "winter_huddle_share": 0.391,
+   "per_1000_agent_ticks": {
+    "deterred": 0.893,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.019,
+    "strikes_on_agents": 1.693,
+    "gifts": 0.13,
+    "touches": 26.359,
+    "messages": 358.874
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.076,
+   "agent_sps": 2305.1,
+   "param_spread": 0.00019658720557345078
+  },
+  {
+   "update": 840,
+   "agent_steps": 6881280,
+   "mean_age_at_death": 733.2,
+   "share_alive_at_episode_end": 0.278,
+   "share_of_worlds_reaching_year_end": 0.444,
+   "survival_score_per_world_day": 2.3768,
+   "deaths": {
+    "starvation": 6,
+    "thirst": 11,
+    "cold": 5,
+    "disease": 5,
+    "predation": 6,
+    "violence": 6,
+    "injury": 3,
+    "fall": 3,
+    "age": 1
+   },
+   "in_company_share": 0.927,
+   "winter_huddle_share": 0.762,
+   "per_1000_agent_ticks": {
+    "deterred": 1.23,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.7,
+    "gifts": 0.036,
+    "touches": 29.22,
+    "messages": 414.194
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.204,
+   "agent_sps": 2305.6,
+   "param_spread": 0.00018804076680680736
+  },
+  {
+   "update": 850,
+   "agent_steps": 6963200,
+   "mean_age_at_death": 759.1,
+   "share_alive_at_episode_end": 0.0,
+   "share_of_worlds_reaching_year_end": 0.0,
+   "survival_score_per_world_day": 2.4894,
+   "deaths": {
+    "starvation": 6,
+    "thirst": 8,
+    "cold": 12,
+    "disease": 6,
+    "predation": 2,
+    "violence": 2,
+    "injury": 7,
+    "fall": 5,
+    "age": 2
+   },
+   "in_company_share": 0.96,
+   "winter_huddle_share": 0.471,
+   "per_1000_agent_ticks": {
+    "deterred": 0.843,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.017,
+    "strikes_on_agents": 1.497,
+    "gifts": 0.155,
+    "touches": 39.616,
+    "messages": 485.579
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.275,
+   "agent_sps": 2304.3,
+   "param_spread": 0.00020024079276481643
+  },
+  {
+   "update": 860,
+   "agent_steps": 7045120,
+   "mean_age_at_death": 991.5,
+   "share_alive_at_episode_end": 0.125,
+   "share_of_worlds_reaching_year_end": 0.286,
+   "survival_score_per_world_day": 2.0697,
+   "deaths": {
+    "starvation": 10,
+    "thirst": 12,
+    "cold": 15,
+    "disease": 2,
+    "predation": 3,
+    "violence": 5,
+    "injury": 3,
+    "fall": 1,
+    "age": 1
+   },
+   "in_company_share": 0.922,
+   "winter_huddle_share": 0.778,
+   "per_1000_agent_ticks": {
+    "deterred": 1.054,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.236,
+    "gifts": 0.041,
+    "touches": 42.449,
+    "messages": 456.386
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.185,
+   "agent_sps": 2304.8,
+   "param_spread": 0.00016773531533544883
+  },
+  {
+   "update": 870,
+   "agent_steps": 7127040,
+   "mean_age_at_death": 965.2,
+   "share_alive_at_episode_end": 0.047,
+   "share_of_worlds_reaching_year_end": 0.25,
+   "survival_score_per_world_day": 1.9066,
+   "deaths": {
+    "starvation": 10,
+    "thirst": 5,
+    "cold": 12,
+    "heat": 4,
+    "disease": 5,
+    "predation": 3,
+    "violence": 6,
+    "injury": 2,
+    "fall": 1,
+    "age": 1
+   },
+   "in_company_share": 0.952,
+   "winter_huddle_share": 0.688,
+   "per_1000_agent_ticks": {
+    "deterred": 1.097,
+    "large_prey_hits": 0.022,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.755,
+    "gifts": 0.154,
+    "touches": 45.75,
+    "messages": 439.11
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.21,
+   "agent_sps": 2304.8,
+   "param_spread": 0.00014158536287141034
+  },
+  {
+   "update": 880,
+   "agent_steps": 7208960,
+   "mean_age_at_death": 974.6,
+   "share_alive_at_episode_end": 0.094,
+   "share_of_worlds_reaching_year_end": 0.25,
+   "survival_score_per_world_day": 2.3382,
+   "deaths": {
+    "starvation": 4,
+    "thirst": 1,
+    "cold": 7,
+    "heat": 1,
+    "disease": 4,
+    "predation": 3,
+    "violence": 8,
+    "injury": 6,
+    "fall": 6
+   },
+   "in_company_share": 0.939,
+   "winter_huddle_share": 0.811,
+   "per_1000_agent_ticks": {
+    "deterred": 1.021,
+    "large_prey_hits": 0.019,
+    "meat_eaten": 0.019,
+    "strikes_on_agents": 1.596,
+    "gifts": 0.056,
+    "touches": 39.828,
+    "messages": 445.603
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 2
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.197,
+   "agent_sps": 2305.8,
+   "param_spread": 0.0001699553249636665
+  },
+  {
+   "update": 890,
+   "agent_steps": 7290880,
+   "mean_age_at_death": 1065.9,
+   "share_alive_at_episode_end": 0.062,
+   "share_of_worlds_reaching_year_end": 0.167,
+   "survival_score_per_world_day": 2.502,
+   "deaths": {
+    "starvation": 7,
+    "thirst": 4,
+    "cold": 11,
+    "disease": 3,
+    "predation": 3,
+    "violence": 5,
+    "injury": 5,
+    "fall": 2,
+    "age": 1
+   },
+   "in_company_share": 0.94,
+   "winter_huddle_share": 0.798,
+   "per_1000_agent_ticks": {
+    "deterred": 0.818,
+    "large_prey_hits": 0.017,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.175,
+    "gifts": 0.035,
+    "touches": 46.124,
+    "messages": 435.598
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.163,
+   "agent_sps": 2307.7,
+   "param_spread": 0.00017338977195322514
+  },
+  {
+   "update": 900,
+   "agent_steps": 7372800,
+   "mean_age_at_death": 1011.3,
+   "share_alive_at_episode_end": 0.188,
+   "share_of_worlds_reaching_year_end": 0.333,
+   "survival_score_per_world_day": 2.6001,
+   "deaths": {
+    "starvation": 7,
+    "thirst": 3,
+    "cold": 8,
+    "disease": 7,
+    "predation": 3,
+    "violence": 7,
+    "injury": 3,
+    "fall": 2
+   },
+   "in_company_share": 0.973,
+   "winter_huddle_share": 0.865,
+   "per_1000_agent_ticks": {
+    "deterred": 1.026,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.782,
+    "gifts": 0.101,
+    "touches": 42.879,
+    "messages": 399.99
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.103,
+   "agent_sps": 2308.5,
+   "param_spread": 0.00018622905045049266
+  },
+  {
+   "update": 910,
+   "agent_steps": 7454720,
+   "mean_age_at_death": 993.9,
+   "share_alive_at_episode_end": 0.089,
+   "share_of_worlds_reaching_year_end": 0.286,
+   "survival_score_per_world_day": 1.936,
+   "deaths": {
+    "starvation": 10,
+    "cold": 12,
+    "heat": 5,
+    "predation": 6,
+    "violence": 4,
+    "injury": 9,
+    "fall": 3,
+    "age": 1
+   },
+   "in_company_share": 0.951,
+   "winter_huddle_share": 0.624,
+   "per_1000_agent_ticks": {
+    "deterred": 1.533,
+    "large_prey_hits": 0.022,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.382,
+    "gifts": 0.086,
+    "touches": 35.808,
+    "messages": 387.996
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.209,
+   "agent_sps": 2308.0,
+   "param_spread": 0.00016470697592012583
+  },
+  {
+   "update": 920,
+   "agent_steps": 7536640,
+   "mean_age_at_death": 873.1,
+   "share_alive_at_episode_end": 0.089,
+   "share_of_worlds_reaching_year_end": 0.571,
+   "survival_score_per_world_day": 2.0177,
+   "deaths": {
+    "starvation": 8,
+    "thirst": 2,
+    "cold": 8,
+    "disease": 4,
+    "predation": 4,
+    "violence": 5,
+    "injury": 4,
+    "fall": 6
+   },
+   "in_company_share": 0.955,
+   "winter_huddle_share": 0.75,
+   "per_1000_agent_ticks": {
+    "deterred": 1.548,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 0.976,
+    "gifts": 0.021,
+    "touches": 36.251,
+    "messages": 367.385
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 2
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.188,
+   "agent_sps": 2309.7,
+   "param_spread": 0.00016978750645648688
+  },
+  {
+   "update": 930,
+   "agent_steps": 7618560,
+   "mean_age_at_death": 911.8,
+   "share_alive_at_episode_end": 0.292,
+   "share_of_worlds_reaching_year_end": 0.667,
+   "survival_score_per_world_day": 2.6249,
+   "deaths": {
+    "starvation": 8,
+    "thirst": 5,
+    "cold": 3,
+    "disease": 5,
+    "predation": 3,
+    "violence": 6,
+    "injury": 3,
+    "fall": 3,
+    "age": 1
+   },
+   "in_company_share": 0.967,
+   "winter_huddle_share": 0.791,
+   "per_1000_agent_ticks": {
+    "deterred": 1.005,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.809,
+    "gifts": 0.0,
+    "touches": 39.566,
+    "messages": 376.183
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 3
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.894,
+   "agent_sps": 2311.5,
+   "param_spread": 0.00017561559507157655
+  },
+  {
+   "update": 940,
+   "agent_steps": 7700480,
+   "mean_age_at_death": 1010.1,
+   "share_alive_at_episode_end": 0.125,
+   "share_of_worlds_reaching_year_end": 0.5,
+   "survival_score_per_world_day": 2.2393,
+   "deaths": {
+    "starvation": 7,
+    "thirst": 5,
+    "cold": 7,
+    "heat": 1,
+    "disease": 5,
+    "predation": 4,
+    "violence": 5,
+    "injury": 2,
+    "fall": 2
+   },
+   "in_company_share": 0.965,
+   "winter_huddle_share": 0.872,
+   "per_1000_agent_ticks": {
+    "deterred": 1.396,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.532,
+    "gifts": 0.0,
+    "touches": 31.316,
+    "messages": 381.726
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 1
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.011,
+   "agent_sps": 2313.1,
+   "param_spread": 0.00016965575778158382
+  },
+  {
+   "update": 950,
+   "agent_steps": 7782400,
+   "mean_age_at_death": 1056.1,
+   "share_alive_at_episode_end": 0.107,
+   "share_of_worlds_reaching_year_end": 0.286,
+   "survival_score_per_world_day": 2.4964,
+   "deaths": {
+    "starvation": 12,
+    "thirst": 3,
+    "cold": 14,
+    "heat": 1,
+    "disease": 4,
+    "predation": 2,
+    "violence": 4,
+    "fall": 3,
+    "age": 1
+   },
+   "in_company_share": 0.967,
+   "winter_huddle_share": 0.677,
+   "per_1000_agent_ticks": {
+    "deterred": 1.127,
+    "large_prey_hits": 0.017,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.544,
+    "gifts": 0.052,
+    "touches": 39.423,
+    "messages": 301.195
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.962,
+   "agent_sps": 2314.6,
+   "param_spread": 0.00015763001138111577
+  },
+  {
+   "update": 960,
+   "agent_steps": 7864320,
+   "mean_age_at_death": 856.4,
+   "share_alive_at_episode_end": 0.125,
+   "share_of_worlds_reaching_year_end": 0.429,
+   "survival_score_per_world_day": 1.7162,
+   "deaths": {
+    "starvation": 14,
+    "thirst": 20,
+    "cold": 6,
+    "disease": 3,
+    "predation": 8,
+    "violence": 3,
+    "injury": 4,
+    "fall": 1,
+    "age": 1
+   },
+   "in_company_share": 0.92,
+   "winter_huddle_share": 0.848,
+   "per_1000_agent_ticks": {
+    "deterred": 1.643,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.023,
+    "strikes_on_agents": 0.798,
+    "gifts": 0.0,
+    "touches": 27.551,
+    "messages": 273.96
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.885,
+   "agent_sps": 2316.0,
+   "param_spread": 0.0001378068365738727
+  },
+  {
+   "update": 970,
+   "agent_steps": 7946240,
+   "mean_age_at_death": 833.2,
+   "share_alive_at_episode_end": 0.016,
+   "share_of_worlds_reaching_year_end": 0.125,
+   "survival_score_per_world_day": 2.4205,
+   "deaths": {
+    "starvation": 6,
+    "thirst": 8,
+    "cold": 7,
+    "heat": 1,
+    "disease": 4,
+    "predation": 5,
+    "violence": 3,
+    "injury": 5,
+    "fall": 1,
+    "age": 2
+   },
+   "in_company_share": 0.909,
+   "winter_huddle_share": 0.349,
+   "per_1000_agent_ticks": {
+    "deterred": 0.895,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.018,
+    "strikes_on_agents": 1.397,
+    "gifts": 0.09,
+    "touches": 31.753,
+    "messages": 347.189
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.123,
+   "agent_sps": 2318.2,
+   "param_spread": 0.0001816148796933703
+  },
+  {
+   "update": 980,
+   "agent_steps": 8028160,
+   "mean_age_at_death": 995.4,
+   "share_alive_at_episode_end": 0.167,
+   "share_of_worlds_reaching_year_end": 0.667,
+   "survival_score_per_world_day": 2.0599,
+   "deaths": {
+    "starvation": 14,
+    "cold": 6,
+    "disease": 6,
+    "predation": 2,
+    "violence": 4,
+    "injury": 6,
+    "fall": 3
+   },
+   "in_company_share": 0.895,
+   "winter_huddle_share": 0.614,
+   "per_1000_agent_ticks": {
+    "deterred": 0.853,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.021,
+    "strikes_on_agents": 1.353,
+    "gifts": 0.25,
+    "touches": 42.252,
+    "messages": 357.998
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 1
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.204,
+   "agent_sps": 2318.3,
+   "param_spread": 0.00015957172581693158
+  },
+  {
+   "update": 990,
+   "agent_steps": 8110080,
+   "mean_age_at_death": 939.1,
+   "share_alive_at_episode_end": 0.219,
+   "share_of_worlds_reaching_year_end": 0.75,
+   "survival_score_per_world_day": 2.4028,
+   "deaths": {
+    "starvation": 11,
+    "thirst": 3,
+    "cold": 5,
+    "disease": 4,
+    "predation": 3,
+    "violence": 3,
+    "injury": 10,
+    "fall": 1
+   },
+   "in_company_share": 0.942,
+   "winter_huddle_share": 0.768,
+   "per_1000_agent_ticks": {
+    "deterred": 0.923,
+    "large_prey_hits": 0.018,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.267,
+    "gifts": 0.036,
+    "touches": 36.284,
+    "messages": 368.121
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.073,
+   "agent_sps": 2319.6,
+   "param_spread": 0.00017773024592315778
+  },
+  {
+   "update": 1000,
+   "agent_steps": 8192000,
+   "mean_age_at_death": 1010.7,
+   "share_alive_at_episode_end": 0.104,
+   "share_of_worlds_reaching_year_end": 0.5,
+   "survival_score_per_world_day": 2.4398,
+   "deaths": {
+    "starvation": 5,
+    "thirst": 1,
+    "cold": 8,
+    "heat": 2,
+    "disease": 8,
+    "predation": 3,
+    "violence": 6,
+    "injury": 4,
+    "fall": 2
+   },
+   "in_company_share": 0.963,
+   "winter_huddle_share": 0.61,
+   "per_1000_agent_ticks": {
+    "deterred": 1.215,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.787,
+    "gifts": 0.071,
+    "touches": 32.477,
+    "messages": 347.394
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.084,
+   "agent_sps": 2321.3,
+   "param_spread": 0.00018227040127385407
+  },
+  {
+   "update": 1010,
+   "agent_steps": 8273920,
+   "mean_age_at_death": 919.2,
+   "share_alive_at_episode_end": 0.292,
+   "share_of_worlds_reaching_year_end": 0.5,
+   "survival_score_per_world_day": 2.4353,
+   "deaths": {
+    "starvation": 1,
+    "thirst": 10,
+    "cold": 12,
+    "disease": 6,
+    "predation": 6,
+    "injury": 2,
+    "fall": 3
+   },
+   "in_company_share": 0.961,
+   "winter_huddle_share": 0.784,
+   "per_1000_agent_ticks": {
+    "deterred": 1.287,
+    "large_prey_hits": 0.071,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 0.911,
+    "gifts": 0.089,
+    "touches": 33.081,
+    "messages": 342.799
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.928,
+   "agent_sps": 2321.6,
+   "param_spread": 0.00016250336630037056
+  },
+  {
+   "update": 1020,
+   "agent_steps": 8355840,
+   "mean_age_at_death": 1064.6,
+   "share_alive_at_episode_end": 0.143,
+   "share_of_worlds_reaching_year_end": 0.571,
+   "survival_score_per_world_day": 2.4074,
+   "deaths": {
+    "starvation": 10,
+    "thirst": 1,
+    "cold": 5,
+    "disease": 5,
+    "predation": 3,
+    "violence": 2,
+    "injury": 3,
+    "fall": 3,
+    "age": 1
+   },
+   "in_company_share": 0.895,
+   "winter_huddle_share": 0.685,
+   "per_1000_agent_ticks": {
+    "deterred": 1.189,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.018,
+    "strikes_on_agents": 0.933,
+    "gifts": 0.055,
+    "touches": 35.731,
+    "messages": 384.116
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.02,
+   "agent_sps": 2322.5,
+   "param_spread": 0.00016012914275052026
+  },
+  {
+   "update": 1030,
+   "agent_steps": 8437760,
+   "mean_age_at_death": 1057.1,
+   "share_alive_at_episode_end": 0.042,
+   "share_of_worlds_reaching_year_end": 0.333,
+   "survival_score_per_world_day": 2.3124,
+   "deaths": {
+    "starvation": 10,
+    "cold": 16,
+    "disease": 7,
+    "predation": 6,
+    "violence": 2,
+    "injury": 1,
+    "burns": 1,
+    "fall": 1,
+    "age": 1
+   },
+   "in_company_share": 0.915,
+   "winter_huddle_share": 0.294,
+   "per_1000_agent_ticks": {
+    "deterred": 1.077,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.04,
+    "gifts": 0.111,
+    "touches": 27.568,
+    "messages": 317.029
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.095,
+   "agent_sps": 2323.4,
+   "param_spread": 0.0001688979464233853
+  },
+  {
+   "update": 1040,
+   "agent_steps": 8519680,
+   "mean_age_at_death": 881.1,
+   "share_alive_at_episode_end": 0.292,
+   "share_of_worlds_reaching_year_end": 0.5,
+   "survival_score_per_world_day": 2.8001,
+   "deaths": {
+    "starvation": 12,
+    "thirst": 5,
+    "cold": 1,
+    "disease": 4,
+    "predation": 3,
+    "injury": 3,
+    "fall": 4
+   },
+   "in_company_share": 0.962,
+   "winter_huddle_share": 0.824,
+   "per_1000_agent_ticks": {
+    "deterred": 0.794,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 0.794,
+    "gifts": 0.016,
+    "touches": 41.089,
+    "messages": 331.67
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.14,
+   "agent_sps": 2325.0,
+   "param_spread": 0.0001823614671593532
+  },
+  {
+   "update": 1050,
+   "agent_steps": 8601600,
+   "mean_age_at_death": 885.0,
+   "share_alive_at_episode_end": 0.375,
+   "share_of_worlds_reaching_year_end": 0.5,
+   "survival_score_per_world_day": 2.5419,
+   "deaths": {
+    "starvation": 9,
+    "thirst": 4,
+    "cold": 5,
+    "heat": 2,
+    "disease": 6,
+    "predation": 3,
+    "violence": 8,
+    "injury": 1,
+    "fall": 4
+   },
+   "in_company_share": 0.945,
+   "winter_huddle_share": 0.882,
+   "per_1000_agent_ticks": {
+    "deterred": 1.078,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.866,
+    "gifts": 0.051,
+    "touches": 42.207,
+    "messages": 360.176
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.037,
+   "agent_sps": 2325.7,
+   "param_spread": 0.00017380634817527608
+  },
+  {
+   "update": 1060,
+   "agent_steps": 8683520,
+   "mean_age_at_death": 877.7,
+   "share_alive_at_episode_end": 0.125,
+   "share_of_worlds_reaching_year_end": 0.5,
+   "survival_score_per_world_day": 2.2606,
+   "deaths": {
+    "starvation": 6,
+    "thirst": 2,
+    "cold": 14,
+    "heat": 2,
+    "disease": 5,
+    "predation": 8,
+    "violence": 1,
+    "injury": 3,
+    "fall": 2,
+    "age": 1
+   },
+   "in_company_share": 0.942,
+   "winter_huddle_share": 0.723,
+   "per_1000_agent_ticks": {
+    "deterred": 0.551,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.33,
+    "gifts": 0.209,
+    "touches": 38.839,
+    "messages": 356.319
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.003,
+   "agent_sps": 2327.4,
+   "param_spread": 0.00016003394266590477
+  },
+  {
+   "update": 1070,
+   "agent_steps": 8765440,
+   "mean_age_at_death": 1013.5,
+   "share_alive_at_episode_end": 0.143,
+   "share_of_worlds_reaching_year_end": 0.571,
+   "survival_score_per_world_day": 2.1102,
+   "deaths": {
+    "starvation": 9,
+    "thirst": 2,
+    "cold": 7,
+    "heat": 4,
+    "disease": 2,
+    "predation": 2,
+    "violence": 6,
+    "injury": 5,
+    "fall": 3
+   },
+   "in_company_share": 0.962,
+   "winter_huddle_share": 0.558,
+   "per_1000_agent_ticks": {
+    "deterred": 0.836,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.591,
+    "gifts": 0.245,
+    "touches": 41.904,
+    "messages": 321.603
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 1
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.174,
+   "agent_sps": 2328.8,
+   "param_spread": 0.00016437313024653122
+  },
+  {
+   "update": 1080,
+   "agent_steps": 8847360,
+   "mean_age_at_death": 894.4,
+   "share_alive_at_episode_end": 0.146,
+   "share_of_worlds_reaching_year_end": 0.5,
+   "survival_score_per_world_day": 2.1697,
+   "deaths": {
+    "starvation": 7,
+    "thirst": 4,
+    "cold": 9,
+    "disease": 7,
+    "predation": 3,
+    "violence": 5,
+    "injury": 4,
+    "fall": 6,
+    "age": 1
+   },
+   "in_company_share": 0.949,
+   "winter_huddle_share": 0.831,
+   "per_1000_agent_ticks": {
+    "deterred": 0.845,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.039,
+    "strikes_on_agents": 2.103,
+    "gifts": 0.059,
+    "touches": 56.675,
+    "messages": 330.792
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 3
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.148,
+   "agent_sps": 2329.7,
+   "param_spread": 0.0001671593709033914
+  },
+  {
+   "update": 1090,
+   "agent_steps": 8929280,
+   "mean_age_at_death": 872.4,
+   "share_alive_at_episode_end": 0.075,
+   "share_of_worlds_reaching_year_end": 0.2,
+   "survival_score_per_world_day": 1.9395,
+   "deaths": {
+    "starvation": 9,
+    "thirst": 2,
+    "cold": 4,
+    "heat": 2,
+    "disease": 7,
+    "predation": 6,
+    "violence": 7,
+    "injury": 3,
+    "fall": 7,
+    "age": 1
+   },
+   "in_company_share": 0.955,
+   "winter_huddle_share": 0.729,
+   "per_1000_agent_ticks": {
+    "deterred": 1.04,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.296,
+    "gifts": 0.411,
+    "touches": 64.817,
+    "messages": 351.741
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.9,
+   "agent_sps": 2330.1,
+   "param_spread": 0.00017497429507784545
+  },
+  {
+   "update": 1100,
+   "agent_steps": 9011200,
+   "mean_age_at_death": 884.8,
+   "share_alive_at_episode_end": 0.062,
+   "share_of_worlds_reaching_year_end": 0.333,
+   "survival_score_per_world_day": 2.3043,
+   "deaths": {
+    "starvation": 6,
+    "thirst": 1,
+    "cold": 3,
+    "disease": 6,
+    "predation": 7,
+    "violence": 6,
+    "injury": 6,
+    "fall": 1,
+    "age": 1
+   },
+   "in_company_share": 0.966,
+   "winter_huddle_share": 0.67,
+   "per_1000_agent_ticks": {
+    "deterred": 1.57,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.438,
+    "gifts": 0.038,
+    "touches": 53.805,
+    "messages": 366.699
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.047,
+   "agent_sps": 2330.7,
+   "param_spread": 0.00017455376364523546
+  },
+  {
+   "update": 1110,
+   "agent_steps": 9093120,
+   "mean_age_at_death": 791.0,
+   "share_alive_at_episode_end": 0.304,
+   "share_of_worlds_reaching_year_end": 0.714,
+   "survival_score_per_world_day": 2.2094,
+   "deaths": {
+    "thirst": 10,
+    "disease": 10,
+    "predation": 4,
+    "violence": 10,
+    "injury": 2,
+    "fall": 2
+   },
+   "in_company_share": 0.971,
+   "winter_huddle_share": 0.886,
+   "per_1000_agent_ticks": {
+    "deterred": 1.335,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.708,
+    "gifts": 0.059,
+    "touches": 56.113,
+    "messages": 407.359
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.177,
+   "agent_sps": 2331.9,
+   "param_spread": 0.00017624126048758625
+  },
+  {
+   "update": 1120,
+   "agent_steps": 9175040,
+   "mean_age_at_death": 646.3,
+   "share_alive_at_episode_end": 0.071,
+   "share_of_worlds_reaching_year_end": 0.286,
+   "survival_score_per_world_day": 2.1895,
+   "deaths": {
+    "starvation": 5,
+    "thirst": 12,
+    "cold": 7,
+    "disease": 9,
+    "predation": 3,
+    "violence": 3,
+    "injury": 5,
+    "fall": 6
+   },
+   "in_company_share": 0.977,
+   "winter_huddle_share": 0.738,
+   "per_1000_agent_ticks": {
+    "deterred": 1.122,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.011,
+    "gifts": 0.097,
+    "touches": 43.783,
+    "messages": 404.011
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.093,
+   "agent_sps": 2332.1,
+   "param_spread": 0.00017671444948064163
+  },
+  {
+   "update": 1130,
+   "agent_steps": 9256960,
+   "mean_age_at_death": 1018.0,
+   "share_alive_at_episode_end": 0.196,
+   "share_of_worlds_reaching_year_end": 0.286,
+   "survival_score_per_world_day": 2.5307,
+   "deaths": {
+    "starvation": 3,
+    "thirst": 4,
+    "cold": 15,
+    "disease": 9,
+    "predation": 4,
+    "injury": 2,
+    "fall": 5
+   },
+   "in_company_share": 0.98,
+   "winter_huddle_share": 0.837,
+   "per_1000_agent_ticks": {
+    "deterred": 1.186,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.581,
+    "gifts": 0.0,
+    "touches": 74.206,
+    "messages": 420.011
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.109,
+   "agent_sps": 2330.6,
+   "param_spread": 0.00018800707621267066
+  },
+  {
+   "update": 1140,
+   "agent_steps": 9338880,
+   "mean_age_at_death": 922.1,
+   "share_alive_at_episode_end": 0.062,
+   "share_of_worlds_reaching_year_end": 0.167,
+   "survival_score_per_world_day": 2.2895,
+   "deaths": {
+    "starvation": 13,
+    "thirst": 4,
+    "exhaustion": 1,
+    "cold": 10,
+    "disease": 5,
+    "predation": 4,
+    "violence": 7,
+    "injury": 4,
+    "fall": 5
+   },
+   "in_company_share": 0.988,
+   "winter_huddle_share": 0.759,
+   "per_1000_agent_ticks": {
+    "deterred": 1.441,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.438,
+    "gifts": 0.129,
+    "touches": 56.758,
+    "messages": 421.503
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.96,
+   "agent_sps": 2330.4,
+   "param_spread": 0.00018409835611237212
+  },
+  {
+   "update": 1150,
+   "agent_steps": 9420800,
+   "mean_age_at_death": 938.1,
+   "share_alive_at_episode_end": 0.15,
+   "share_of_worlds_reaching_year_end": 0.4,
+   "survival_score_per_world_day": 2.0834,
+   "deaths": {
+    "starvation": 9,
+    "thirst": 4,
+    "exhaustion": 1,
+    "cold": 4,
+    "disease": 4,
+    "predation": 7,
+    "violence": 3,
+    "injury": 4,
+    "fall": 7
+   },
+   "in_company_share": 0.947,
+   "winter_huddle_share": 0.663,
+   "per_1000_agent_ticks": {
+    "deterred": 1.251,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.021,
+    "strikes_on_agents": 1.867,
+    "gifts": 0.103,
+    "touches": 41.85,
+    "messages": 394.523
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.802,
+   "agent_sps": 2330.1,
+   "param_spread": 0.00016791887901490554
+  },
+  {
+   "update": 1160,
+   "agent_steps": 9502720,
+   "mean_age_at_death": 817.1,
+   "share_alive_at_episode_end": 0.089,
+   "share_of_worlds_reaching_year_end": 0.429,
+   "survival_score_per_world_day": 2.0621,
+   "deaths": {
+    "starvation": 8,
+    "thirst": 6,
+    "exhaustion": 3,
+    "cold": 4,
+    "disease": 3,
+    "predation": 6,
+    "violence": 9,
+    "injury": 2,
+    "fall": 5,
+    "age": 1
+   },
+   "in_company_share": 0.961,
+   "winter_huddle_share": 0.665,
+   "per_1000_agent_ticks": {
+    "deterred": 1.314,
+    "large_prey_hits": 0.021,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 1.992,
+    "gifts": 0.123,
+    "touches": 38.918,
+    "messages": 404.83
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 1
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.89,
+   "agent_sps": 2330.8,
+   "param_spread": 0.0001649378245929256
+  },
+  {
+   "update": 1170,
+   "agent_steps": 9584640,
+   "mean_age_at_death": 912.2,
+   "share_alive_at_episode_end": 0.047,
+   "share_of_worlds_reaching_year_end": 0.125,
+   "survival_score_per_world_day": 2.2785,
+   "deaths": {
+    "starvation": 17,
+    "thirst": 6,
+    "cold": 15,
+    "disease": 3,
+    "predation": 4,
+    "violence": 4,
+    "injury": 3,
+    "fall": 2
+   },
+   "in_company_share": 0.962,
+   "winter_huddle_share": 0.636,
+   "per_1000_agent_ticks": {
+    "deterred": 0.926,
+    "large_prey_hits": 0.019,
+    "meat_eaten": 0.019,
+    "strikes_on_agents": 1.592,
+    "gifts": 0.037,
+    "touches": 55.028,
+    "messages": 428.799
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.966,
+   "agent_sps": 2332.3,
+   "param_spread": 0.00016910307167563587
+  },
+  {
+   "update": 1180,
+   "agent_steps": 9666560,
+   "mean_age_at_death": 1010.4,
+   "share_alive_at_episode_end": 0.042,
+   "share_of_worlds_reaching_year_end": 0.167,
+   "survival_score_per_world_day": 2.1679,
+   "deaths": {
+    "starvation": 6,
+    "thirst": 1,
+    "exhaustion": 1,
+    "cold": 7,
+    "heat": 1,
+    "disease": 8,
+    "predation": 2,
+    "violence": 6,
+    "injury": 2,
+    "fall": 2,
+    "age": 1
+   },
+   "in_company_share": 0.97,
+   "winter_huddle_share": 0.627,
+   "per_1000_agent_ticks": {
+    "deterred": 0.901,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.142,
+    "gifts": 0.22,
+    "touches": 66.629,
+    "messages": 383.519
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 2
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.173,
+   "agent_sps": 2333.0,
+   "param_spread": 0.0001771278097294271
+  },
+  {
+   "update": 1190,
+   "agent_steps": 9748480,
+   "mean_age_at_death": 778.8,
+   "share_alive_at_episode_end": 0.229,
+   "share_of_worlds_reaching_year_end": 0.667,
+   "survival_score_per_world_day": 2.1327,
+   "deaths": {
+    "starvation": 9,
+    "thirst": 11,
+    "cold": 4,
+    "disease": 10,
+    "predation": 2,
+    "violence": 4,
+    "injury": 6,
+    "fall": 6
+   },
+   "in_company_share": 0.954,
+   "winter_huddle_share": 0.56,
+   "per_1000_agent_ticks": {
+    "deterred": 1.105,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.039,
+    "strikes_on_agents": 1.341,
+    "gifts": 0.158,
+    "touches": 43.119,
+    "messages": 334.379
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.832,
+   "agent_sps": 2333.6,
+   "param_spread": 0.00017868682625703513
+  },
+  {
+   "update": 1200,
+   "agent_steps": 9830400,
+   "mean_age_at_death": 979.6,
+   "share_alive_at_episode_end": 0.031,
+   "share_of_worlds_reaching_year_end": 0.25,
+   "survival_score_per_world_day": 1.9802,
+   "deaths": {
+    "starvation": 11,
+    "thirst": 2,
+    "cold": 10,
+    "heat": 1,
+    "disease": 4,
+    "predation": 6,
+    "violence": 6,
+    "injury": 3,
+    "fall": 1
+   },
+   "in_company_share": 0.961,
+   "winter_huddle_share": 0.703,
+   "per_1000_agent_ticks": {
+    "deterred": 1.051,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.043,
+    "strikes_on_agents": 1.972,
+    "gifts": 0.643,
+    "touches": 38.483,
+    "messages": 358.417
+   },
+   "kills": {
+    "small_prey": 1,
+    "large_prey": 0,
+    "predator": 1
+   },
+   "hunting_gini": 0.0,
+   "entropy": 1.05,
+   "agent_sps": 2332.8,
+   "param_spread": 0.00016902004135772587
+  },
+  {
+   "update": 1210,
+   "agent_steps": 9912320,
+   "mean_age_at_death": 899.0,
+   "share_alive_at_episode_end": 0.125,
+   "share_of_worlds_reaching_year_end": 0.4,
+   "survival_score_per_world_day": 2.316,
+   "deaths": {
+    "starvation": 6,
+    "cold": 5,
+    "heat": 6,
+    "disease": 10,
+    "predation": 4,
+    "violence": 9,
+    "injury": 3,
+    "fall": 4
+   },
+   "in_company_share": 0.974,
+   "winter_huddle_share": 0.785,
+   "per_1000_agent_ticks": {
+    "deterred": 1.201,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.772,
+    "gifts": 0.665,
+    "touches": 52.95,
+    "messages": 435.814
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.995,
+   "agent_sps": 2331.2,
+   "param_spread": 0.0001735574405756779
+  },
+  {
+   "update": 1220,
+   "agent_steps": 9994240,
+   "mean_age_at_death": 733.2,
+   "share_alive_at_episode_end": 0.167,
+   "share_of_worlds_reaching_year_end": 0.5,
+   "survival_score_per_world_day": 2.2626,
+   "deaths": {
+    "starvation": 11,
+    "thirst": 4,
+    "cold": 3,
+    "heat": 1,
+    "disease": 4,
+    "predation": 6,
+    "violence": 7,
+    "injury": 3,
+    "fall": 1,
+    "age": 2
+   },
+   "in_company_share": 0.967,
+   "winter_huddle_share": 0.855,
+   "per_1000_agent_ticks": {
+    "deterred": 1.715,
+    "large_prey_hits": 0.0,
+    "meat_eaten": 0.0,
+    "strikes_on_agents": 2.611,
+    "gifts": 0.572,
+    "touches": 60.837,
+    "messages": 410.002
+   },
+   "kills": {
+    "small_prey": 0,
+    "large_prey": 0,
+    "predator": 0
+   },
+   "hunting_gini": 0.0,
+   "entropy": 0.935,
+   "agent_sps": 2330.5,
+   "param_spread": 0.000170863741368521
+  }
+ ]
+}
