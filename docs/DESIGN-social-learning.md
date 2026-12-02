@@ -233,3 +233,13 @@ Commit 800f9aa (opt-in `sl` share-or-keep/trust/gossip) carries this session's I
 messages this conversation never received; it broke the build (SL name collision, fixed in 9cfc2e7).
 No Agon: Eos content is on colony-sim; the only Eos-named commits are Dyl's own October README edits on
 ecology / measurement / minimal-baseline / body-model.
+
+## 16. Brains experiment, stage 1 results (branch `brains`)
+Alive at tick 6000 on temperate21 / desert21 / tundra21 / alpine3 (rules: 23 / 24 / 11 / 8 = 66):
+- linear copy of the rules (95% match on rules' own states): 9 / 9 / 2 / 0 = 20 (tau 1.0)
+- small neural net + 3 DAgger rounds (93% match on its own states): 8 / 7 / 0 / 9 = 24 (tau 1.0); 10 / 15 / 4 / 5 = 34 (tau 0.5)
+- same + 6-tick commitment: 9 / 9 / 2 / 10 = 30 (no gain: per-tick flicker is not the cause)
+Verdict: copying the rules plateaus at about half the rules' survival; starvation dominates. Learning by copying does not get
+around hard-coded survival. Next: reinforcement learning from homeostatic reward, initialised from this brain.
+Blocker: a headless 6000-tick world takes about 6 minutes in Chromium; RL needs thousands of episodes, so the sim needs a
+render-free Node runner (or short episodes) first.
