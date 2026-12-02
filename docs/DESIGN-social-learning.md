@@ -241,5 +241,26 @@ Alive at tick 6000 on temperate21 / desert21 / tundra21 / alpine3 (rules: 23 / 2
 - same + 6-tick commitment: 9 / 9 / 2 / 10 = 30 (no gain: per-tick flicker is not the cause)
 Verdict: copying the rules plateaus at about half the rules' survival; starvation dominates. Learning by copying does not get
 around hard-coded survival. Next: reinforcement learning from homeostatic reward, initialised from this brain.
-Blocker: a headless 6000-tick world takes about 6 minutes in Chromium; RL needs thousands of episodes, so the sim needs a
-render-free Node runner (or short episodes) first.
+Speed (correction): a world takes about a minute alone; "6 minutes" was two worlds sharing 2 cores. Profiling found the
+per-tick rewind snapshot (46% of advance's own time) and blocked()'s triple key build (~20%). AGON_P.headless skips the
+snapshot; blocked() builds one key. Ticks ~30% faster, hashes identical (temperate21, alpine3). A Node runner was not built:
+the sim cost is the same outside Chromium, and 2 cores cap parallelism.
+
+## 17. Stage 2: reinforcement learning, and follow-through (options)
+PPO run 1 (40 iterations x 4 one-year episodes, per-tick decisions, from the 34-survivor brain): no learning. Survivors on
+the same training worlds were 176 in the first 18-iteration cycle and 175 in the second; the action mix did not move;
+weights moved ~6%. Reference point missed before training: the rules keep 59/101 and 66/104 alive on the first two
+training batches over one year, while the brain kept 7/47 and 5/47 adults.
+Root cause (measured on forest5): the brain re-chose every tick and its choice overrode the rules' sticky flags, so drink
+runs lasted ~2 ticks and eat runs ~7-11: trips were abandoned half-way. Per-tick exploration noise makes completing a trip
+(and so ever seeing its reward) rare; the 6-tick hold was far shorter than a trip.
+Fix, BN.follow (options with the rules' own termination): a started meal / drink / sleep runs to fed (pEF) / watered
+(0.85) / rested (0.9), dropped early only when another need is critical (<0.15). The brain decides WHEN to start and WHICH
+need first, from perceived (absorbed / frightened) needs and personality; it still starts late (median fullness 0.14 at
+the start of a meal vs the rules' 0.2-0.55), which is the fallible part.
+Result, no further training (4 canonical worlds, 6000 ticks):
+- rules: 66 alive, 73 dead, starvation 43, thirst 2
+- follow brain tau 1.0: 53 alive, 87 dead, starvation 43, thirst 26 (tau 0.5: 51)
+Starvation equals the rules; the whole gap is thirst. Brain off: hashes still match.
+PPO run 2: decision-level (semi-MDP) credit; only ticks where the brain chose are policy samples, each credited with the
+discounted reward until the next decision, GAE over decisions; Adam step counts split per network (bug in run 1).
