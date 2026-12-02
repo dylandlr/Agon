@@ -188,3 +188,18 @@ option's initiation and its learned value replaces the fixed threshold.
   imitation, personality priors, offline brains (S8).
 - Learning makes runs noisier; panels may need 48 worlds to see effects. Decide per phase.
 - Reward mis-specification (agents optimise a proxy): rewards are outcomes only (section 4.4).
+
+---------------------------------------------------------------------------------------------------
+## 12. Decisions after review (Dyl, 2026-12-01 evening)
+- Agents must be competent at tick 0: brains are TRAINED BEFORE a world starts (behaviour cloning of
+  today's rules first, then RL improvement offline), then keep learning live.
+- The WHY of actions should come from real signals (hunger, thirst, fatigue, cold, pain, fear,
+  loneliness) feeding learned choices; rules carry out the HOW. BUT survival was only just made stable,
+  so: today's eat/drink/sleep/warmth/flee rules stay as REFLEXES that always win when a need is
+  critical; learning chooses only when nothing is critical; a survival choice moves to learning only
+  after a panel shows it beats the rule, one need at a time.
+- Training: Python learner + the headless game (Eos-style).
+- Uniqueness: genome = 8 traits + ~6 seeded QUIRKS per colonist (yes); one trained base brain that
+  takes the genome as input (trained over thousands of random genomes, no presets); children get a
+  mixed, mutated genome and pick up habits by WATCHING PARENTS (upbringing), not by inheritance.
+- Frozen base + personal layer: liked, under refinement (section 13 pending).
