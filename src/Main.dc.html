@@ -5043,7 +5043,7 @@ class Component extends DCLogic {
       // camp. A loner is a group of one (fac >= 100) and re-decides each evening: lasting hardship with
       // faded grudges brings them home; a loner's hut is a group others can meet and join. Only what the
       // colonist knows is used. Fields (metF, lvN, hgN) exist only while the flag is on. No r() draws.
-      const DEF2 = !!(window.AGON_P || {}).def2;   // opt-in until its panel passes (then flips to opt-out nodef2)
+      const DEF2 = !(window.AGON_P || {}).nodef2;   // r81: default-on after its panel (no harm; rarely fires); opt out with nodef2
       const dch = (p2, q2) => Math.max(Math.abs(p2.x - q2.x), Math.abs(p2.y - q2.y));   // cheb is not yet defined in this preamble
       if (DEF2 && tick % 10 === 4) for (const q of agents) if (q.alive && q.build !== 'child') for (const o2 of agents) if (o2.alive && o2.fac && o2.fac !== q.fac && dch(q, o2) <= 6) (q.metF = q.metF || {})[o2.fac] = tick;
       if (DEF2 && tick % 50 === 26) {
@@ -5200,20 +5200,20 @@ class Component extends DCLogic {
     //  - slPick samples an action by softmax over values (stochastic, seeded like everything else).
     //  - Guards are rules the learner cannot override (survival first, no giving what you lack).
     //  - AGON_P.slfrozen: ablation — priors only, never updated.
-    const SL = !!(window.AGON_P || {}).sl, SLF = !!(window.AGON_P || {}).slfrozen;
+    const SLON = !!(window.AGON_P || {}).sl,   /* renamed from SL: it collided with the soil-life SL declared later in advance() and stopped the page loading */ SLF = !!(window.AGON_P || {}).slfrozen;
     const trM = (a, id) => { const t = (a.tr || {})[id] || [1, 1]; return t[0] / (t[0] + t[1]); };   // belief this person helps
-    const trAdd = (a, id, ok) => { if (!SL || !a || a.fac) return; const t = ((a.tr = a.tr || {})[id] = a.tr[id] || [1, 1]); t[ok ? 0 : 1] = Math.min(30, t[ok ? 0 : 1] + 1); };
+    const trAdd = (a, id, ok) => { if (!SLON || !a || a.fac) return; const t = ((a.tr = a.tr || {})[id] = a.tr[id] || [1, 1]); t[ok ? 0 : 1] = Math.min(30, t[ok ? 0 : 1] + 1); };
     const slCtx = (a, b) => (a.sat < 0.45 ? 'h' : a.sat < 0.75 ? 'm' : 'f') + (trM(a, b.id) > 0.6 ? 'T' : trM(a, b.id) < 0.4 ? 't' : 'n') + (((a.relc || {})[b.id] || 0) > 0.4 ? 'W' : ((a.relc || {})[b.id] || 0) < -0.2 ? 'C' : 'N');
     const SLPRI = { share: { share: (a) => 0.3 * ((a.pers[6] ?? 0.5) - 0.5) + 0.2 * ((a.pers[1] ?? 0.5) - 0.5), keep: () => 0 } };
     const slQ = (a, ch, ctx) => { const T = ((a.sl = a.sl || {})[ch] = a.sl[ch] || {}); if (!T[ctx]) { T[ctx] = {}; for (const k in SLPRI[ch]) T[ctx][k] = +SLPRI[ch][k](a).toFixed(3); } return T[ctx]; };
     const slPick = (a, ch, ctx, allowed) => { const Q = slQ(a, ch, ctx), ks = allowed.filter((k) => k in Q), tau = 0.25; let z = 0; const w = ks.map((k) => { const e = Math.exp(Q[k] / tau); z += e; return e; }); let u = r() * z; for (let i = 0; i < ks.length; i++) { u -= w[i]; if (u <= 0) return ks[i]; } return ks[ks.length - 1]; };
-    const slLearn = (a, ch, ctx, act, rew) => { if (!SL || SLF || !a.sl || !a.sl[ch] || !a.sl[ch][ctx]) return; const Q = a.sl[ch][ctx], lr = 0.12 * ((a.g || {}).intel || 1); Q[act] = Math.round((Q[act] + lr * (rew - Q[act])) * 1000) / 1000; };
-    const slNote = (a, other, ch, ctx, act) => { if (!SL) return; const L = ((a.slg = a.slg || {})[other.id] = a.slg[other.id] || []); L.push([ch, ctx, act, tick]); if (L.length > 6) L.shift(); };
+    const slLearn = (a, ch, ctx, act, rew) => { if (!SLON || SLF || !a.sl || !a.sl[ch] || !a.sl[ch][ctx]) return; const Q = a.sl[ch][ctx], lr = 0.12 * ((a.g || {}).intel || 1); Q[act] = Math.round((Q[act] + lr * (rew - Q[act])) * 1000) / 1000; };
+    const slNote = (a, other, ch, ctx, act) => { if (!SLON) return; const L = ((a.slg = a.slg || {})[other.id] = a.slg[other.id] || []); L.push([ch, ctx, act, tick]); if (L.length > 6) L.shift(); };
     // reciprocity credit: when `other` later helps or refuses `a`, a's own past choices toward `other` learn from it
-    const slRecip = (a, other, helped) => { if (!SL || !a.slg || !a.slg[other.id]) return; for (const [ch, ctx, act, t0] of a.slg[other.id]) if (tick - t0 < 600) slLearn(a, ch, ctx, act, helped ? (act === 'share' ? 1 : 0.3) : (act === 'share' ? -0.6 : -0.2)); };
+    const slRecip = (a, other, helped) => { if (!SLON || !a.slg || !a.slg[other.id]) return; for (const [ch, ctx, act, t0] of a.slg[other.id]) if (tick - t0 < 600) slLearn(a, ch, ctx, act, helped ? (act === 'share' ? 1 : 0.3) : (act === 'share' ? -0.6 : -0.2)); };
     // r82 SL gossip: awake colonists within 2 tiles talk; the speaker passes on a view of a third person,
     // and the listener's belief moves toward it in proportion to how much they trust the speaker.
-    if (SL && tick % 10 === 5) { const cl = agents.filter((q) => q.alive && !q.fac && q.act !== 'sleep' && !q.dn);
+    if (SLON && tick % 10 === 5) { const cl = agents.filter((q) => q.alive && !q.fac && q.act !== 'sleep' && !q.dn);
       for (const sp of cl) { const ks = Object.keys(sp.tr || {}); if (!ks.length) continue;
         for (const li of cl) { if (li === sp || Math.max(Math.abs(li.x - sp.x), Math.abs(li.y - sp.y)) > 2) continue;   /* cheb is defined further down */ const j = ks[Math.floor(r() * ks.length)]; if (j === li.id) continue;
           const m = trM(sp, j), w = 0.3 * trM(li, sp.id), t = ((li.tr = li.tr || {})[j] = li.tr[j] || [1, 1]); t[0] = Math.min(30, Math.round((t[0] + w * m) * 100) / 100); t[1] = Math.min(30, Math.round((t[1] + w * (1 - m)) * 100) / 100); break; } } }
@@ -6292,8 +6292,12 @@ class Component extends DCLogic {
         // model-based timing: the colonist knows how fast it burns food and water and how far the nearest known supply is, so it sets out when the time left just covers the trip plus a margin (and eats its fill when it gets there), instead of reacting at fixed thresholds
         let dE = 15; if (a.inv.berries > 0) dE = 0; else { if (store.food > 0) dE = Math.min(dE, cheb(a, { x: TABLE[0][0], y: TABLE[0][1] })); for (const b of kb(a)) if (b.food >= 1) { const d = cheb(a, b); if (d < dE) dE = d; } }
         if (!(a.dWt > tick - 10)) { let dW = 25; for (let yy = -20; yy <= 20; yy++) for (let xx = -20; xx <= 20; xx++) { const d = Math.max(Math.abs(xx), Math.abs(yy)); if (d < dW && waterAdj(a.x + xx, a.y + yy)) dW = d; } a.dW = dW; a.dWt = tick; }
-        const drE = 0.0048 * (PP.hung ?? 1) * a.g.metabolism, drD = 0.0072, mg = PP.planMargin ?? 16, k = PP.planK ?? 1.6;
-        pE = Math.max(PP.planFloor ?? 0.2, Math.min(0.55, drE * (k * dE + mg))); pEF = PP.planFull ?? 0.6; // a meal ends when comfortably fed, not stuffed: the old 0.9 kept colonists in eating mode for most of the day
+        // r82 PNEED (Dyl: eating, drinking, sleeping and fleeing should depend on personality without cutting survival much):
+        // the prudent set out earlier and eat fuller, the carefree cut it closer. Bounded strictly inside the old floors and caps;
+        // critical reflexes are untouched. Fleeing already scales with bravery (r56 PERS2). OPT-IN (AGON_P.pneed) until tested.
+        const PNEED = !!PP.pneed, prud = a.pers[7] ?? 0.5;
+        const drE = 0.0048 * (PP.hung ?? 1) * a.g.metabolism, drD = 0.0072, mg = PP.planMargin ?? (PNEED ? 16 * (0.75 + 0.5 * prud) : 16), k = PP.planK ?? 1.6;
+        pE = Math.max(PP.planFloor ?? 0.2, Math.min(0.55, drE * (k * dE + mg))); pEF = PP.planFull ?? (PNEED ? 0.55 + 0.1 * prud : 0.6); // a meal ends when comfortably fed, not stuffed: the old 0.9 kept colonists in eating mode for most of the day
         pD = Math.max(PP.planFloorD ?? 0.15, Math.min(0.5, drD * (k * a.dW + mg))); pDF = PP.planFullD ?? 0.7;
         a.plE = pE; a.plD = pD;
         if ((PP.eveHome ?? 1) && Math.floor(tick / 500) % 4 >= 2 && (tick % 50) >= (PP.eveFrom ?? 17) && !a.gear.clothing) { // cold season, evening: anything short of urgent waits for the morning
@@ -6321,7 +6325,7 @@ class Component extends DCLogic {
       if ((window.AGON_P || {}).oldSleep) { if (a.ene < 0.3 || (night && a.ene < 0.7)) a.slpM = true; else if (a.ene >= 0.95 || (!night && a.ene >= 0.5)) a.slpM = false; }
       else {
         const ch = a.chr !== undefined ? a.chr : (a.chr = sleepPhase(a)), circ = 0.5 + 0.5 * Math.cos(2 * Math.PI * ((tick % 50) - 37.5 - ch) / 50), drv = 2 * (1 - a.ene) + 0.85 * circ + (a.build === 'child' ? 0.15 : 0) - 0.2 * Math.max(0, a.stress - 0.4) - (a.sat < 0.3 || a.hyd < 0.3 ? 0.25 : 0);
-        if (((a.sat < 0.25 || a.hyd < 0.25 || (a.temp < -0.5 && !shelt(a.x, a.y))) && a.ene >= 0.15) || (a.slpM && a.ene >= ((window.AGON_P || {}).slpDone ?? 2))) { if (a.ene >= 0.03) a.slpM = false; } else if (a.ene < ((window.AGON_P || {}).slpLo ?? 0.3) || drv > ((window.AGON_P || {}).slpThr ?? 0.75)) a.slpM = true; else if ((circ < 0.45 && a.ene >= 0.8) || a.ene >= ((window.AGON_P || {}).slpDone ?? 2)) a.slpM = false;
+        if (((a.sat < 0.25 || a.hyd < 0.25 || (a.temp < -0.5 && !shelt(a.x, a.y))) && a.ene >= 0.15) || (a.slpM && a.ene >= ((window.AGON_P || {}).slpDone ?? 2))) { if (a.ene >= 0.03) a.slpM = false; } else if (a.ene < ((window.AGON_P || {}).slpLo ?? 0.3) || drv > ((window.AGON_P || {}).slpThr ?? (!!(window.AGON_P || {}).pneed ? 0.75 + 0.12 * ((a.pers[2] ?? 0.5) - (a.pers[3] ?? 0.5)) : 0.75))) a.slpM = true;   /* r82 PNEED: the curious stay up, the patient keep hours (0.63..0.87) */ else if ((circ < 0.45 && a.ene >= 0.8) || a.ene >= ((window.AGON_P || {}).slpDone ?? 2)) a.slpM = false;
       }
       const homeOK = !a.fac && this.E.CAMPON.shelter && FLOORS.size > 0, rulesBusy = !!a.slpM || ((CAVES.length > 0 || homeOK) && (wthNow === 'storm' || (wthNow === 'cold snap' && a.temp < -0.3)));
       const clothNeed = !a.fac && !a.gear.clothing && tick >= 60 && a.sat > 0.4 && a.hyd > 0.35 && !a.slpM, farmNow = !(window.AGON_P || {}).noFarmShift && !a.fac && !clothNeed && a.sat > 0.15 && a.hyd > 0.25 && ((parseInt(a.id.slice(1), 10) || 0) + Math.floor(tick / 40)) % 4 === 0 && (plots.some((q) => q.g >= 1) || (Math.floor(tick / 500) % 4 !== 3 && plots.some((q) => q.g < 0))), reflexNow = (((needD || needE) && !clothNeed) && !farmNow) || rulesBusy, lrnV = s.learn && !a.fac && !G0 ? learnStep(a, reflexNow, pickWork) : null;
@@ -6471,13 +6475,13 @@ class Component extends DCLogic {
         else if (eating && here) { here.food -= 1; a.pkT = tick + 2; const hk = here.k || 'berry'; a.sat = Math.min(1, a.sat + 0.35 * KIND[hk].nut); eatFx(a, hk); act = 'eat'; a.bub = 'eat'; a.bubT = 2; if (KIND[hk].tox && r() < 0.92) poison(a, KIND[hk].tox * (0.7 + r() * 0.6), hk); else log.push({ t: tick, text: a.id + ' eats ' + KIND[hk].unit.toLowerCase(), kind: 'info' }); }
         else if (eating && !a.fac && a.inv.berries === 0 && a.sat < 0.4 && (() => {
           // a starving colonist with an empty pack asks a well-fed neighbour with a full pack for food instead of trekking to a far bush
-          const dnPool = SL ? agents.filter((b) => b !== a && b.alive && !b.fac && b.inv.berries >= 2 && b.sat > 0.3 && cheb(a, b) <= 7 && !(((a.slAsk || {})[b.id] || -99) > tick - 40)) : null;
+          const dnPool = SLON ? agents.filter((b) => b !== a && b.alive && !b.fac && b.inv.berries >= 2 && b.sat > 0.3 && cheb(a, b) <= 7 && !(((a.slAsk || {})[b.id] || -99) > tick - 40)) : null;
           // r82 SL: whom to ask is a choice — weighted by the asker's own trust in them and the walk (softmax, no global knowledge)
-          const dn = SL ? (dnPool.length ? (() => { const sc = dnPool.map((b) => Math.exp((2 * trM(a, b.id) - 0.15 * cheb(a, b)) / 0.4)); let u = r() * sc.reduce((x, y) => x + y, 0); for (let i = 0; i < dnPool.length; i++) { u -= sc[i]; if (u <= 0) return dnPool[i]; } return dnPool[dnPool.length - 1]; })() : null)
+          const dn = SLON ? (dnPool.length ? (() => { const sc = dnPool.map((b) => Math.exp((2 * trM(a, b.id) - 0.15 * cheb(a, b)) / 0.4)); let u = r() * sc.reduce((x, y) => x + y, 0); for (let i = 0; i < dnPool.length; i++) { u -= sc[i]; if (u <= 0) return dnPool[i]; } return dnPool[dnPool.length - 1]; })() : null)
             : agents.filter((b) => b !== a && b.alive && !b.fac && b.inv.berries >= ((window.AGON_P && window.AGON_P.mixHoard && (window.AGON_P.mixHoard === 3 ? (Math.imul(((parseInt(b.id.slice(1), 10) || 0) + 1) ^ (window.AGON_P.salt || 0), 2654435761) >>> 16) % 2 === 1 : (parseInt(b.id.slice(1), 10) || 0) % 2 === (window.AGON_P.mixHoard === 2 ? 0 : 1))) ? 99 : (window.AGON_P && window.AGON_P.shareMin != null) ? window.AGON_P.shareMin : 3) && b.sat > 0.5 && cheb(a, b) <= 7).sort((x, y) => cheb(a, x) - cheb(a, y))[0];
           if (!dn) return false;
           if (cheb(a, dn) <= 1) {
-            if (SL) { // r82 SL: the giver DECIDES. Guard: you cannot give below 30% fullness or under 2 berries.
+            if (SLON) { // r82 SLON: the giver DECIDES. Guard: you cannot give below 30% fullness or under 2 berries.
               const ctx = slCtx(dn, a), give = dn.sat > 0.3 && dn.inv.berries >= 2 ? slPick(dn, 'share', ctx, ['share', 'keep']) : 'keep';
               (a.slAsk = a.slAsk || {})[dn.id] = tick; slNote(dn, a, 'share', ctx, give);
               if (give === 'share') { dn.inv.berries -= 2; a.inv.berries += 1; a.sat = Math.min(1, a.sat + 0.3); act = 'eat'; a.bub = 'eat'; a.bubT = 2; log.push({ t: tick, text: dn.id + ' shares berries with ' + a.id, kind: 'info' });

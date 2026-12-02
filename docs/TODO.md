@@ -3177,3 +3177,21 @@ fission, treaty. Reference hashes: ab_treaty.json arm B.
 - Decisions: social learning + reputation FIRST; learning live in browser then offline brains; no LLM.
 - Plan: docs/DESIGN-social-learning.md (S1 reputation beliefs, S2 learned social choices, S3 emergence
   checks + gossip, S4 offline brains; then agent-planned building, then combinatorial making).
+
+## Build fix + r81 ship + r82b PNEED (opt-in) — 2026-12-01 18:20
+- BUILD WAS BROKEN since 800f9aa ("r82 code: learned social behaviour ... opt-in sl"): that commit declared
+  `const SL` (its flag) in advance(), which already declares the soil-life `SL` later in the same scope, so
+  the page threw "Identifier 'SL' has already been declared" and never loaded. Every build from 800f9aa to
+  62471dc was broken; the viewer delivered at 598482b predates it and works. Fix: the flag is renamed SLON
+  on its 9 lines; nothing else in that work changed. NOTE: 800f9aa was written by a parallel session on this
+  branch (it cites Dyl messages this session never received). Two sessions editing one branch is a risk.
+- r81 DEF2 verdict (panel ab_def2.json, A old rule vs B def2): no harm (alive +0.75 ns, techs +0.21 ns,
+  extinctions 1 = 1), but the decision rarely fires (most worlds identical). Shipped default-on (opt out
+  nodef2) as a Dyl-ordered feature; recorded honestly as "real reasons, rarely acted on".
+- r82b PNEED (Dyl: eat/drink/sleep/flee should depend on personality without cutting survival much):
+  prudence sets the travel-time safety margin 12-20 ticks (was 16) and meal fullness 0.55-0.65 (was 0.6);
+  curiosity minus patience moves the sleep-pressure trigger 0.63-0.87 (was 0.75); fleeing already scales
+  with bravery (r56). Bounded inside the old floors/caps; reflexes untouched. OPT-IN (pneed) until smoke
+  and panel. Smoke was blocked by the broken build.
+- Next (Dyl 18:14): test personal-layer designs A-D for replacing hard-coded survival triggers with
+  learned ones (Python learner + headless game).
