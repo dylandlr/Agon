@@ -3219,7 +3219,7 @@ function applyCamp(st) {
   FLOORVIS.clear(); for (const k of CAMPF0) { if (!FLOORS.has(k)) continue; const [x, y] = k.split(',').map(Number), g = campGrp(x, y); if (tileRuin(k) || !g || CAMPDONE[g] !== false) FLOORVIS.add(k); }
   ROOF.clear();
   if (!(window.AGON_P || {}).noroof) for (const k of campRoof0()) { const [x, y] = k.split(',').map(Number), g = campGrp(x, y); if (g && on[g] && (full || BUILT.has(k))) ROOF.add(k); }
-  for (const k of CAMPK) { const [x, y] = k.split(',').map(Number); if (x >= 0 && y >= 0 && x < W && y < H) TILESX[y * W + x] = tileOn(k) ? TILES[y * W + x] : TILES0[y * W + x]; }
+  for (const k of CAMPK) { const [x, y] = k.split(',').map(Number); if (x >= 0 && y >= 0 && x < W && y < H) TILESX[y * W + x] = tileOn(k) && (!CAMPF0.has(k) || FLOORVIS.has(k)) ? TILES[y * W + x] : TILES0[y * W + x]; }   // a room's boards show once its walls stand, like its furniture
   DOORS.length = 0; for (const d of DOORS_ALL) { const k = key(d.x, d.y); if (!CAMPK.has(k) || (ANXDK.has(k) ? on.annex : tileOn(k))) DOORS.push(d); }
   BEDS.length = 0; for (const b of BEDS_ALL) { const k = key(b[0], b[1]); if (ANXK.has(k) ? on.annex : on.bedding) BEDS.push(b); }
   for (const g in FURN_BLK) for (const [x, y] of FURN_BLK[g]) { if (on[g]) BLOCK.add(key(x, y)); else BLOCK.delete(key(x, y)); }

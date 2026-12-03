@@ -556,3 +556,13 @@ Phase 1 built (opt-in AGON_P.colonyHouse; flag off = byte-identical, speed_check
   the hearth-light draw on the first try). NROOM is exported as E.nroom() since the value can now change.
 - Log line: "The colony lays out its house: 2 rooms, room for 11 to sleep".
 - Found on the way, unverified: a camp move (reanchorCamp after migration) looks not to be restored on load (the load path has no anchor restore). Needs a check.
+Phase 1 results (8 colonies, 3000 ticks, flag on; 6 on temperate 21 with colony seeds 11-16, plus alpine 3 and desert 21):
+- Every colony lays out its own house; 0 of 15 same-map pairs identical. Rooms follow sociability blurred by the seed:
+  5 x 2 rooms, 1 x one hall (seed 16). Same-map overlap: outline 89% (the house must fit the ground worldgen cleared
+  for the template house), walls 51%, furniture and beds 36%, windows 12%, doors 2%.
+- Fixes on the way: halls never fit (one bed row; now beds on both long walls); alpine skipped the replan (carpentry
+  came before shelter; furniture now moves into the new house); a room's floor boards were drawn as soon as the room
+  opened, before any wall (pre-existing, template house too; TILESX now waits for the room's walls, drawing only).
+- Open: beds, crates, shelves and table still show when their tech is known even if their room has no walls; colonists
+  already sleep in those beds, so hiding them is a design choice, not a drawing fix. Outline variety is capped by the
+  cleared ground; more would need colonists to clear land for their house.
