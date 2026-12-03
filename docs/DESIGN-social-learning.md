@@ -622,3 +622,20 @@ store could hold about one meal a head.
 Stopped after 3 rounds, none better. Stockpiling is not the lever while picking barely covers eating; the levers are
 production that outpaces eating (farming never starts in temperate 21: 0 plots; hunts bring down 10-20 a season but the
 meat is eaten where it falls) and how far food is from where people wait. Decision for Dyl.
+
+## 34. Production: hunters carry kills home, focus, the midden (Dyl: "do 1 2 and 3 in that order"; focus requested mid-way)
+Carcass counters (debug only, window.__FF; carcasses tagged by hunter only in debug runs because the tag changes the
+state hash): a temperate 21 summer killed ~120 meat; 3 reached the store, 37 spoiled before a hauler came, 64 went to
+scavengers, the rest rotted. Carcasses waited for whoever next picked hauling.
+- huntHome (opt-in): the hunter eats at the kill and carries the rest home; a carcass is set down whenever its carrier
+  reaches the table; a fully spoiled one is dropped. Alone, carriers were distracted: of 4869 carrying samples, 2452
+  heading to eat, 1029 sleeping, 571 drinking, 167 hauling, mostly within 5 tiles of the table, meat rotting.
+- focus (opt-in, Dyl): a colonist committed to a task (carrying a kill; taking a full pack in, for 40 ticks after
+  noticing it) ignores needs above an urgent line set by the focus gene (0.4: 0.24, 1: 0.2, 2: 0.14). Carrying time
+  4869 -> 109 samples; up to 15 meat a season reaches the store.
+24 worlds vs default 326 (starvation 352): huntHome 328 (t +0.1), starvation 366; huntHome + focus 304 (t -0.9),
+starvation 388, thirst 21 -> 15.
+- midden (opt-in): plant food eaten at camp sometimes drops seeds 2-6 tiles from the hearth that come up as food plants
+  (at most 14); passing a fresh sprout is noticed (work.sprout); 3 noticings count toward cultivation (pattern
+  ['ev','sprout',3]). Why: cultivation came late or never (temperate 21: year 4 or never; then 6 of 936 adult goal
+  samples farmed). 24-world result pending.
