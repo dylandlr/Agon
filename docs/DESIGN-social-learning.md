@@ -466,3 +466,20 @@ What decides each system's outcome, from the code:
 7. Language: ABSENT. Each colonist gets one of 4 fixed name phonologies (tongue) at birth, inherited from the mother.
    No words, no drift, no dialects.
 Measured test: tools/brains/diversity.py (same map x 6 colony seeds, and 6 maps).
+
+## 27. Famine, iterate-refine rounds 1-3 (2026-12-02)
+Round 1, birth brake (opt-in): starvation 352 -> 304, deaths 545 -> 500, but alive 342 -> 298 (-1.8 / world): fewer
+children, not a fed colony. Off by default.
+Round 2, pack >= 5 berries when the colony is short: no measurable change in carried food or store (both near 0 all
+game either way); deaths moved only because the random stream shifted. Reverted.
+Diagnosis (temperate21 / forest3 traces): food is never scarce in aggregate (40-80 bushes, 110-220 food, winter
+included); the store sits at 0 all game; colonists eat at the bush and carry 1-3. forest3: 17 -> 24 colonists by tick
+800 (13 children); first winter 21 of 22 starve in ticks 1800-2000 beside loaded bushes.
+Mechanism: kbW keeps winter foraging within 12 tiles of camp unless fullness < 0.3; one berry lifts a starving colonist
+past 0.3, the far patch drops out, it walks home starving and back, and exhaustion and cold kill it.
+Round 3 (AGON_P.winterStay, keep the patch while still eating): forest3 first winter 1 -> 15 survivors, forest21 4 -> 11,
+tundra3 4 -> 11, alpine3 12 -> 20; but 24 worlds: alive 342 -> 320, starvation 352 -> 445, die-off sum 222 -> 255.
+Opt-in only.
+Die-off (most of our colonists dead in any 300 ticks, now in run_world): 15 of 24 worlds already have a die-off >= 8
+under the rules. The famine is a systemic boom-bust: growth to the 24 cap (about half children) with no store, then
+winter. Single-behaviour patches move deaths around without breaking the cycle.
