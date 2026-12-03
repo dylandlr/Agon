@@ -3494,12 +3494,16 @@ const NAMEREG = new Set(), HOUSEREG = new Set();
 const syncNames = (list) => { NAMEREG.clear(); HOUSEREG.clear(); (list || []).forEach((a) => { if (a.name) NAMEREG.add(a.name); if (a.house) HOUSEREG.add(a.house); }); };
 function mkAgent(i, x, y, r, ln) {
   const ROV0 = (((window.AGON_P || {}).roster || [])[i]) || null;
-  const q = mulberry(ROV0 && ROV0.qs ? ROV0.qs : 500 + i * 7 + (i > 99 ? Math.floor(r() * 99999) : 0));
+  /* founders were the same people in every game: intelligence, genes, traits and mutations came from generators seeded by the slot number alone
+     (A01 identical on every map). The colony's founder seed (window.__AGON_FSEED, set from the colony seed before the world is built; 0 in reference
+     runs, so they replay) now makes every colony's founders its own. */
+  const FS = (typeof window !== 'undefined' && window.__AGON_FSEED) || 0;
+  const q = mulberry(ROV0 && ROV0.qs ? ROV0.qs : 500 + i * 7 + FS * 7919 + (i > 99 ? Math.floor(r() * 99999) : 0));
   const g = { strength: ln(0.15), speed: ln(0.15), metabolism: ln(0.15), lifespan: ln(0.1), resist: ln(0.2), insulation: ln(0.15) };
   const build = ROV0 && ROV0.build ? ROV0.build : BUILD_PICK(r()), sz = ROV0 && ROV0.sz ? ROV0.sz : TALL(r), adult = Math.floor((0.1 + r() * 0.4) * LIFE * g.lifespan);
   g.intel = Math.min(3, Math.max(0.4, Math.exp(0.2 * (q() + q() + q() - 1.5) * 1.6)));
   for (const k of ['frame', 'muscle', 'boneDensity', 'fatStore', 'lungs', 'immunity', 'stamina', 'hydration', 'healing', 'painTol', 'clotting', 'regen', 'shock', 'scarring', 'vision', 'hearing', 'smell', 'memory', 'focus', 'fertility', 'growth']) g[k] = Math.min(4, Math.max(0.25, Math.exp(0.15 * (q() + q() + q() - 1.5) * 1.6)));
-  const mq = mulberry(ROV0 && ROV0.qs ? ROV0.qs + 17 : 900 + i * 13), fm = A.rollMutations(mq, 0.02); let gm = g; for (const k of fm) gm = A.applyMutation(gm, k); Object.assign(g, gm);
+  const mq = mulberry(ROV0 && ROV0.qs ? ROV0.qs + 17 : 900 + i * 13 + FS * 104729), fm = A.rollMutations(mq, 0.02); let gm = g; for (const k of fm) gm = A.applyMutation(gm, k); Object.assign(g, gm);
   const id = 'A' + String(i + 1).padStart(2, '0');
   const ag = { id, x, y, fx: 1, build, sz, trained: Math.floor((1 + r() * 5) * YEAR), dtick: -1, sat: 0.6 + r() * 0.4, hyd: 0.6 + r() * 0.4, ene: 0.7 + r() * 0.3, hea: 1, blood: 1, wn: [], mis: {}, mal: 0, dehy: 0, hypo: 0, heat: 0, tox: 0, infS: 0, cons: 1, mov: 1, man: 1, pain: 0, dn: 0, stress: 0, san: +(0.8 + r() * 0.2).toFixed(2), hap: +(0.55 + r() * 0.3).toFixed(2), inj: 0, age: build === 'child' ? Math.floor(800 + r() * 2400) : adult, alive: true, temp: 0, infection: 0, act: 'idle', cause: '', bub: '', bubT: 0, bed: i < BEDS.length ? i : -1, g, ap: [r(), r(), r(), r(), r()], held: 'none', inv: { tool: i % 4 === 0 || i % 5 === 2, berries: i % 3, water: 0.5 + (i * 37 % 45) / 100 }, pers: [r(), r(), r(), r(), r(), r(), r(), r()], th: [0.2, 0.15, 0.1, 0.1, 0.1, 0.1, 0.1, 0.15], thS: [0, 0, 0, 0, 0, 0, 0, 0], thN: 0, mats: {}, gear: {}, muts: fm };
   if (ROV0 && ROV0.ap) ag.ap = ROV0.ap.slice();
@@ -4172,11 +4176,13 @@ class Component extends DCLogic {
     this._sat = new Sat({ TS, geo: () => this._geo, st: () => this.state, macro: (ps, px, py) => getMacro(ps, px, py), planet: (ps) => getPlanet(ps), biomes: BIOMES, WH: () => [this.E.W, this.E.H], camp: () => this.E.CAMPC, ter: () => ({ TER: this.E.TER, W: this.E.W, H: this.E.H, col: this.E.MINI_COL }), ox: () => [this.E.OX, this.E.OY], shift: () => { const m = this.E.GP && this.E.GP.mac; return m ? [m.sx || 0, m.sy || 0] : [0, 0]; }, cov: () => ({ b: this.E.COVB, gth: this.E.GTH, fth: this.E.FTH, f: this.E.FERTN, rich: this.E.FRICH, grav: this.E.FGRAV, sand: this.E.SANDF, snow: this.E.SNOWF }), terr: () => this.E.svgUri(this.E.terrInner()) });
     const L0 = null;
     const ecoR0 = L0 ? this.ecoFor(1) : null; this.E = engineFor('medium', FORM_DEFAULT, L0 ? L0.bb : 'temperate', L0 ? L0.ss : 0, 1, L0 ? Object.assign({}, L0.ms.gp, { pe: ecoWeights(ecoR0, L0.pc.y * ecoR0.PL.PW + L0.pc.x) }) : undefined);
+    const rseed0 = (window.AGON_P || {}).rseed ?? (window.AGON_P ? 99 : 1 + Math.floor(Math.random() * 2147483646));
+    window.__AGON_FSEED = window.AGON_P && (window.AGON_P || {}).rseed === undefined ? 0 : rseed0;   // founders come from the colony seed (reference runs keep the old founders)
     const w = this.E.makeWorld();
     /* the colony's own random stream (choices, accidents, who meets whom). It used to be mulberry(99) in every game, so the same map replayed the same
        colony and every map started from one identical decision stream. Real games draw a fresh seed; harnesses (AGON_P present) keep 99 so reference
        runs stay comparable, and can pass AGON_P.rseed to replay one map many ways. Stored in state so a save keeps it. */
-    const rseed = (window.AGON_P || {}).rseed ?? (window.AGON_P ? 99 : 1 + Math.floor(Math.random() * 2147483646));
+    const rseed = rseed0;
     this.rng = mulberry(rseed); this._rseed = rseed;
     this.applyCss();
     // r70 BIRTHS: on by default (Dyl's call, 2026-11-28). The mechanism was always here —
@@ -4775,11 +4781,13 @@ class Component extends DCLogic {
     if (kk === st.size && ff === st.form && bb === (st.biome || 'temperate') && ss === (st.wseed || 0) && nn === (st.nRiv ?? 1) && !ggK && (!pc || (st.pcell && pc.x === st.pcell.x && pc.y === st.pcell.y && ps === (st.planetSeed || 1)))) return;
     const ecoR = pc && window.AgonMacro ? this.ecoFor(ps) : null; this.E = engineFor(kk, ff, bb, ss, nn, ecoR ? Object.assign({}, gg, { pe: ecoWeights(ecoR, pc.y * ecoR.PL.PW + pc.x) }) : gg);
     if (this._sat) { this._sat.reset(); clearTimeout(this._satW); this._satW = setTimeout(() => { try { this._sat.prep(); } catch (e) { } }, 600); }
+    const rseed0 = (window.AGON_P || {}).rseed ?? (window.AGON_P ? 99 : 1 + Math.floor(Math.random() * 2147483646));
+    window.__AGON_FSEED = window.AGON_P && (window.AGON_P || {}).rseed === undefined ? 0 : rseed0;   // founders come from the colony seed (reference runs keep the old founders)
     const w = this.E.makeWorld();
     /* the colony's own random stream (choices, accidents, who meets whom). It used to be mulberry(99) in every game, so the same map replayed the same
        colony and every map started from one identical decision stream. Real games draw a fresh seed; harnesses (AGON_P present) keep 99 so reference
        runs stay comparable, and can pass AGON_P.rseed to replay one map many ways. Stored in state so a save keeps it. */
-    const rseed = (window.AGON_P || {}).rseed ?? (window.AGON_P ? 99 : 1 + Math.floor(Math.random() * 2147483646));
+    const rseed = rseed0;
     this.rng = mulberry(rseed); this._rseed = rseed;
     this.applyCss();
     // open on our camp: a world of several tiles starts zoomed so one tile fills the view, centred on the camp
