@@ -591,3 +591,11 @@ at all, now needs fed > 0.3 + 0.12 (iq - 1). Building is considered whenever ANY
 to look only at the wall material, so a stone-walled colony with fibre never picked bedrolls). AGON_P.oldBuildGate
 restores the old rule. nocraft + oldBuildGate reproduces the old reference exactly (speed_check MATCH).
 Next (Dyl): colony-level food planning must be semi-emergent, arising from colonists' own choices, not a scheduler.
+24 worlds, crafted-furniture default + food-before-building by intelligence: alive 342 -> 326 (t -0.7, 15 worse / 8
+better), starvation 352 -> 390, thirst 8 -> 16, one extinction (forest 3, which had 1 survivor before). This is the new
+reference (tools/brains/ref_rules.json; the old one kept as ref_rules_precraft.json). nocraft + oldBuildGate + noIqLearn
+reproduces the old reference exactly.
+Intelligence-scaled learning (Dyl: "smarter colonist should get better learning parameters too"), default, opt-out
+AGON_P.noIqLearn; factor = intel clamped 0.4..2, 1 = old rate: danger/safety beliefs (harm rate capped 0.9), apprentice
+gain, word strength, hunting preference. Already intel-scaled before: discovery, observation, being taught, reading,
+social-behaviour Q-learning, the personal habit layer (rate and decision noise). 24-world measurement pending.
