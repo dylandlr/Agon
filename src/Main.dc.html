@@ -1889,6 +1889,8 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (TER[y * W + x] === 3
 for (const k of STONES) BOUL.add(k);
 // camp: procedural settlement. Every world builds its own house (1 to 3 rooms, sizes, doors, windows, furniture, beds, mirrored or not) or open camp from the world seed; the original two-room longhouse is only a fallback if generation keeps failing.
 const WALLS = new Set(), FLOORS = new Set(), BLOCK = new Set(), BEDS = [];
+// drawn floors and room furniture: a room's floor, rug, bench and bed are drawn once every wall of that room stands (they exist for the sim as soon as the room opens); applyCamp keeps these in step
+const FLOORVIS = new Set(), CAMPDONE = {};
 const ck = ([x, y]) => key(x + OX, y + OY);
 const doors = new Set(CAMP.D.map(ck));
 for (const t of CAMP.W) WALLS.add(ck(t));
@@ -1902,7 +1904,7 @@ const campGrp = (x, y) => { const k = key(x, y); if (ANXK.has(k)) return 'annex'
 BEDS.length = Math.min(BEDS.length, HOUSE === 'ruin' ? 3 : 10);
 // a ruin has lost part of its walls: seeded gaps, never the door tiles
 if (HOUSE === 'ruin') { const rr = mulberry(SEED * 17 + 5); for (const k of [...WALLS]) if (rr() < 0.38) WALLS.delete(k); }
-const CAMPK = new Set([...WALLS, ...FLOORS, ...doors]), CAMPW0 = new Set(WALLS), CAMPF0 = new Set(FLOORS);
+const CAMPK = new Set([...WALLS, ...FLOORS, ...doors]), CAMPW0 = new Set(WALLS), CAMPF0 = new Set(FLOORS); for (const k of FLOORS) FLOORVIS.add(k);
 // rival homes: every colony has a walled house on boarded soil, with a door, two windows, a hearth and two bedrolls
 const RIVAL_WIN = [], PADK = new Set();
 RIVALS.forEach((rv) => {
@@ -2822,7 +2824,7 @@ const waterTone = (x, y) => { if (isSea(x, y)) return seaTone(x, y); let d = 5; 
 const mkTile = (t, i, bare) => {
   const x = i % W, y = Math.floor(i / W);
   const pn = Math.sin(x * 0.45 + 1.1) + Math.sin(y * 0.52 + 0.3) + Math.sin((x + y) * 0.31), h = pn > 1.1 ? 2 : pn > 0.1 ? 0 : pn > -0.9 ? 1 : 3;
-  const isFloor = !bare && FLOORS.has(key(x, y));
+  const isFloor = !bare && FLOORS.has(key(x, y)) && (!CAMPF0.has(key(x, y)) || FLOORVIS.has(key(x, y)));
   const rk = t === 6;
   const mo = (dx, dy) => inB(x + dx, y + dy) && terAt(x + dx, y + dy) < 5;
   const mN = rk && mo(0, -1), mS = rk && mo(0, 1), mW = rk && mo(-1, 0), mE = rk && mo(1, 0);
@@ -3124,6 +3126,10 @@ function applyCamp(st) {
   const wallRuin = (k) => tileRuin(k) && h01(k + '|' + (R.tick || 0)) >= fall;
   for (const k of CAMPW0) { if (tileOn(k) || wallRuin(k)) WALLS.add(k); else WALLS.delete(k); }
   for (const k of CAMPF0) { if (tileOn(k) || tileRuin(k)) FLOORS.add(k); else FLOORS.delete(k); }
+  for (const g in CAMPDONE) delete CAMPDONE[g];
+  for (let i = 0; i < NROOM; i++) CAMPDONE['room' + i] = !!(full || (on['room' + i] && roomDone(i)));
+  CAMPDONE.annex = !!(full || on.annex);
+  FLOORVIS.clear(); for (const k of CAMPF0) { if (!FLOORS.has(k)) continue; const [x, y] = k.split(',').map(Number), g = campGrp(x, y); if (tileRuin(k) || !g || CAMPDONE[g] !== false) FLOORVIS.add(k); }
   ROOF.clear();
   if (!(window.AGON_P || {}).noroof) for (const k of campRoof0()) { const [x, y] = k.split(',').map(Number), g = campGrp(x, y); if (g && on[g] && (full || BUILT.has(k))) ROOF.add(k); }
   for (const k of CAMPK) { const [x, y] = k.split(',').map(Number); if (x >= 0 && y >= 0 && x < W && y < H) TILESX[y * W + x] = tileOn(k) ? TILES[y * W + x] : TILES0[y * W + x]; }
@@ -3731,7 +3737,7 @@ const NOTILE = { style: 'visibility: hidden' };
     for (const i of out) TER[i] = 1; grassN += out.length; if (out.length) _TG = null; return out;
   };
   const applyGrass = (list) => { let n = 0; for (const i of list || []) if (TER[i] === 0) { TER[i] = 1; n++; } grassN += n; if (n) _TG = null; return n; };
-  return { campTodo, ROOF, campCov, campRoof0, reanchorCamp, migSite, anchor: () => [CAX, CAY], grassSpread, applyGrass, FLOWER, WALLMATS, wallMatFor, TILESX, campSig: () => campSig, campGrp, ANX, NROOM, TERSW: () => [SOILB[0], GRASSB[0], FORESTC, '#7b7164', '#3d7292', '#8c8174', '#2a211a', '#2a211a', '#d9461a', '#2a1f3a', SANDC, '#e4eef4', '#6d6256', '#0d0907', '#bfe3f2', '#8a7c68'], doorParts, RAMPS, seaBed, seaFloorInner, SEATM, isSea, seaAdj, seaDepth, nearSea, hasSea: () => !!SEAM, LITH, CAVE_AT, DOORS, CAMPON, applyCamp, TILES0, syncNames, coatBg, LOWLIGHT: (MAC ? MAC.temp : 11 + 1.6 * B.t) < 9, poolOf: () => { faunaW(); return POOL; }, fish0: () => { const o = {}; for (const q of AMB.fish) o[q.k] = (o[q.k] || 0) + 2.5; return o; }, waterN: (() => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (terAt(x, y) === 4 && !isSea(x, y)) n++; return n; })(), seaN: (() => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isSea(x, y)) n++; return n; })(), mar0: () => marInit(), zoneN: () => ZONEN, waterAt: (x, y) => terAt(x, y) === 4, kindSuit, BIOMEK, SC, EDGE, faunaPickW, faunaPick, faunaTile, MINI_COL, SANDF: (x, y) => SANDF(x, y), SNOWF: (x, y) => SNOWF(x, y), OX, OY, CAMP, SCENERY, TILE, TORDER, GRID, COVB, GTH, FTH, FERTN, FRICH, FGRAV, MWAT, veilUri, CRUB, CSND: CAVES.CSND, CDEPTH: CAVES.CDEPTH, CAVE_AT, CAVE_IN, caveUri, NOTILE, terrGroups, waterTile, MUT, SUBST, applyMut, GEN_DEFAULT, GP, WIND, windF, windAt, terrInner, waterMaskInner, shoreMaskInner, BIOME, RIVER, FORDS, OASES, STONES, RIVALS, RIVAL_PROPS, OX, OY, rs, inCamp, CAMPC, LAKES, isLake, MASS, HILLS, ELEV, elevAt, bandAt, elevM, TER, terAt, CAVES, BOUL, WALLS, FLOORS, BLOCK, BEDS, doors, sh2, TABLE, CRATES, HEARTH, STOOLS, SHELVES, BENCH, BARRELS, RUG, WINDOWS, DOORS, doorOpen, blocked, waterAdj, bfs, stepGrade, STEPT, hull, LAMP, shadowPath, occLayers, svgUri, darker, svgBg, CI, lobesOf, canopy, star, poly, pineSvg, deadSvg, bushSvg, rockSvg, BIRD, bflySvg, FISH, spr, SPRITE_CSS, OBJS, addObj, SCENERY, TREE, bgCss, fl, doorParts, GLYPH, statusesOf, injuriesOf, fightTag, msgKeyOf, pfx, fxOf, EMBERS, bedParts, SHADOWS, shapeSt, FLOWER, inB, nearWater, TILES, BANDC, topoInner, TERN, gradeOf, tileLines, inPoly, ANK, ASZ, LHT, ALH, PLH, DLH, CANOPY_LH, ABB, AFT, pawnBox, animalBox, bushBox, dynTargets, groundTarget, resolveT, findTarget, hitTest, AMB, makeWorld, WPX, HPX, MINI_COL, MINI_URI, W, H, FORM, mkAnimal, mkAgent, mkChild, MTN };
+  return { campTodo, ROOF, campCov, campRoof0, reanchorCamp, migSite, anchor: () => [CAX, CAY], grassSpread, applyGrass, FLOWER, WALLMATS, wallMatFor, TILESX, campSig: () => campSig, campGrp, ANX, NROOM, TERSW: () => [SOILB[0], GRASSB[0], FORESTC, '#7b7164', '#3d7292', '#8c8174', '#2a211a', '#2a211a', '#d9461a', '#2a1f3a', SANDC, '#e4eef4', '#6d6256', '#0d0907', '#bfe3f2', '#8a7c68'], doorParts, RAMPS, seaBed, seaFloorInner, SEATM, isSea, seaAdj, seaDepth, nearSea, hasSea: () => !!SEAM, LITH, CAVE_AT, DOORS, CAMPON, CAMPDONE, applyCamp, TILES0, syncNames, coatBg, LOWLIGHT: (MAC ? MAC.temp : 11 + 1.6 * B.t) < 9, poolOf: () => { faunaW(); return POOL; }, fish0: () => { const o = {}; for (const q of AMB.fish) o[q.k] = (o[q.k] || 0) + 2.5; return o; }, waterN: (() => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (terAt(x, y) === 4 && !isSea(x, y)) n++; return n; })(), seaN: (() => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isSea(x, y)) n++; return n; })(), mar0: () => marInit(), zoneN: () => ZONEN, waterAt: (x, y) => terAt(x, y) === 4, kindSuit, BIOMEK, SC, EDGE, faunaPickW, faunaPick, faunaTile, MINI_COL, SANDF: (x, y) => SANDF(x, y), SNOWF: (x, y) => SNOWF(x, y), OX, OY, CAMP, SCENERY, TILE, TORDER, GRID, COVB, GTH, FTH, FERTN, FRICH, FGRAV, MWAT, veilUri, CRUB, CSND: CAVES.CSND, CDEPTH: CAVES.CDEPTH, CAVE_AT, CAVE_IN, caveUri, NOTILE, terrGroups, waterTile, MUT, SUBST, applyMut, GEN_DEFAULT, GP, WIND, windF, windAt, terrInner, waterMaskInner, shoreMaskInner, BIOME, RIVER, FORDS, OASES, STONES, RIVALS, RIVAL_PROPS, OX, OY, rs, inCamp, CAMPC, LAKES, isLake, MASS, HILLS, ELEV, elevAt, bandAt, elevM, TER, terAt, CAVES, BOUL, WALLS, FLOORS, BLOCK, BEDS, doors, sh2, TABLE, CRATES, HEARTH, STOOLS, SHELVES, BENCH, BARRELS, RUG, WINDOWS, DOORS, doorOpen, blocked, waterAdj, bfs, stepGrade, STEPT, hull, LAMP, shadowPath, occLayers, svgUri, darker, svgBg, CI, lobesOf, canopy, star, poly, pineSvg, deadSvg, bushSvg, rockSvg, BIRD, bflySvg, FISH, spr, SPRITE_CSS, OBJS, addObj, SCENERY, TREE, bgCss, fl, doorParts, GLYPH, statusesOf, injuriesOf, fightTag, msgKeyOf, pfx, fxOf, EMBERS, bedParts, SHADOWS, shapeSt, FLOWER, inB, nearWater, TILES, BANDC, topoInner, TERN, gradeOf, tileLines, inPoly, ANK, ASZ, LHT, ALH, PLH, DLH, CANOPY_LH, ABB, AFT, pawnBox, animalBox, bushBox, dynTargets, groundTarget, resolveT, findTarget, hitTest, AMB, makeWorld, WPX, HPX, MINI_COL, MINI_URI, W, H, FORM, mkAnimal, mkAgent, mkChild, MTN };
 }
 // ---- tier link: planet cell -> region map -> local window. Each tier is generated from the one above it.
 const PLANETS = {}, MACROS = {};
@@ -5594,6 +5600,7 @@ class Component extends DCLogic {
     };
     const tendAll = (a, q, heal) => { let n = 0; for (const w of a.wn || []) if (!w.td) { w.td = 1; w.bl *= q; w.d -= heal || 0; n++; } return n; };
     const tendNeed = (b) => b.alive && b.wn && b.wn.some((w) => !w.td && (w.bl > 0.0004 || w.d > 5));
+    const careNeed = (b) => b.alive && b.dn && (b.hyd < 0.5 || b.sat < 0.4) && !(window.AGON_P || {}).noCare;
     const fatalCause = (a) => {
       const why = SRCW[a.lastSrc] || 'injuries';
       return a.vital ? 'a fatal ' + PNAME[a.vital] + ' wound (' + why + ')' : (a.blood !== undefined && a.blood <= 0) ? 'blood loss (' + why + ')' : (a.infS || 0) >= 1 ? 'infection' : (a.mal || 0) >= 1 ? 'starvation' : (a.dehy || 0) >= 1 ? 'thirst' : (a.hypo || 0) >= 1 ? 'cold' : (a.heat || 0) >= 1 ? 'heat' : (a.tox || 0) >= 1 ? 'poison' : '';
@@ -6511,11 +6518,25 @@ class Component extends DCLogic {
       const sleepy = G ? G === 'sleep' : a.deepS || (!!a.slpM && (a.ene < 0.03 || (!needD && a.sat >= ((window.AGON_P || {}).eatFirst && needE ? 0.4 : 0.3) && !(a.temp < -0.5) && !(!(window.AGON_P || {}).noBite && needE && bushes.some((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b))))));
       const bed = a.bed >= 0 ? BEDS[a.bed] : null;
       // injured colonists nearby are tended first (stops the bleeding, speeds healing); someone with no one to help tends their own wounds, badly
-      const patient = !a.dn && a.sat > (PERS2 && !a.fac ? 0.45 - 0.35 * a.pers[6] : 0.2) && a.hyd > 0.2 ? agents.filter((b) => b !== a && tendNeed(b) && (b.fac | 0) === (a.fac | 0) && cheb(a, b) <= 14).sort((u, v) => cheb(a, u) - cheb(a, v))[0] : null;
+      const patient = !a.dn && a.sat > (PERS2 && !a.fac ? 0.45 - 0.35 * a.pers[6] : 0.2) && a.hyd > 0.2 ? agents.filter((b) => b !== a && (tendNeed(b) || careNeed(b)) && (b.fac | 0) === (a.fac | 0) && cheb(a, b) <= 14).sort((u, v) => cheb(a, u) - cheb(a, v))[0] : null;
+      if (a.dn && !(window.AGON_P || {}).noCare && (a.cons === undefined ? 1 : a.cons) >= 0.2) { /* downed, not senseless: reach for your own waterskin or berries */
+        if (a.hyd < 0.35 && a.inv.water > 0.2) { a.hyd = Math.min(1, a.hyd + 0.3); a.inv.water = Math.max(0, a.inv.water - 0.25); }
+        else if (a.sat < 0.3 && a.inv.berries > 0) { a.inv.berries--; a.sat = Math.min(1, a.sat + 0.12); }
+      }
       if (a.dn) { act = 'down'; a.ene = Math.min(1, a.ene + 0.02); if (a.bub !== 'hurt') { a.bub = 'hurt'; a.bubT = 2; } if (!a.dnLog || tick - a.dnLog > 60) { a.dnLog = tick; log.push({ t: tick, text: a.id + ' is downed (' + Math.round(a.cons * 100) + '% conscious, ' + Math.round(a.blood * 100) + '% blood)', kind: 'bad' }); } }
       else if (fled) { act = 'move'; }
       else if (patient) {
-        if (cheb(a, patient) <= 1) { const n = tendAll(patient, 0.25, 1); act = 'craft'; a.bub = 'craft'; a.bubT = 2; if (n) log.push({ t: tick, text: a.id + ' tends ' + patient.id + "'s wounds", kind: 'info' }); }
+        const thirsty = careNeed(patient) && patient.hyd < 0.5, hungry = careNeed(patient) && patient.sat < 0.4 && !thirsty;
+        if (!tendNeed(patient) && thirsty && !(a.inv.water > 0.2)) { /* nothing to give yet: fill the skin at the nearest water first */
+          if (waterAdj(a.x, a.y)) { a.inv.water = 1; act = 'drink'; a.bub = 'drink'; a.bubT = 2; } else { const res = moveTo(a, (x, y) => waterAdj(x, y) && !blocked(x, y)); act = res === 'moved' ? 'move' : 'idle'; if (res !== 'moved' && res !== 'here') a.drStuck = tick + 20; } }
+        else if (!tendNeed(patient) && hungry && !(a.inv.berries > 0) && !(store.food > 0 && inCamp(a.x, a.y))) {
+          const res = store.food > 0 ? moveTo(a, (x, y) => inCamp(x, y) && !blocked(x, y)) : 'stuck'; act = res === 'moved' ? 'move' : 'idle'; }
+        else if (cheb(a, patient) <= 1 && !tendNeed(patient)) { /* give water, then food */
+          if (thirsty) { patient.hyd = Math.min(1, patient.hyd + 0.4); a.inv.water = Math.max(0, a.inv.water - 0.25); }
+          else if (a.inv.berries > 0) { a.inv.berries--; patient.sat = Math.min(1, patient.sat + 0.15); }
+          else if (store.food > 0) { store.food--; patient.sat = Math.min(1, patient.sat + 0.3); }
+          act = 'share'; a.bub = 'drink'; a.bubT = 2; if (!patient.careLog || tick - patient.careLog > 30) { patient.careLog = tick; log.push({ t: tick, text: a.id + ' brings ' + (thirsty ? 'water' : 'food') + ' to ' + patient.id + ', who is downed', kind: 'info' }); } }
+        else if (cheb(a, patient) <= 1) { const n = tendAll(patient, 0.25, 1); act = 'craft'; a.bub = 'craft'; a.bubT = 2; if (n) log.push({ t: tick, text: a.id + ' tends ' + patient.id + "'s wounds", kind: 'info' }); }
         else { const res = moveTo(a, (x, y) => cheb({ x, y }, patient) <= 1); act = res === 'moved' ? 'move' : 'idle'; }
       }
       else if (tendNeed(a) && a.wn.some((w) => !w.td && w.bl > 0.0004)) { tendAll(a, 0.5, 0); act = 'craft'; a.bub = 'craft'; a.bubT = 2; log.push({ t: tick, text: a.id + ' bandages their own wounds', kind: 'info' }); }
@@ -7047,7 +7068,10 @@ class Component extends DCLogic {
       const moms = agents.filter((a) => ok(a) && a.sex === 'F');
       if (moms.length) {
         const mom = moms[Math.floor(r() * moms.length)], dads = agents.filter((a) => ok(a) && a.sex === 'M' && (a.fac || 0) === (mom.fac || 0) && cheb(a, mom) <= 14).sort((x, y) => cheb(x, mom) - cheb(y, mom));
-        if (dads.length && !(mom.fac && agents.filter((a) => a.alive && a.fac === mom.fac).length >= 12) && r() < 0.5 * (mom.g.fertility || 1) * (dads[0].g.fertility || 1)) {
+        /* birth brake (opt-in AGON_P.birthBrake): a colony with nothing stored has fewer children. 20% of the usual chance with an empty store, full at ~1.6 meals per
+           colonist. Our colony only: rival camps keep no store. Off by default: no extra random draws, identical runs. */
+        const bb = (window.AGON_P || {}).birthBrake && !mom.fac ? Math.min(1, 0.2 + (store.food / Math.max(1, agents.filter((a) => a.alive && !a.fac).length)) / 2) : 1;
+        if (dads.length && !(mom.fac && agents.filter((a) => a.alive && a.fac === mom.fac).length >= 12) && r() < 0.5 * (mom.g.fertility || 1) * (dads[0].g.fertility || 1) * bb) {
           const wOf = (p, q) => Math.max((p.relc || {})[q.id] || 0, (q.relc || {})[p.id] || 0);
           const dad = BONDS ? dads.slice().sort((x, y) => (wOf(mom, y) - wOf(mom, x)) || (cheb(x, mom) - cheb(y, mom)))[0] : dads[0];
           const n = agents.length, ln = (sg) => Math.min(4, Math.max(0.25, Math.exp(sg * (r() + r() + r() - 1.5) * 1.6))), kid = (syncNames(agents), mkChild(mom, dad, n, r, ln, tick));
@@ -7408,7 +7432,7 @@ class Component extends DCLogic {
       const sl = !!(owner && owner.alive && owner.act === 'sleep' && owner.x === x && owner.y === y);
       return { ...bedParts(x, y, owner, sl), sleeping: sl, x, y };
     });
-    const doorsP = DOORS.map((d) => doorParts(d, doorOpen(s, d)));
+    const doorsP = DOORS.filter((d) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([i, j]) => E0.WALLS.has(key(d.x + i, d.y + j)))).map((d) => doorParts(d, doorOpen(s, d))); /* a door is drawn once a wall beside it stands, not as a frame alone in the grass */
     const covers = beds.filter((b) => b.sleeping).map((b) => ({ outer: 'position: absolute; left: ' + (b.x * TS + 7) + 'px; top: ' + (b.y * TS + 33) + 'px; width: 34px; height: 36px; box-sizing: border-box; border-radius: 4px 4px 3px 3px; border: 2px solid ' + INK + '; background: ' + b.cover.color + '; box-shadow: inset -6px 0 0 ' + b.cover.shade + ', inset 0 4px 0 ' + b.cover.tint + '; z-index: ' + (b.y * TS + 43), inner: 'display: none', detail: 'display: none' }));
     const shEl = (q) => ({ style: 'position: absolute; left: 0; top: 0; width: ' + Math.round(q[2]) + 'px; height: ' + Math.round(q[3]) + 'px; border-radius: ' + q[4] + '; background: #1c110b; transform: translate(' + Math.round(q[0]) + 'px, ' + Math.round(q[1]) + 'px); transition: ' + trans });
     const entShadows = s.agents.filter((a) => a.alive && !(a.act === 'sleep' && BEDS.some(([bx, by]) => bx === a.x && by === a.y))).map((a) => shEl(pawnBox(a).sh)).concat(s.agents.filter((a) => !a.alive).map((a) => shEl([a.x * TS + 5, a.y * TS + 28, 38, 13, '50%'])), s.animals.map((p) => shEl(animalBox(p).sh)));
@@ -8188,7 +8212,7 @@ class Component extends DCLogic {
       dockCls: 'dock' + (s.dockOpen ? ' open' : ''), dockOpen: !!s.dockOpen, toggleDock: () => this.setState({ dockOpen: !s.dockOpen }), dockArrow: s.dockOpen ? 'v' : '^', dockSummary: 'Tick ' + s.tick + ' · ' + (s.playing ? 'playing ' + s.speed + 'x' : 'paused'),
       onLeave: () => { this._pd = null; this._mq = null; { const ov = document.getElementById('agon-marq'); if (ov) ov.remove(); } if (this.state.hover) this.setState({ hover: null }); },
       onWorldClick: (e) => { if (this.state.armed) { const q0 = evPt(e); if (q0) giveOrder(this.state.sel, { goal: 'goto', x: Math.max(0, Math.min(W - 1, Math.floor(q0[0] / TS))), y: Math.max(0, Math.min(H - 1, Math.floor(q0[1] / TS))) }); return; } if (this._dragged) { this._dragged = false; return; } if (this.state.msel && this.state.msel.length) this.setState({ msel: [] }); if (this.state.inspect === false) return; const q = evPt(e); if (!q) return; const t = hitTest(this.state, q[0], q[1]); if (t.key === this.state.pin) { this.setState({ pin: null }); return; } const patch = { pin: t.key }; if (t.kind === 'pawn') patch.sel = t.idx; this.setState(patch); },
-      tiles, props: SCENERY.filter((o) => (!o.tk || !burntSet.has(o.tk)) && (!o.grp || E0.CAMPON[o.grp]) && (!o.wks || o.wks.every((q) => E0.WALLS.has(q))) && (!o.mat || o.mat === wallMatNow)) /* a wall is drawn when that wall stands, not when its room is opened: rooms used to appear whole while their walls were still being raised */.concat(RIVAL_PROPS, bushes, plotProps, carcProps, beds, covers, doorsP, wellP, tallyP, tentProps, fireProps, shelfIcons).filter(inV).flatMap((o) => {
+      tiles, props: SCENERY.filter((o) => (!o.tk || !burntSet.has(o.tk)) && (!o.grp || (o.wks ? E0.CAMPON[o.grp] : E0.CAMPDONE[o.grp] ?? E0.CAMPON[o.grp])) && (!o.wks || o.wks.every((q) => E0.WALLS.has(q))) && (!o.mat || o.mat === wallMatNow)) /* a wall is drawn when that wall stands, not when its room is opened: rooms used to appear whole while their walls were still being raised */.concat(RIVAL_PROPS, bushes, plotProps, carcProps, beds, covers, doorsP, wellP, tallyP, tentProps, fireProps, shelfIcons).filter(inV).flatMap((o) => {
         // window ladder (r62 carpentry rung; r69 DAGFIX adds the openings rung below it):
         // no 'openings' tech -> the plan's window tile is SOLID WALL; openings without
         // carpentry -> plain wall with a crude lashed opening (dark gap behind stick bars);
