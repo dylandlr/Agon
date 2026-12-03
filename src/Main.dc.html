@@ -3165,11 +3165,12 @@ function campTodo(built) {
   // Enclosing the whole camp before roofing any of it is also the sensible order facing a storm.
   // craftFurn: a piece goes on the list once its tech is known and its room's walls stand (or it has no room)
   const fq = [];
-  if (CRAFTF()) for (const q of furnPieces()) { if (built.has(q.k) || !CAMPON[q.g]) continue; const g2 = campGrp(q.x, q.y); if (g2 && !CAMPDONE[g2]) continue; fq.push(q.k); }
-  if (wq.length) return fq.length ? wq.concat(fq) : wq;
+  const PPc = window.AGON_P || {};   // test switches: craftLast = furniture only after every wall and roof; craftFreeBeds = beds still appear with the tech
+  if (CRAFTF()) for (const q of furnPieces()) { if (built.has(q.k) || !CAMPON[q.g] || (PPc.craftFreeBeds && q.g === 'bedding')) continue; const g2 = campGrp(q.x, q.y); if (g2 && !CAMPDONE[g2]) continue; fq.push(q.k); }
+  if (wq.length) return fq.length && !PPc.craftLast ? wq.concat(fq) : wq;
   const rq = [];
   for (const k of campRoof0()) { if (built.has(k)) continue; const [x, y] = k.split(',').map(Number), g = campGrp(x, y); if (g && CAMPON[g]) rq.push(k); }
-  return fq.length ? rq.concat(fq) : rq;
+  return fq.length && !(PPc.craftLast && rq.length) ? rq.concat(fq) : rq;
 }
 function applyCamp(st) {
   const P = window.AGON_P || {}, full = st.disc !== 'emergent' || P.fullCamp, T = (st.store && st.store.techs) || [];
@@ -3239,7 +3240,7 @@ function applyCamp(st) {
   if (!(window.AGON_P || {}).noroof) for (const k of campRoof0()) { const [x, y] = k.split(',').map(Number), g = campGrp(x, y); if (g && on[g] && (full || BUILT.has(k))) ROOF.add(k); }
   for (const k of CAMPK) { const [x, y] = k.split(',').map(Number); if (x >= 0 && y >= 0 && x < W && y < H) TILESX[y * W + x] = tileOn(k) && (!CAMPF0.has(k) || FLOORVIS.has(k)) ? TILES[y * W + x] : TILES0[y * W + x]; }   // a room's boards show once its walls stand, like its furniture
   DOORS.length = 0; for (const d of DOORS_ALL) { const k = key(d.x, d.y); if (!CAMPK.has(k) || (ANXDK.has(k) ? on.annex : tileOn(k))) DOORS.push(d); }
-  FURNB.clear(); { const cr = CRAFTF() && !full; for (const q of furnPieces()) if (!cr || BUILT.has(q.k)) FURNB.add(q.k); }
+  FURNB.clear(); { const cr = CRAFTF() && !full; for (const q of furnPieces()) if (!cr || BUILT.has(q.k) || (P.craftFreeBeds && q.g === 'bedding')) FURNB.add(q.k); }
   BEDS.length = 0; for (const b of BEDS_ALL) { const k = key(b[0], b[1]); if ((ANXK.has(k) ? on.annex : on.bedding) && FURNB.has(k + ',fb')) BEDS.push(b); }
   for (const g in FURN_BLK) { const sx = g === 'storage' ? ',fs' : g === 'carpentry' ? ',fc' : null; for (const [x, y] of FURN_BLK[g]) { if (on[g] && (!sx || FURNB.has(key(x, y) + sx))) BLOCK.add(key(x, y)); else BLOCK.delete(key(x, y)); } }
   return true;
