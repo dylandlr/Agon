@@ -32,6 +32,9 @@ agent's return ends at its own death at every alpha. Two seeds (0, 1), 10M agent
 | Seeds | 0 and 1; seed 0 of every alpha first | Two seeds fit the night; a cut-short night still has the full sweep | Preston + Claude |
 | `alpha000_s0` (10M) | Added last, if time allows | 02's `s0` was extended to 20M and its 10M checkpoint is gone | Claude |
 | Scarce food, imitation, 64x64, centralized critic | If time allows | Paper due 2026-12-04 | Preston |
+| Night 2 (2026-12-02 → 03) | Seed 2 of alpha 0.5, 1, 0.75, 0.25; then 10M → 20M for alpha 1 (`s0`, `s1`) and 0.5 (`s0`, `s1`), alternating; then `alpha000_s2` if time allows | The proposal promised 3 seeds; one alpha = 1 seed was still improving at 10M, and 0.5 gets the same extra training so the comparison stays fair | Preston + Claude |
+| Extensions | Copy the 10M checkpoint and history to `<run>_20m`, then `--resume` | `--resume` overwrites in place (how 02's 10M `s0` was lost); learning rate is constant, so 10M + 10M equals one 20M run | Claude |
+| Night 2 evaluation | New runs only; merged with the committed night 1 files | GPU play is not bit-exact, so re-evaluating would shift published numbers | Claude |
 
 ## Reference policies
 
@@ -48,6 +51,13 @@ held-out worlds (seed 12345, stochastic play), per alpha:
   year end, global reward per world-day.
 - **Cooperation:** gifts, winter huddling, predator deterrence, time in company, large prey kills.
 - Differences smaller than the gap between two seeds of one alpha are not read as effects.
+
+Night 2, written 2026-12-02 before any of its runs started:
+- The main alpha claims are read from the 3-seed table at 10M (seeds 0–2). Two alphas differ only if
+  their seed means differ by more than the larger of their seed ranges.
+- Whether alpha = 1 catches up with 0.5 is read from the 20M pair (seeds 0 and 1 of each): it
+  catches up if its 20M runs are within the seed range of 0.5's 20M runs.
+- If seed 2 reverses yesterday's 0.5 > 0.25 / 1 ordering, the peak claim is dropped.
 
 ## How to run
 
