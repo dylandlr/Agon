@@ -1644,7 +1644,7 @@
     spearfishing: { min: 1, p: [['ev', 'fish', 3]] },
     polefishing: { min: 1, p: [['ev', 'spearfish', 4]] },
     herbalism:  { min: 2, p: [['gather', 'living', 'plant'], ['eat', 'living', 'edible'], ['cut', 'sharp', 'plant']] },
-    cultivation: { min: 2, p: [['gather', 'living', 'plant'], ['cut', 'sharp', 'plant'], ['hit', 'wood', 'plant']] },
+    cultivation: { min: 2, p: [['gather', 'living', 'plant'], ['cut', 'sharp', 'plant'], ['hit', 'wood', 'plant'], ['ev', 'sprout', 3]] },   // sprout: seen food plants come up where scraps were thrown (midden)
     tension:    { min: 2, p: [['hit', 'wood', 'wood'], ['break', 'wood', 'wood'], ['craft', 'wood', 'fiber']] },
     shielding:  { min: 2, p: [['craft', 'wood', 'hide'], ['block', 'solid', 'solid'], ['hit', 'solid', 'hide']] },
     weaving:    { min: 3, p: [['craft', 'wood', 'fiber'], ['craft', 'bone', 'fiber'], ['craft', 'wood', 'wood']] },
