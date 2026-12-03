@@ -1188,6 +1188,20 @@
     while (used && used.has(b + ' ' + ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][k - 2])) k++;
     return b + ' ' + ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][Math.min(8, k - 2)];
   }
+  /* spoken words (language layer): a word is built from the speaker's own tongue, shorter than a name. driftWord is a copying error between
+     generations: a vowel shifts, the opening sound changes, or the ending is dropped or gained, always within that tongue's sounds. */
+  function coinWord(rng, tongue) {
+    var T = TONGUES[(tongue || 0) % TONGUES.length], pk = function (a) { return a[Math.floor(rng() * a.length)]; };
+    var n = rng() < 0.6 ? 1 : 2, w = '';
+    for (var i = 0; i < n; i++) w += pk(T.on) + pk(T.vo) + (i === n - 1 ? pk(T.co) : '');
+    return w.length < 2 ? w + pk(T.vo) : w;
+  }
+  function driftWord(rng, w, tongue) {
+    var T = TONGUES[(tongue || 0) % TONGUES.length], pk = function (a) { return a[Math.floor(rng() * a.length)]; }, x = rng();
+    if (x < 0.4) { var m = /[aeiouy]+/.exec(w); return m ? w.slice(0, m.index) + pk(T.vo) + w.slice(m.index + m[0].length) : w; }
+    if (x < 0.7) { var c = /^[^aeiouy]+/.exec(w); return pk(T.on) + (c ? w.slice(c[0].length) : w); }
+    var e = /[^aeiouy]+$/.exec(w); return e && w.length > 3 ? w.slice(0, e.index) : w + pk(T.co.filter(function (q) { return q; }));
+  }
   function genHouse(rng, used) {
     for (var t = 0; t < 80; t++) { var h = HOUSE_A[Math.floor(rng() * HOUSE_A.length)] + HOUSE_B[Math.floor(rng() * HOUSE_B.length)]; if (!(used && used.has(h))) return h; }
     return HOUSE_A[0] + HOUSE_B[0] + Math.floor(rng() * 99);
@@ -2596,7 +2610,7 @@
     BUILDS: BUILDS, BUILD_ORDER: BUILD_ORDER, pawnDims: pawnDims, physique: physique, solid: solid, bodyKit: bodyKit, armKit: armKit, scaleTf: scaleTf, DECAY_TICKS: DECAY_TICKS, DAY_TICKS: DAY_TICKS, PERISH: PERISH, PRESERVE: PRESERVE, spoilRate: spoilRate, spoilRisk: spoilRisk, lotsStep: lotsStep, DECAY_STAGES: DECAY_STAGES, decayOf: decayOf, rotItems: rotItems, skeleton: skeleton, LIGHT: LIGHT, lightModel: lightModel,
     GLYPH: GLYPH, MSG: MSG, glyphPaths: glyphPaths, msgSyms: msgSyms, msgSymNames: msgSymNames, msgText: msgText, msgWants: msgWants, lexSeed: lexSeed, glyphGloss: glyphGloss, PERS: PERS, THOUGHTS: THOUGHTS,
     wornParts: wornParts, legStance: legStance, wornKey: wornKey, MATS: MATS, MAT_ORDER: MAT_ORDER, TPL: TPL, QUALITY: QUALITY, EFFECTS: EFFECTS, qualityOf: qualityOf, craftStats: craftStats, pickMats: pickMats, itemShapes: itemShapes,
-    NEEDCOL: NEEDCOL, NAMES: NAMES, genName: genName, genHouse: genHouse, ARCH: ARCH, TRAITS: TRAITS, traitFx: traitFx, archetypesOf: archetypesOf, strengthsFlaws: strengthsFlaws, SCHEM: SCHEM, discoverable: discoverable, discoverChance: discoverChance, MACHINES: MACHINES, LLM_GOALS: LLM_GOALS, llmSystem: llmSystem, parseDecision: parseDecision, mockDecide: mockDecide, MUTATIONS: MUTATIONS, MUT_BY: MUT_BY, applyMutation: applyMutation, rollMutations: rollMutations, breed: breed, mutationLines: mutationLines, GENES: GENES, GENE_GROUPS: GENE_GROUPS, gv: gv,
+    NEEDCOL: NEEDCOL, NAMES: NAMES, genName: genName, coinWord: coinWord, driftWord: driftWord, genHouse: genHouse, ARCH: ARCH, TRAITS: TRAITS, traitFx: traitFx, archetypesOf: archetypesOf, strengthsFlaws: strengthsFlaws, SCHEM: SCHEM, discoverable: discoverable, discoverChance: discoverChance, MACHINES: MACHINES, LLM_GOALS: LLM_GOALS, llmSystem: llmSystem, parseDecision: parseDecision, mockDecide: mockDecide, MUTATIONS: MUTATIONS, MUT_BY: MUT_BY, applyMutation: applyMutation, rollMutations: rollMutations, breed: breed, mutationLines: mutationLines, GENES: GENES, GENE_GROUPS: GENE_GROUPS, gv: gv,
     THINGS: THINGS, VERBS: VERBS, COMP: COMP, interact: interact, evalNode: evalNode, affordances: affordances, matrix: matrix, TECH: TECH, PRIM: PRIM, MOVES: MOVES, STYLES: STYLES, moveOK: moveOK, styleOf: styleOf, pickMove: pickMove, moveStats: moveStats, techOf: techOf, schemOf: schemOf, machinesOf: machinesOf, techAvail: techAvail, nextTech: nextTech, techFx: techFx, techIcon: TECHICON, lore: { cls: expClass, LORE: LORE, MAT2T: MAT2T, cands: expCands, pick: expPick, odds: expOdds, derive: loreDerive, have: loreHave, front: loreFront, teach: loreTeach, label: sigLabel, info: sigInfo, yields: sigYields, hit: patHit }, mind: MIND, thoughtLine: thoughtLine, geneDetail: geneDetail, thoughtIcons: thoughtIcons, glyphNames: function () { return Object.keys(GLYPH); }
   };
 })();

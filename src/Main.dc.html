@@ -661,6 +661,18 @@ body.agon-paused *{animation-play-state:paused !important}
       </sc-for>
     </div>
     <div style="border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><div style="font-size: 12px; line-height: 16px; font-weight: 700">Words</div><div style="font-size: 11px; color: var(--ink-muted)">{{sel.wordsNote}}</div></div>
+      <sc-if value="{{sel.noWords}}" hint-placeholder-val="{{ false }}"><div style="font-size: 12px; color: var(--ink-muted)">No words yet: they pick them up by eating, hunting and talking.</div></sc-if>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{sel.words}}" as="wd" hint-placeholder-count="6">
+          <div style="background: var(--surface); border-radius: 4px; padding: 5px 8px; min-width: 0">
+            <div style="font-size: 11px; line-height: 14px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{wd.thing}}</div>
+            <div style="font-size: 13px; line-height: 17px; font-style: italic; color: {{wd.color}}">{{wd.word}}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px">
       <div style="font-size: 12px; line-height: 16px; font-weight: 700">Carrying</div>
       <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
         <sc-for list="{{sel.inv}}" as="g" hint-placeholder-count="5">
@@ -4274,7 +4286,7 @@ class Component extends DCLogic {
     const gg = w.gp || {}, ps = w.planetSeed || 1, pc = w.pcell, ecoR = pc && window.AgonMacro ? this.ecoFor(ps) : null;
     this.E = engineFor(w.size, w.form, w.biome, w.wseed, w.nRiv, ecoR ? Object.assign({}, gg, { pe: ecoWeights(ecoR, pc.y * ecoR.PL.PW + pc.x) }) : gg);
     if (this._sat) { this._sat.reset(); clearTimeout(this._satW); this._satW = setTimeout(() => { try { this._sat.prep(); } catch (e) { } }, 600); }
-    this.rng = mulberry((rec.st.rseed ?? 99) + (rec.st.tick || 0)); try { this.E.applyGrass(rec.st.grassSp); } catch (e) { } this.applyCss(); try { this.E.syncNames(rec.st.agents); } catch (e) { }
+    this.rng = mulberry((rec.st.rseed ?? 99) + (rec.st.tick || 0)); this.lrng = null; try { this.E.applyGrass(rec.st.grassSp); } catch (e) { } this.applyCss(); try { this.E.syncNames(rec.st.agents); } catch (e) { }
     const st = rec.st, frame = JSON.stringify({ tick: st.tick, agents: st.agents, animals: st.animals, bushes: st.bushes, carc: st.carc, plots: st.plots, store: st.store, fires: st.fires, burnt: st.burnt || [], rs: [(st.rel || {}).score || 0, (st.rel || {}).clashes || 0, (st.rel || {}).trades || 0, (st.rel || {}).kills || 0, (st.rel || {}).hits || 0] });
     this.setState({ ...st, menuOpen: false, mcfg: null, playing: false, jump: true, history: [frame], hEnd: st.tick, keys: [{ t: st.tick, j: frame }], hover: null, pin: null, part: null, eco: null, story: null });
     return true;
@@ -4774,7 +4786,7 @@ class Component extends DCLogic {
     const cam0 = (() => { const E = this.E, WP = E.W * TS, HP = E.H * TS, fit = Math.min(VP.w / WP, VP.h / HP), fx = (VP.w - WP * fit) / 2, fy = (VP.h - HP * fit) / 2, zk = Math.max(1, Math.min(5, 0.78 / fit)); if (zk <= 1.01) return { zoom: 1, panX: 0, panY: 0, follow: false }; const cx = E.CAMPC[0] * TS + 24, cy = E.CAMPC[1] * TS + 24; return { zoom: zk, panX: clampAx(VP.w / 2 - fx - cx * fit * zk, VP.w, fx, WP * fit * zk), panY: clampAx(VP.h / 2 - fy - cy * fit * zk, VP.h, fy, HP * fit * zk), follow: false }; })();
     const CARRY = this._carry; this._carry = null;
     const CAR = CARRY ? this.applyCarry(CARRY, w) : null;
-    this.setState({ ...cam0, rseed: this._rseed, jump: true, eco: null, story: null, cdisc: [], crub: [], layerCave: false, gp: gg, planetSeed: ps, pcell: pc, cell: c, explored: ex, regionPick: null, size: kk, form: ff, biome: bb, wseed: ss, nRiv: nn, rel: null, tick: CARRY ? CARRY.tick : 0, sel: 0, agents: CAR ? CAR.agents : w.agents, animals: w.animals, bushes: w.bushes, carc: [], plots: w.plots, store: CAR ? CAR.store : w.store, fires: [], burnt: [], strike: null, log: [{ t: 0, text: (this.E.SC && this.E.SC.label !== 'Built community' ? this.E.SC.label + ': ' : '') + 'New ' + BIOMES[bb].label.toLowerCase() + ' ' + kk + ' world ' + SIZES[kk][0] + ' x ' + SIZES[kk][1] + ', formation scale ' + ff.toFixed(1) + (nn ? ', ' + this.E.RIVALS.length + ' rival camp' + (this.E.RIVALS.length === 1 ? '' : 's') : ''), kind: 'info' }], history: [JSON.stringify({ tick: 0, ...w })], hEnd: 0, keys: [{ t: 0, j: JSON.stringify({ tick: 0, ...w }) }], hover: null, pin: null, part: null });
+    this.lrng = null; this.setState({ ...cam0, lang: null, rseed: this._rseed, jump: true, eco: null, story: null, cdisc: [], crub: [], layerCave: false, gp: gg, planetSeed: ps, pcell: pc, cell: c, explored: ex, regionPick: null, size: kk, form: ff, biome: bb, wseed: ss, nRiv: nn, rel: null, tick: CARRY ? CARRY.tick : 0, sel: 0, agents: CAR ? CAR.agents : w.agents, animals: w.animals, bushes: w.bushes, carc: [], plots: w.plots, store: CAR ? CAR.store : w.store, fires: [], burnt: [], strike: null, log: [{ t: 0, text: (this.E.SC && this.E.SC.label !== 'Built community' ? this.E.SC.label + ': ' : '') + 'New ' + BIOMES[bb].label.toLowerCase() + ' ' + kk + ' world ' + SIZES[kk][0] + ' x ' + SIZES[kk][1] + ', formation scale ' + ff.toFixed(1) + (nn ? ', ' + this.E.RIVALS.length + ' rival camp' + (this.E.RIVALS.length === 1 ? '' : 's') : ''), kind: 'info' }], history: [JSON.stringify({ tick: 0, ...w })], hEnd: 0, keys: [{ t: 0, j: JSON.stringify({ tick: 0, ...w }) }], hover: null, pin: null, part: null });
   }
   spawn(kind) {
     const { syncNames, H, W, terAt, BLOCK, WALLS, FLOORS, inCamp, ANK, mkChild, mkAgent, mkAnimal, LOWLIGHT } = this.E;
@@ -5044,6 +5056,28 @@ class Component extends DCLogic {
     // the colony's signs: what it has agreed a mark means. Seeded with the signs a body can make on its own.
     const lex = Object.assign({}, s.lex || Object.fromEntries(A.lexSeed().map((g) => [g, 0]))); let lexHit = false;
     const agents = s.agents.map((a) => ({ ...a, inv: { ...a.inv }, mats: { ...(a.mats || {}) }, gear: { ...(a.gear || {}) }, work: { hunt: 0, gather: 0, craft: 0, haul: 0, cold: 0, stormed: 0, sheltered: 0, sawwall: 0, ...(a.work || {}) }, relc: a.relc ? { ...a.relc } : undefined, mind: (a.mind || []).slice(), pers: a.pers || [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], th: a.th || [0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125], thS: (a.thS || [0, 0, 0, 0, 0, 0, 0, 0]).slice(), thN: a.thN || 0, wn: (a.wn || []).map((w) => ({ ...w })), mis: { ...(a.mis || {}) }, know: { ...(a.know || {}) }, xp: { ...(a.xp || {}) }, rgU: a.rgU ? { ...a.rgU } : undefined, bel: Object.fromEntries(Object.entries(a.bel || {}).map(([k, b]) => [k, { ...b }])) }));
+    /* ---- spoken words (Dyl 2026-12-03: language develops from real decisions). Each colonist keeps its own words for the foods it eats,
+       the animals it hunts and the colony's crafts. A word is coined in the speaker's tongue the first times it meets a thing; in every talk
+       (chat, teaching, telling where food is) the speaker uses one of its words and the listener takes it up, more readily from a friend,
+       until the colony shares one word (a naming game); children learn their parents' words with copying errors, so dialects drift, and
+       rival camps grow their own. Its own random stream and state (s.lang, outside agents and store): survival play is unchanged. */
+    const LANG = s.lang ? { lex: s.lang.lex, col: s.lang.col || {} } : { lex: {}, col: {} }, LANGEV = [];
+    const lr = this.lrng || (this.lrng = mulberry((((s.rseed ?? 99) * 7 + 13 + tick) | 0)));
+    const lexOf = (a) => LANG.lex[a.id] || (LANG.lex[a.id] = {});
+    const topW = (a, c) => { const v = lexOf(a)[c]; return v && v.length ? v.reduce((m, x) => (x[1] > m[1] ? x : m)) : null; };
+    const unitN = {}; for (const k in KIND) unitN[KIND[k].unit] = (unitN[KIND[k].unit] || 0) + 1;
+    const cName = (c) => { const [t, k] = c.split(':'); return t === 'food' ? (KIND[k] ? (unitN[KIND[k].unit] > 1 ? KIND[k].label : KIND[k].unit) : k).toLowerCase() : t === 'beast' ? (this.E.ANK[k] || k).toLowerCase() + 's' : t === 'tech' ? (A.techOf(k) || { label: k }).label.toLowerCase() : k; };
+    const langExp = (a, c) => { if (!a || !a.alive || (window.AGON_P || {}).noLang) return; const L0 = lexOf(a); if (L0[c]) { L0[c][0][1] = Math.min(9, L0[c][0][1] + 0.05); return; }
+      if (lr() < 0.25) { const w = A.coinWord(lr, a.tongue); L0[c] = [[w, 1]]; if (!a.fac && lr() < 0.35) LANGEV.push({ t: tick, text: (a.name || a.id) + " starts calling " + cName(c) + " '" + w + "'", kind: 'info' }); } };
+    const langTalk = (a, b) => { if (!a || !b || !a.alive || !b.alive || (window.AGON_P || {}).noLang) return; const La = lexOf(a), cs = Object.keys(La); if (!cs.length) return;
+      const c = cs[Math.floor(lr() * cs.length)], wa = topW(a, c), Lb = lexOf(b), vb = Lb[c], cross = (a.fac || 0) !== (b.fac || 0);
+      if (cross && lr() > 0.06) return;   // between camps a word only sometimes crosses (a borrowing); within a camp every talk counts
+      if (!vb) { Lb[c] = [[wa[0], cross ? 0.5 : 1]]; return; }
+      const hit = vb.find((x) => x[0] === wa[0]), tb = topW(b, c);
+      if (hit && tb[0] === wa[0]) { La[c] = [[wa[0], Math.min(9, wa[1] + 1)]]; Lb[c] = [[wa[0], Math.min(9, hit[1] + 1)]]; }   // understood: both keep only the shared word
+      else { const pull = (cross ? 0.25 : 1) * (0.4 + 0.6 * Math.min(1, ((b.relc || {})[a.id] || 0))); if (hit) hit[1] += pull; else { vb.push([wa[0], pull]); vb.sort((x, y) => y[1] - x[1]); if (vb.length > 3) vb.length = 3; } } };
+    const langBirth = (kid, mom, dad) => { if ((window.AGON_P || {}).noLang) return; const Lk = lexOf(kid); for (const p of [mom, dad]) { if (!p) continue; const Lp = LANG.lex[p.id] || {}; for (const c in Lp) { if (Lk[c]) continue; const t = Lp[c].reduce((m, x) => (x[1] > m[1] ? x : m)); Lk[c] = [[lr() < 0.08 ? A.driftWord(lr, t[0], kid.tongue) : t[0], 1]]; } } };
+    const langTech = (k) => { const al = agents.filter((q) => q.alive && !q.fac); for (const q of al) if (lr() < 0.3) langExp(q, 'tech:' + k); };
     // r54/M2 (AGON_P.status, opt-in): standing status. Derived ONLY from deeds already tallied —
     // productive work counts, never assigned. The one effect this round: an idle colonist drifts
     // toward the colony's most accomplished member and loiters nearby (the M2 probe killed the
@@ -5365,7 +5399,7 @@ class Component extends DCLogic {
         if (store.techs.includes('shelter') && take) { store.wallMat = wm; lorePend.push({ t: tick, text: 'The walls are rebuilt in ' + this.E.WALLMATS[wm].label.toLowerCase(), kind: 'info' }); } }
       const nt = A.lore.derive(uni, ev, (window.AGON_P || {}).forceMark ? [...store.forced, 'markmaking'] : store.forced, KEEP ? store.techs : null), was = store.techs;
       if (!TECHPAY) {
-        for (const k of nt) if (!was.includes(k)) lorePend.push({ t: tick, text: 'The colony now knows ' + A.techOf(k).label.toLowerCase() + ': ' + A.techOf(k).text, kind: 'info' });
+        for (const k of nt) if (!was.includes(k)) langTech(k), lorePend.push({ t: tick, text: 'The colony now knows ' + A.techOf(k).label.toLowerCase() + ': ' + A.techOf(k).text, kind: 'info' });
         for (const k of was) if (!nt.includes(k)) lorePend.push({ t: tick, text: 'The knowledge of ' + A.techOf(k).label.toLowerCase() + ' is lost: no one alive remembers how.', kind: 'warn' });
         store.techs = nt;
       } else {
@@ -5384,7 +5418,7 @@ class Component extends DCLogic {
           if (pay > 0) { tp[k] += pay; store.insight -= pay; budget -= pay; }
           if (tp[k] >= c - 1e-9) { delete tp[k]; keep.push(k); newly.push(k); } }
         for (const k of Object.keys(tp)) if (keep.includes(k)) delete tp[k];
-        for (const k of newly) lorePend.push({ t: tick, text: 'The colony now knows ' + A.techOf(k).label.toLowerCase() + ': ' + A.techOf(k).text, kind: 'info' });
+        for (const k of newly) langTech(k), lorePend.push({ t: tick, text: 'The colony now knows ' + A.techOf(k).label.toLowerCase() + ': ' + A.techOf(k).text, kind: 'info' });
         for (const k of was) if (!nt.includes(k)) { delete tp[k]; lorePend.push({ t: tick, text: 'The knowledge of ' + A.techOf(k).label.toLowerCase() + ' is lost: no one alive remembers how.', kind: 'warn' }); }
         store.techs = keep;
         if (Object.keys(tp).length) store.techProg = tp; else delete store.techProg;
@@ -5973,13 +6007,13 @@ class Component extends DCLogic {
       a.pois = { until: tick + 10 + Math.round(sev * 30), d: 0.0015 + sev * 0.005 }; a.tox = Math.min(1.2, (a.tox || 0) + sev * 0.1); a.stress = Math.min(1, a.stress + 0.2 * sev); a.sat = Math.max(0, a.sat - 0.15 * sev); a.bub = 'hurt'; a.bubT = 3;
       if (kind) { txOf(a).add(kind); if (mindOn) A.mind.harm(a, 'pois:' + kind, Math.min(1, 0.5 + sev * 0.5), tick); log.push({ t: tick, text: a.id + ' is poisoned by ' + KIND[kind].label.toLowerCase() + ' and will avoid it', kind: 'warn' }); } else log.push({ t: tick, text: a.id + ' falls sick from tainted food', kind: 'warn' });
     };
-    const eatFx = (a, k) => { const fx = KFX[k]; if (!fx) return; if (fx.hyd) a.hyd = Math.min(1, a.hyd + fx.hyd); if (fx.ene) a.ene = Math.min(1, a.ene + fx.ene); if (fx.warm) a.temp = Math.min(1, (a.temp || 0) + fx.warm); };
+    const eatFx = (a, k) => { langExp(a, 'food:' + k); const fx = KFX[k]; if (!fx) return; if (fx.hyd) a.hyd = Math.min(1, a.hyd + fx.hyd); if (fx.ene) a.ene = Math.min(1, a.ene + fx.ene); if (fx.warm) a.temp = Math.min(1, (a.temp || 0) + fx.warm); };
     const herbsFor = (a) => bushes.filter((b) => KIND[b.k || 'berry'].heal && b.food >= 1 && (!s.fog || knw(a).get(key(b.x, b.y))));
     const packEat = (a) => { const pb = (a.inv.bad || 0) / Math.max(1, a.inv.berries), ol = (a.inv.lots || [])[0], sr = ol ? A.spoilRisk(ol[0], ol[2]) : 0; if (sr > 0 && r() < sr) poison(a, 0.3 + 0.3 * ol[2], null); a.inv.berries -= 1; a.sat = Math.min(1, a.sat + 0.3); if (a.inv.bad && r() < pb) { poison(a, a.inv.badS || 0.6, null); a.inv.berries = Math.max(0, a.inv.berries - a.inv.bad); a.inv.bad = 0; } };
     const knw = (a) => this._K[a.id] || (this._K[a.id] = new Map(bushes.filter((b) => cheb(a, b) <= 10).map((b) => [key(b.x, b.y), b.food >= 1])));
     const kb = (a) => { const c = this._KC[a.id]; if (c && c.t === tick) return c.arr; let arr; if (!s.fog) arr = bushes.filter((b) => okFood(a, b)); else { const k = knw(a); arr = bushes.filter((b) => k.get(key(b.x, b.y)) && okFood(a, b)).map((b) => ({ ...b, food: 1 })); } this._KC[a.id] = { t: tick, arr }; return arr; };
     const winterNow = Math.floor(tick / 500) % 4 === 3, kbW = (a) => { const arr = kb(a); if (!winterNow || a.sat < 0.3 || (a.eatM && a.sat < 0.6 && (window.AGON_P || {}).winterStay)) return arr; /* a colonist still eating keeps the far patch until fed: one berry used to lift it past 0.3, the patch fell outside the winter radius, it walked home starving and back again until exhaustion and cold killed it (forest3: 21 of 22 dead in 200 ticks beside loaded bushes). Opt-in AGON_P.winterStay: it rescues forest3 / forest21 / tundra3 / alpine3 but across 24 worlds starvation rose 352 -> 445 */ const c = { x: CAMPC[0], y: CAMPC[1] }; return arr.filter((b) => cheb(b, c) <= ((window.AGON_P || {}).winterR ?? 12)); };
-    const tellKnow = (a, b) => { const ka = knw(a), kc = knw(b); let n = 0; const ta = txOf(a), tb = txOf(b); for (const v of ta) if (!tb.has(v)) { tb.add(v); n++; } for (const v of tb) if (!ta.has(v)) { ta.add(v); n++; }
+    const tellKnow = (a, b) => { langTalk(a, b); const ka = knw(a), kc = knw(b); let n = 0; const ta = txOf(a), tb = txOf(b); for (const v of ta) if (!tb.has(v)) { tb.add(v); n++; } for (const v of tb) if (!ta.has(v)) { ta.add(v); n++; }
       if (FRESH) { const kta = KT(a), ktb = KT(b);
         for (const [v, f] of ka) { const tv = kta.get(v) || 0; if (!kc.has(v)) { kc.set(v, f); ktb.set(v, tv); n++; } else if (tv > (ktb.get(v) || 0)) { kc.set(v, f); ktb.set(v, tv); } }
         for (const [v, f] of kc) { const tv = ktb.get(v) || 0; if (!ka.has(v)) { ka.set(v, f); kta.set(v, tv); n++; } else if (tv > (kta.get(v) || 0)) { ka.set(v, f); kta.set(v, tv); } }
@@ -6036,6 +6070,7 @@ class Component extends DCLogic {
     };
     const learnDie = (a) => { const m = this._Q[a.id]; if (m && m.last) lupd(m, -2, null); };
     const teach = (a, b) => {
+      langTalk(a, b); langTalk(b, a);
       const ma = lmem(a), mb = lmem(b); if (ma === mb) return;
       const [sp, li, spA, liA] = ma.perf >= mb.perf ? [ma, mb, a, b] : [mb, ma, b, a];
       if (Object.keys(sp.q).length < 8) return;
@@ -6165,7 +6200,7 @@ class Component extends DCLogic {
         if (d > 1) { if (!stepBy(a, dx, dy) && ++I.stuck > 6) endIntent(a); return 'move'; }
         const ok = r() < 0.35 + 0.6 * ((t.pers[1] + t.pers[6]) / 2) - 0.7 * (t.ang || 0) - (t.intent && t.intent.k === 'attack' ? 1 : 0);
         a.bub = 'social'; a.bubT = 3;
-        if (ok) { t.bub = 'social'; t.bubT = 3; a.stress = Math.max(0, a.stress - 0.1); t.stress = Math.max(0, t.stress - 0.1); a.ang = (a.ang || 0) * 0.6; t.ang = (t.ang || 0) * 0.6; if (a.inv.berries >= 2 && t.inv.berries < 2) { a.inv.berries -= 1; t.inv.berries += 1; } rel.score += 5; rel.trades++; if (rel.trades % 3 === 1) chron('parley', a.id + ' and ' + t.id + ' talk it out and trade', a, 'info'); }
+        if (ok) { langTalk(a, t); langTalk(t, a); t.bub = 'social'; t.bubT = 3; a.stress = Math.max(0, a.stress - 0.1); t.stress = Math.max(0, t.stress - 0.1); a.ang = (a.ang || 0) * 0.6; t.ang = (t.ang || 0) * 0.6; if (a.inv.berries >= 2 && t.inv.berries < 2) { a.inv.berries -= 1; t.inv.berries += 1; } rel.score += 5; rel.trades++; if (rel.trades % 3 === 1) chron('parley', a.id + ' and ' + t.id + ' talk it out and trade', a, 'info'); }
         else { a.ang = Math.min(1, (a.ang || 0) + 0.15); t.ang = Math.min(1, (t.ang || 0) + 0.15); chron('parley', a.id + "'s overture to " + t.id + ' is rebuffed', a, 'info'); }
         endIntent(a); return 'idle';
       }
@@ -6666,7 +6701,7 @@ class Component extends DCLogic {
             if (r() < ch) {
               a.work.hunt += 1; apprShare(a, 'hunt'); apprLearn(a, 'hunt'); prey.dead = true; prey.dt = tick; at.delete(key(prey.x, prey.y)); a.sat = Math.min(1, a.sat + 0.45); act = 'eat'; a.bub = 'eat'; a.bubT = 2;
               carc.push({ x: prey.x, y: prey.y, k: prey.k, meat: MEAT[prey.k] || 1, dt: tick });
-              log.push({ t: tick, text: a.id + ' kills a ' + ANK[prey.k].toLowerCase() + (w ? ' with a ' + w.label.toLowerCase() : '') + ' (carcass left to haul)', kind: 'info' });
+              langExp(a, 'beast:' + prey.k); log.push({ t: tick, text: a.id + ' kills a ' + ANK[prey.k].toLowerCase() + (w ? ' with a ' + w.label.toLowerCase() : '') + ' (carcass left to haul)', kind: 'info' });
             }
             if (w) { const nd = +(w.dur - 0.3).toFixed(2); if (nd <= 0) { a.gear.weapon = null; log.push({ t: tick, text: a.id + "'s " + w.label.toLowerCase() + ' breaks', kind: 'warn' }); } else a.gear.weapon = { ...w, dur: nd }; } }
           } else if (!stepBy(a, Math.sign(prey.x - a.x), Math.sign(prey.y - a.y))) act = 'idle';
@@ -6882,7 +6917,7 @@ class Component extends DCLogic {
       // talking: a neighbour passes on the belief they are surest of (kin and elders are believed more; norms pull deviants in)
       if (mindOn && !(window.AGON_P || {}).noTalk && a.alive && !a.dn && a.bel && act !== 'strike' && r() < (inCamp(a.x, a.y) && night ? 0.2 : 0.07)) {
         const nb = agents.filter((q) => q !== a && q.alive && (((q.fac || 0) === (a.fac || 0)) || (((window.AGON_P || {}).xband || 0) > r() && !(a.cmbDmg > 0) && !(q.cmbDmg > 0) && !(a.intent && a.intent.until > tick))) && cheb(a, q) <= 2);
-        if (nb.length) { const q = nb[Math.floor(r() * nb.length)], hn = (store.norms || {})[a.fac ? 'R' + a.fac : 'camp'] || null, ex = A.mind.exchange(a, q, tick, r, agents, hn); if (ex && ex.d > 0.12 && !(a.talkLog > tick - 40)) { a.talkLog = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' warns ' + q.id + ' about ' + A.mind.label(ex.k), kind: 'info' }); }
+        if (nb.length) { const q = nb[Math.floor(r() * nb.length)], hn = (store.norms || {})[a.fac ? 'R' + a.fac : 'camp'] || null, ex = A.mind.exchange(a, q, tick, r, agents, hn); if (ex && (langTalk(a, q), true) && ex.d > 0.12 && !(a.talkLog > tick - 40)) { a.talkLog = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' warns ' + q.id + ' about ' + A.mind.label(ex.k), kind: 'info' }); }
           // coining a sign: both of them are here, one of them means something the colony has no sign for,
           // and between them they settle on one. Wit and memory make it likelier; it is never certain.
           if (!a.fac && !q.fac) {
@@ -7084,7 +7119,7 @@ class Component extends DCLogic {
         if (dads.length && !(mom.fac && agents.filter((a) => a.alive && a.fac === mom.fac).length >= 12) && r() < 0.5 * (mom.g.fertility || 1) * (dads[0].g.fertility || 1) * bb) {
           const wOf = (p, q) => Math.max((p.relc || {})[q.id] || 0, (q.relc || {})[p.id] || 0);
           const dad = BONDS ? dads.slice().sort((x, y) => (wOf(mom, y) - wOf(mom, x)) || (cheb(x, mom) - cheb(y, mom)))[0] : dads[0];
-          const n = agents.length, ln = (sg) => Math.min(4, Math.max(0.25, Math.exp(sg * (r() + r() + r() - 1.5) * 1.6))), kid = (syncNames(agents), mkChild(mom, dad, n, r, ln, tick));
+          const n = agents.length, ln = (sg) => Math.min(4, Math.max(0.25, Math.exp(sg * (r() + r() + r() - 1.5) * 1.6))), kid = (syncNames(agents), mkChild(mom, dad, n, r, ln, tick)); langBirth(kid, mom, dad);
           mom.birthT = tick + 400; dad.birthT = tick + 150;
           if (BONDS && !mom.fac) { (mom.relc = mom.relc || {})[dad.id] = Math.min(3, (mom.relc[dad.id] || 0) + 0.5); (dad.relc = dad.relc || {})[mom.id] = Math.min(3, (dad.relc[mom.id] || 0) + 0.5); } if (mom.fac) { kid.fac = mom.fac; kid.home = mom.home; kid.id = 'R' + String(n + 1).padStart(2, '0'); } agents.push(kid); if (mindOn) A.mind.inherit(kid, mom, dad, tick);
           if (REM && !mom.fac) { dyNote(mom, 'child', 0.85, kid.id); dyNote(dad, 'child', 0.85, kid.id); }
@@ -7169,6 +7204,13 @@ class Component extends DCLogic {
       }
     }
     const cdiscOut = cdisc.size !== cdN ? [...cdisc] : (s.cdisc || []);
+    if (tick % 50 === 0 && !(window.AGON_P || {}).noLang) {   // the colony's words: a word most of the colony uses for a thing becomes the colony's word
+      const live = new Set(agents.filter((q) => q.alive).map((q) => q.id)); for (const id in LANG.lex) if (!live.has(id)) delete LANG.lex[id];
+      const ours = agents.filter((q) => q.alive && !q.fac), cnt = {};
+      for (const q of ours) { const Lq = LANG.lex[q.id] || {}; for (const c in Lq) { const t = Lq[c].reduce((m, x) => (x[1] > m[1] ? x : m)); (cnt[c] = cnt[c] || {})[t[0]] = (cnt[c][t[0]] || 0) + 1; } }
+      for (const c in cnt) { const [w, n] = Object.entries(cnt[c]).sort((x, y) => y[1] - x[1])[0]; if (n >= 3 && n >= 0.6 * ours.length && LANG.col[c] !== w) { const old = LANG.col[c]; LANG.col[c] = w; LANGEV.push({ t: tick, text: "'" + w + "' is now the colony's word for " + cName(c) + (old ? " (it used to be '" + old + "')" : ''), kind: 'info' }); } }
+    }
+    for (const e of LANGEV) log.push(e);
     const lexOut = lexHit ? lex : (s.lex || Object.fromEntries(A.lexSeed().map((g) => [g, 0])));
     if (builtAdded) store.built = [...BUILTS];
     // perishables: stored food, packs, carcasses and corpses all age at the temperature of the day (see A.PERISH for shelf lives)
@@ -7216,7 +7258,7 @@ class Component extends DCLogic {
     for (const k of bhCur) if (!bhLive.has(k)) bhNew.push({ t: tick, k, m: store.wallMat || 'wattle', by: bhOwn[k] || (store.bown || {})[k] || null });
     for (const k of bhLive) if (!bhCur.has(k)) bhNew.push({ t: tick, k, gone: 1 });
     const thNew = []; for (const e of log.slice(s.log.length)) { const m1 = /^The colony now knows (.+?):/.exec(e.text || ''), m2 = /^The knowledge of (.+?) is lost/.exec(e.text || ''); const lab = m1 ? m1[1] : m2 ? m2[1] : null; if (!lab) continue; const tk = A.TECH.find((t) => t.label.toLowerCase() === lab); if (tk) thNew.push({ t: e.t, k: tk.key, lost: m2 ? 1 : 0 }); }
-    this.setState({ tick, lex: lexOut, eco: EC, story, agents, animals, bushes, carc, plots, store, fires, tents: (s.tents || []).filter((q) => q.t > tick), burnt: [...burnt], strike, rel, log: log.slice(-5), evWid, events: (evSame ? (s.events || []) : []).concat(log.slice(s.log.length)).slice(-500), techHist: (evSame ? (s.techHist || []) : []).concat(thNew), buildHist: bhNew.length ? bhOld.concat(bhNew).slice(-3000) : bhOld, history, hEnd: tick, keys, shiftTick, jump: false, cdisc: cdiscOut, crub: crubOut });
+    this.setState({ tick, lang: LANG, lex: lexOut, eco: EC, story, agents, animals, bushes, carc, plots, store, fires, tents: (s.tents || []).filter((q) => q.t > tick), burnt: [...burnt], strike, rel, log: log.slice(-5), evWid, events: (evSame ? (s.events || []) : []).concat(log.slice(s.log.length)).slice(-500), techHist: (evSame ? (s.techHist || []) : []).concat(thNew), buildHist: bhNew.length ? bhOld.concat(bhNew).slice(-3000) : bhOld, history, hEnd: tick, keys, shiftTick, jump: false, cdisc: cdiscOut, crub: crubOut });
   }
   // Move the camera so a point on the minimap ends up in the middle of the view.
   miniGoTo(fx01, fy01) {
@@ -7566,6 +7608,10 @@ class Component extends DCLogic {
       { label: 'Waterskin', value: Math.round(sel.inv.water * 100) + '% full', swatch: SW('#7cacdf', '50%') },
       { label: 'Materials', value: matsHeld || 'none', swatch: SW('#8a5a38', '2px') },
     ];
+    // spoken words: this colonist's own, strongest first; gold when it is also the colony's word
+    const LGs = s.lang || { lex: {}, col: {} }, Lsel = LGs.lex[sel.id] || {}, uN = {}; for (const k in KIND) uN[KIND[k].unit] = (uN[KIND[k].unit] || 0) + 1;
+    const lexName = (c) => { const [t, k] = c.split(':'); return t === 'food' ? (KIND[k] ? (uN[KIND[k].unit] > 1 ? KIND[k].label : KIND[k].unit) : k) : t === 'beast' ? (this.E.ANK[k] || k) : t === 'tech' ? (A.techOf(k) || { label: k }).label : k; };
+    const words = Object.keys(Lsel).map((c) => { const t = Lsel[c].reduce((m, x) => (x[1] > m[1] ? x : m)); const shared = !sel.fac && LGs.col[c] === t[0]; return { thing: lexName(c), word: t[0], n: t[1], color: shared ? '#ffd23f' : 'var(--ink)' }; }).sort((x, y) => y.n - x.n).slice(0, 12);
     const GEARSLOTS = [['weapon', 'Weapon'], ['armor', 'Armor'], ['clothing', 'Clothing']];
     const gearSlots = GEARSLOTS.map(([cat, label]) => {
       const it = sel.gear && sel.gear[cat];
@@ -8385,7 +8431,7 @@ class Component extends DCLogic {
         ges: sel.ge ? sel.ge.join(',') : '', sxs: sel.sex || 'M', phy: phyOf(sel), id: sel.id, wa: sel.alive ? A.wornKey(sel.gear && sel.gear.armor) : '', wc: sel.alive ? A.wornKey(sel.gear && sel.gear.clothing) : '', ww: sel.alive ? A.wornKey(sel.gear && sel.gear.weapon) : '', title: sel.id + (sel.name ? ' · ' + sel.name : ''), minds, noMinds: !minds.length, sleepTxt: (() => { const c = sel.chr !== undefined ? sel.chr : sleepPhase(sel), h = (x) => { const m = Math.round((((22.5 + x * 24 / 50) % 24) + 24) % 24 * 60) / 60; return Math.floor(m) + ':' + String(Math.round((m % 1) * 60)).padStart(2, '0'); }; return (c <= -2.5 ? 'early riser' : c >= 2.5 ? 'night owl' : 'ordinary hours') + ', body clock ' + (c >= 0 ? '+' : '') + (c * 24 / 50).toFixed(1) + ' h' + (sel.alive ? (sel.act === 'sleep' ? ', asleep now' : '') : ''); })(), beliefs: Object.entries(sel.bel || {}).filter(([, b]) => b.v >= 0.05).sort((x, y) => y[1].v - x[1].v).slice(0, 6).map(([k, b]) => ({ txt: A.mind.label(k) + ' ' + Math.round(b.v * 100) + '% (' + b.src + ')' })), customs: Object.entries((s.store || {}).norms || {}).filter(([h]) => h === (sel.fac ? 'R' + sel.fac : 'camp')).flatMap(([h, o]) => Object.entries(o).map(([k, n]) => ({ txt: (h === 'camp' ? 'Camp' : 'Band ' + h) + ' fears ' + A.mind.label(k) + ' (' + Math.round(n.share * 100) + '% agree)' }))), profRows, traitChips, geneVals, physTxt, traitKeys: (sel.traits || []).join(','), mutKeys: (sel.muts || []).join(','), mutChips, noMuts: !mutChips.length, noTraits: !(sel.traits || []).length, genesJson, g: sel.g, build: sel.build || 'average', scale: sel.sz || 1, grow: Math.round(growOf(sel) * 100) / 100, old: Math.round(oldOf(sel) * 100) / 100, decay: decS, ageRows, ageVal: ticksYrs(sel.age), trainedVal: ticksYrs(sel.trained || 0), summedVal: ticksYrs(sel.age + (sel.trained || 0)), ageShort: (sel.age / YEAR).toFixed(1) + ' yrs · ' + pct(life) + ' of lifespan' + (life > 0.6 ? ', declining' : '') + ', ' + A.BUILDS[sel.build || 'average'].label.toLowerCase(), ap0: sel.ap[0], ap1: sel.ap[1], ap2: sel.ap[2],
         ageText: 'Age ' + sel.age + ' ticks (' + (sel.age / 2000).toFixed(1) + ' yrs), ' + pct(life) + ' of lifespan' + (life > 0.6 ? ', strength declining' : ''),
         stats: statusesOf(sel), act: sel.act, scene: ((t, bk, inC) => inC ? bk : ({ 2: 'forest', 3: 'highlands', 4: 'water', 5: 'alpine', 12: 'highlands', 13: 'highlands', 6: 'cave', 7: 'cave', 8: 'volcanic', 9: 'volcanic', 10: 'desert', 11: 'tundra', 14: 'tundra' }[t] || bk))(terAt(sel.x, sel.y), s.biome || 'temperate', inCamp(sel.x, sel.y)), canOrder: sel.alive && !sel.fac, orderTxt, orderBtns, expr: A.expressionFor(sel), mood: A.EXPR[A.expressionFor(sel)].label.toLowerCase(), dead: !sel.alive, cause: sel.cause, hurt: sel.inj > 0.2, rough: sel.bed < 0,
-        hexMode: 'agent', held: sel.held, inv, gearSlots, msgText: msgKeyOf(sel) ? A.MSG[msgKeyOf(sel)].text : '', needVals: [sel.sat, sel.hyd, sel.ene, sel.hea, warmN, ((sel.san === undefined ? 0.9 : sel.san) + 1 - sel.stress) / 2], pers: sel.pers, infected: !!sel.infection, cold: sel.temp < -0.4,
+        hexMode: 'agent', held: sel.held, inv, words, noWords: !words.length, wordsNote: words.length ? Object.keys(Lsel).length + ' known · gold = the colony\'s word' : '', gearSlots, msgText: msgKeyOf(sel) ? A.MSG[msgKeyOf(sel)].text : '', needVals: [sel.sat, sel.hyd, sel.ene, sel.hea, warmN, ((sel.san === undefined ? 0.9 : sel.san) + 1 - sel.stress) / 2], pers: sel.pers, infected: !!sel.infection, cold: sel.temp < -0.4,
         needs: [['sat', 'Satiety', sel.sat], ['hyd', 'Hydration', sel.hyd], ['ene', 'Energy', sel.ene], ['hea', 'Health', sel.hea], [sel.temp < 0 ? 'cold' : 'hot', 'Warmth', warmN], ['stress', 'Stress', sel.stress], ['inj', 'Injury', sel.inj], ['san', 'Sanity', sel.san === undefined ? 0.9 : sel.san], ['hap', 'Happiness', sel.hap === undefined ? 0.6 : sel.hap]].map(([k, label, v]) => ({ label, value: pct(v), bar: bar(v, A.NEEDCOL[k].color), sw: 'width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; background: ' + A.NEEDCOL[k].color + '; border: 1px solid #1c110b' })),
         genes: [['Strength', sel.g.strength], ['Speed', sel.g.speed], ['Metabolism', sel.g.metabolism], ['Lifespan', sel.g.lifespan], ['Resistance', sel.g.resist], ['Insulation', sel.g.insulation]].map(([label, v]) => ({ label, value: '×' + v.toFixed(2) })),
       },
