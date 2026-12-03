@@ -1292,15 +1292,15 @@ const CAMP = (() => {
     P.rooms = [[9, 15], [15, 21]]; P.annex = null;
     return P;
   };
-  const gen = (r, house) => {
+  const gen = (r, house, o) => {   // o (colonyHouse only): { nR } forces the room count; one hall is drawn wide enough to sleep the band
     const ri = (a, b) => a + Math.floor(r() * (b - a + 1)), K = (x, y) => x + ',' + y;
     const P = { W: [], F: [], D: [], beds: [], table: [], crates: [], hearth: null, stools: [], shelves: [], bench: [], barrels: [], rug: [], windows: [] };
     const occ = new Set(), res = new Set(), put = (x, y) => occ.add(K(x, y));
     const rooms = []; let x0, x1, y0, y1, ty, by, c0, main, fx0, fx1;
     const exts = [], dset = new Set();
     if (house !== 'none') {
-      const nR = ri(1, 3), mi = ri(0, nR - 1), ws = [];
-      for (let i = 0; i < nR; i++) ws.push(i === mi ? ri(5, 8) : ri(3, 6));
+      const nR = o && o.nR ? (ri(1, 3), o.nR) : ri(1, 3), mi = ri(0, nR - 1), ws = [];
+      for (let i = 0; i < nR; i++) ws.push(i === mi ? (o && o.nR === 1 ? ri(9, 13) : ri(5, 8)) : ri(3, 6));
       const tot = () => ws.reduce((a, b) => a + b, 0) + nR + 1;
       while (tot() > 15) { let j = 0; for (let i = 0; i < nR; i++) if (ws[i] > ws[j]) j = i; if (ws[j] <= (j === mi ? 5 : 3)) break; ws[j]--; }
       if (tot() > 15) return null;
@@ -1365,7 +1365,7 @@ const CAMP = (() => {
   // that starts with no shelter shows none of it until they discover shelter and raise it themselves.
   // Generating no geometry at all, as this used to, left them with nowhere to build and a camp that
   // could never appear however much they learned.
-  CAMPGEN = (r) => gen(r, HOUSE === 'none' ? 'full' : HOUSE);   // the colony can design its own house from this generator later (replanCamp)
+  CAMPGEN = (r, o) => gen(r, HOUSE === 'none' ? 'full' : HOUSE, o);   // the colony can design its own house from this generator later (replanCamp)
   for (let t = 0; t < 400; t++) { const p = gen(rg, HOUSE === 'none' ? 'full' : HOUSE); if (p) return p; }
   return legacy();
 })();
@@ -3060,14 +3060,15 @@ function migSite(gx, gy) {
 function pickHouse(seed, band, blk) {
   const rg = mulberry(seed * 7919 + 13), nz = mulberry(seed * 104729 + 7), [hx, hy] = CAMP.hearth;
   const furnK = new Set(); for (const g in FURN_BLK) for (const [x, y] of FURN_BLK[g]) furnK.add(key(x, y));
-  const target = band.soc > 0.55 ? 1 : band.soc < 0.45 ? 3 : 2, why = {};
+  // rooms wanted: 1 (one hall) for a sociable band .. 3 for a solitary one, blurred per candidate by the colony seed
+  const tR = 1 + 2 * (1 - Math.max(0, Math.min(1, (band.soc - 0.4) / 0.2))), why = {};
   const badAt = (lx, ly) => { const x = lx + CAX, y = ly + CAY, k = key(x, y), tt = terAt(x, y);
     return !inCamp(x, y) ? 'out' : (tt !== 0 && tt !== 1) ? 'ter' + tt : BOUL.has(k) ? 'boul' : isLake(x, y) ? 'lake' : blk.has(k) ? 'bush' : RVWALL.has(k) ? 'rival' : (BLOCK.has(k) && !furnK.has(k)) ? 'block' : ''; };
   // the hearth may move up to 3 tiles when the house is laid out (the fire is rebuilt inside it); the nearest fitting spot wins
   const OFF = []; for (let oy = -3; oy <= 3; oy++) for (let ox = -3; ox <= 3; ox++) OFF.push([ox, oy]); OFF.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]) || a[1] - b[1] || a[0] - b[0]);
   let best = null, bs = -1e9, tried = 0, fit = 0;
   for (let t = 0; t < 600 && tried < 40; t++) {
-    const P0 = CAMPGEN(rg); if (!P0) continue; tried++;
+    const nRw = Math.max(1, Math.min(3, Math.round(tR + (nz() - 0.5) * 1.6))), P0 = CAMPGEN(rg, { nR: nRw }); if (!P0) continue; tried++;
     const foot0 = [].concat(P0.W, P0.F, P0.D, P0.annex ? [...P0.annex.W, ...P0.annex.F, ...P0.annex.D] : []);
     let dx = 0, dy = 0, mv = -1;
     for (const [ox, oy] of OFF) { const ddx = hx - P0.hearth[0] + ox, ddy = hy - P0.hearth[1] + oy; let bad = '';
@@ -3079,10 +3080,11 @@ function pickHouse(seed, band, blk) {
     P.hearth = [P0.hearth[0] + dx, P0.hearth[1] + dy]; P.rooms = P0.rooms.map(([a, b]) => [a + dx, b + dx]);
     P.annex = P0.annex ? { ...P0.annex, W: sh(P0.annex.W), F: sh(P0.annex.F), D: sh(P0.annex.D), beds: sh(P0.annex.beds), windows: sh(P0.annex.windows) } : null;
     const nR = P.rooms.length, area = P.F.length + (P.annex ? P.annex.F.length : 0);
-    const sc = -2 * Math.abs(nR - target) + (band.prud - 0.5) * area / 6 - 0.3 * Math.max(0, Math.ceil(band.n * 0.75) - P.beds.length) - 0.25 * mv + 1.5 * nz();
-    fit++; if (sc > bs) { bs = sc; best = P; }
+    const sc = -0.5 * Math.abs(nR - tR) + (band.prud - 0.5) * area / 6 - 0.3 * Math.max(0, Math.ceil(band.n * 0.75) - P.beds.length) - 0.25 * mv + 1.5 * nz();
+    fit++; (window.__HPR = window.__HPR || {})[nR] = (window.__HPR[nR] || 0) + 1; if (sc > bs) { bs = sc; best = P; }
   }
   window.__HPK = { tried, fit, why };
+  if (!best && !band.fb) return pickHouse(seed + 7, { ...band, fb: 1, soc: 0.5 }, blk);   // cramped ground: settle for any room count that fits
   return best;
 }
 // Replace the blueprint in place, at the current anchor. Nothing of the old plan may be standing
@@ -5512,7 +5514,7 @@ class Component extends DCLogic {
     }
     // colonyHouse: the colony lays out its own house the tick it learns shelter (nothing of the drawn plan is standing yet)
     if ((window.AGON_P || {}).colonyHouse && s.disc === 'emergent' && store.techs && store.techs.includes('shelter') && store.shelterT == null && !store.plan && this.E.pickHouse
-      && !['bedding', 'storage', 'carpentry'].some((k) => store.techs.includes(k)) && !((store.built || []).length)) {
+      && !((store.built || []).length)) {   // furniture already set out (bedding, storage, carpentry known first) is moved into the new house
       const live = agents.filter((q) => q.alive && !q.fac), mp = (i) => live.reduce((u, q) => u + ((q.pers || [])[i] ?? 0.5), 0) / Math.max(1, live.length);
       const blk = new Set([...(s.bushes || []).map((b) => key(b.x, b.y)), ...(s.plots || []).map((q) => key(q.x, q.y))]);
       const P = this.E.pickHouse(s.rseed ?? this._rseed ?? 99, { n: live.length, soc: mp(1), prud: mp(7) }, blk);
