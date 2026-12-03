@@ -429,3 +429,20 @@ Open findings (evidence, not yet fixed):
   tick 900; births grew the colony 15 -> 24 with no reserve. No brake on growth without stores; winter foraging collapse.
 - Thirst with water in store: 2-4 colonists thirsty and A28 died of thirst (3724) while the store held 28-46 water.
 - Downed colonists get no help: A02 downed and injured at tick ~300, died of thirst at 336; no rescue / tend behaviour.
+
+## 25. Game menu; downed-colonist care; birth brake; house drawing (2026-12-02)
+Game menu (top right, Esc): Resume, Save game, Load game, New colony, Video / Audio / Game settings (the existing
+settings tabs), Exit to main menu (confirm: save and exit / exit without saving / cancel; exit leaves a fresh tick-0
+world behind the menu, so it offers New colony first and no Resume). Opening pauses; Resume restores play. Esc used to
+jump straight to the full-screen main menu.
+"Thirst with water in store" and "downed colonists get no help" were one bug. A02 (temperate21) lay DOWNED (the log
+shows act 'down' as 'sleep') from tick ~257 after a fight and died of thirst at 336, 3 tiles from water, with its skin
+half full. Tending meant bandaging only. Now: a downed colonist conscious >= 0.2 sips its own skin / eats its own
+berries; careNeed (downed and hyd < 0.5 or sat < 0.4) joins tendNeed; the carer fills a skin at the nearest water or
+fetches stored food and brings it (log "X brings water to Y, who is downed"). AGON_P.noCare turns it off.
+24 worlds: thirst deaths 28 -> 8, starvation 375 -> 352, deaths 570 -> 545, alive 321 -> 342 (+0.9 / world, sd 5.7).
+tools/brains/ref_rules.json regenerated; the final build matches it.
+Birth brake (AGON_P.birthBrake, off by default, no extra random draws): birth chance x min(1, 0.2 + stored meals per
+colonist / 2), our colony only. Panel running.
+House drawing: a room's floor and furniture are drawn once all its walls stand (they exist for the sim at room open); a
+door is drawn once a wall beside it stands. The storage rug and plank floor are a standalone area, unchanged.
