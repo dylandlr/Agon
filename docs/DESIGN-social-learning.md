@@ -483,3 +483,15 @@ Opt-in only.
 Die-off (most of our colonists dead in any 300 ticks, now in run_world): 15 of 24 worlds already have a die-off >= 8
 under the rules. The famine is a systemic boom-bust: growth to the 24 cap (about half children) with no store, then
 winter. Single-behaviour patches move deaths around without breaking the cycle.
+
+## 28. Diversity test, measured (tools/brains/diversity.py, 6000 ticks)
+Same map (temperate21) x 6 colony seeds | 6 temperate maps x one colony seed (pairwise):
+- Tech opening: firecraft > cooking > binding > shelter > shaping in all 12 runs (2 swap one pair). Fixed by early needs.
+- Tech after the opening: diverges (wells, bedding, markmaking, hafting, adornment, footwork ...); set overlap 0.72 | 0.57.
+- House plan: identical on the same map (template); build progress differs (first-20 build order overlap 0.39) | maps 0.02.
+- Friendships: strong-tie counts 15-60; shared friend pairs 0.05 | 0.02. Emergent.
+- Hunts: species mixes differ (grouse / bison / beaver heavy) but only via proximity; no preference.
+- Language: none (4 inherited name styles).
+- Survivors: 8-23 on one map | 5-17 across maps.
+Before the colony-seed fix the six same-map runs were identical. Remaining scripted systems: house and furniture plan,
+tech opening, nearest-prey hunting, absent language.
