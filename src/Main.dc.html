@@ -5617,7 +5617,7 @@ class Component extends DCLogic {
     const seaTry = (a, how) => { const p0 = how === 'pole' ? 0.14 : how === 'spear' ? 0.12 : 0.06; if (r() > p0 * (0.6 + 0.4 * (a.xp && a.xp.fish ? 1 : 0.8))) return null; const k = marTake(marSet(how)); if (!k) return null; FL.sea = (FL.sea || 0) + 1; a.sat = Math.min(1, a.sat + 0.3 * (MS_NUT[MAR[k].tl] || 0.7)); a.work.fish = (a.work.fish || 0) + 1; apprShare(a, 'fish'); apprLearn(a, 'fish'); if (how === 'spear') { a.work.spearfish = (a.work.spearfish || 0) + 1; apprShare(a, 'spearfish'); apprLearn(a, 'spearfish'); } log.push({ t: tick, text: a.id + (how === 'pole' ? ' lands a ' : how === 'spear' ? ' spears a ' : ' gathers a ') + MAR[k].n.toLowerCase() + ' at the tideline', kind: 'info' }); return k; };
     const fishTry = (a, how) => { const set = how === 'pole' ? FS_POLE : how === 'spear' ? FS_SPEAR : FS_BARE, p0 = how === 'pole' ? 0.16 : how === 'spear' ? 0.13 : 0.03; if (r() > p0 * (0.6 + 0.4 * (a.xp && a.xp.fish ? 1 : 0.8))) return null; const fk = fishTake('caught', set); if (!fk) return null; a.sat = Math.min(1, a.sat + 0.3 * SEA[fk].nut); a.work.fish = (a.work.fish || 0) + 1; apprShare(a, 'fish'); apprLearn(a, 'fish'); if (how === 'spear') { a.work.spearfish = (a.work.spearfish || 0) + 1; apprShare(a, 'spearfish'); apprLearn(a, 'spearfish'); } if (how === 'pole' && r() < 0.06) { const m = (a.mats || {}).fiber > 0 ? a.mats : store.mats; if (m.fiber > 0) m.fiber -= 1; } log.push({ t: tick, text: a.id + (how === 'pole' ? ' lands a ' : how === 'spear' ? ' spears a ' : ' grabs a ') + SEA[fk].n.toLowerCase() + (how === 'pole' ? ' on the line' : ' at the bank'), kind: 'info' }); return fk; };
     const nutAdd = (x, y, v, w) => { const k = x + ',' + y; ORG[k] = Math.min(4, (ORG[k] || 0) + v); NL[w] = (NL[w] || 0) + v; };
-    let carc = []; for (const q of (s.carc || [])) { if ((q.rt || 0) >= 1 || tick - q.dt >= 6000) nutAdd(q.x, q.y, 0.6 + (q.meat || 1) * 0.15, 'rot'); else carc.push({ ...q }); }
+    let carc = []; for (const q of (s.carc || [])) { if ((q.rt || 0) >= 1 || tick - q.dt >= 6000) { if (q.by) (window.__FF && (window.__FF.rotMeat = (window.__FF.rotMeat || 0) + (q.meat || 0))); } if ((q.rt || 0) >= 1 || tick - q.dt >= 6000) nutAdd(q.x, q.y, 0.6 + (q.meat || 1) * 0.15, 'rot'); else carc.push({ ...q }); }
     const log = s.log.slice(); for (const e of lorePend) log.push(e); for (const e of soilEv) log.push(e); for (const e of defEv) log.push(e);
     if (mindOn && tick % 25 === 0) { const nn = A.mind.norms(agents, tick, store.norms); for (const h of Object.keys(nn)) for (const k of Object.keys(nn[h])) if (!(store.norms[h] && store.norms[h][k])) log.push({ t: tick, text: 'A custom takes hold: ' + (h === 'camp' ? 'the band' : 'House ' + h) + ' now fears ' + A.mind.label(k) + ' (' + Math.round(nn[h][k].share * 100) + '%)', kind: 'info' }); for (const h of Object.keys(store.norms)) for (const k of Object.keys(store.norms[h])) if (!(nn[h] && nn[h][k])) log.push({ t: tick, text: 'The custom of fearing ' + A.mind.label(k) + ' is fading', kind: 'info' }); store.norms = nn; for (const h of Object.keys(nn)) for (const k of Object.keys(nn[h])) { const ob = A.mind.obedience(agents.filter((q) => (q.fac ? 'R' + q.fac : 'camp') === h), k); nn[h][k].ob = ob; if (ob.fol !== null && ob.dev !== null && ob.nd >= 1 && ob.fol > ob.dev + 2 && !(nn[h][k].warned > tick - 200)) { nn[h][k].warned = tick; log.push({ t: tick, text: 'Those who keep the custom of fearing ' + A.mind.label(k) + ' fare worse than those who do not', kind: 'warn' }); } } }
     // an experiment: what the person holds or stands beside, tried through the interaction layer; a first success is a discovery that belongs to them
@@ -5913,7 +5913,7 @@ class Component extends DCLogic {
           if (ci >= 0 && p.en < 0.9) {
             const c = carc[ci], boss = hunters.find((q) => !q.dead && q !== p && SPX[q.k].tr > X.tr && !(q.h && q.h === p.h) && cheb(q, c) <= 3);
             if (boss && g[0] < 0.85) { p.st = 'alert'; if (stepBy(p, Math.sign(p.x - boss.x) || 1, Math.sign(p.y - boss.y) || (r() < 0.5 ? 1 : -1))) p.mv = 1; if (r() < 0.04) log.push({ t: tick, text: 'A ' + ANK[p.k].toLowerCase() + ' gives way to a ' + ANK[boss.k].toLowerCase() + ' at a carcass', kind: 'info' }); }
-            else { p.en = Math.min(1, p.en + 0.4 * (0.5 + X.scav)); c.meat -= 2; if (c.meat <= 0) { nutAdd(c.x, c.y, 0.4, 'eaten'); carc.splice(ci, 1); } if (r() < 0.3) log.push({ t: tick, text: ANK[p.k] + ' feeds on a carcass', kind: 'info' }); }
+            else { p.en = Math.min(1, p.en + 0.4 * (0.5 + X.scav)); (window.__FF && (window.__FF.scavMeat = (window.__FF.scavMeat || 0) + (c.by ? 2 : 0))); c.meat -= 2; if (c.meat <= 0) { nutAdd(c.x, c.y, 0.4, 'eaten'); carc.splice(ci, 1); } if (r() < 0.3) log.push({ t: tick, text: ANK[p.k] + ' feeds on a carcass', kind: 'info' }); }
           }
         }
         p.en = Math.min(1, p.en);
@@ -6519,6 +6519,7 @@ class Component extends DCLogic {
         if (!a.fac && farmOK && plots.some((q) => q.g >= 1) && a.inv.berries < 5 && a.sat > 0.15) return 'farm';
         if (!a.fac && farmOK && Math.floor(tick / 500) % 4 !== 3 && plots.some((q) => tillable(q, a)) && a.sat > 0.2 && a.hyd > 0.3) return 'farm';
         if (!a.fac && (a.carry || (carc.length && w.haul > 0 && a.sat > 0.35 && a.hyd > 0.35))) return 'haul';
+        if ((window.AGON_P || {}).focus && a.inv.berries >= 3 && store.food < storeCapN && !a.fac) a.fcT = tick + 40;   // focus: once a full pack is noticed, taking it in is a task
         // food security: when the colony holds less than ~5 meals a head (8 in autumn, laying in for winter) (shelf plus what everyone carries), gathering and hauling berries to the table come first for everyone, ahead of crafting, taming and wandering
         { const alive = agents.filter((q) => q.alive && !q.fac).length || 1, held = store.food + agents.reduce((n, q) => n + (q.alive && !q.fac ? q.inv.berries : 0), 0);
           if (!a.fac && held / alive < (FPLAN ? fpTarget(a) : Math.floor(tick / 500) % 4 === 2 ? ((window.AGON_P || {}).secAut ?? 8) : ((window.AGON_P || {}).secGrow ?? 5)) && kbW(a).some((b) => b.food >= 1)) { if (a.inv.berries >= (savePk ? 2 : 3) && store.food < storeCapN) return 'haul'; if (a.inv.berries < 5) return 'gather'; }
@@ -6654,6 +6655,22 @@ class Component extends DCLogic {
       }
       if (PP.brainLog && a._bf) { (window.AGON_BRAINLOG = window.AGON_BRAINLOG || []).push([a.id, tick, a.slpM ? 3 : needE ? 1 : needD ? 2 : 0, a._bf]); a._bf = null; }
       if (brOpt !== null) { a.eatM = brOpt === 'eat'; a.drM = brOpt === 'drink'; a.slpM = brOpt === 'sleep'; needE = a.eatM; needD = a.drM; G0 = ordr ? ordr.goal : (dec && dec.until > tick && !failing && !needE && !needD ? dec.goal : null); }
+      // butchering at the table: the carried carcass becomes meat in the store (and hides, bone, sinew on the shelves)
+      const butcher = (a) => { const cc = a.carry, Y = YIELD[cc.k] || {}, mu = Math.max(0, Math.round(cc.meat * (1 - Math.min(1, cc.sp || 0)))); store.food += mu; (window.__FF && (window.__FF.butchered = (window.__FF.butchered || 0) + (mu))); (window.__FF && (window.__FF.butchLost = (window.__FF.butchLost || 0) + (cc.meat - mu))); if (mu > 0) store.lk = 'meat'; a.rw = (a.rw || 0) + 0.15 * mu; for (const mk of Object.keys(Y)) store.mats[mk] = (store.mats[mk] || 0) + Y[mk]; a.work.haul += 2; a.carry = null; log.push({ t: tick, text: a.id + ' butchers the ' + ANK[cc.k].toLowerCase() + ' at camp: ' + mu + ' meat' + (mu < cc.meat ? ' (' + (cc.meat - mu) + ' already off)' : '') + (Object.keys(Y).length ? ', ' + Object.keys(Y).join(' and ') : ''), kind: 'info' }); };
+      // huntHome / focus: whoever reaches the table with a carcass sets it down there, whatever else they are about to do
+      if (((window.AGON_P || {}).huntHome || (window.AGON_P || {}).focus) && a.carry && !a.fac && TABLE.some(([tx, ty]) => cheb(a, { x: tx, y: ty }) <= 1)) butcher(a);
+      // a carcass gone fully off is not worth carrying
+      if (((window.AGON_P || {}).huntHome || (window.AGON_P || {}).focus) && a.carry && (a.carry.sp || 0) >= 1) { log.push({ t: tick, text: a.id + ' drops a ' + ANK[a.carry.k].toLowerCase() + ' carcass that has gone off', kind: 'info' }); a.carry = null; }
+      // focus (opt-in AGON_P.focus; Dyl: "allows agents to focus on specific tasks and not get distracted"): a colonist committed to
+      // a task (carrying a kill home, taking a full pack to the store) sees it through; mild hunger, thirst and tiredness do not pull
+      // them off. Only a need below their own urgent line does, and that line drops as the focus gene rises (focus 0.4: 0.24,
+      // 1: 0.2, 2: 0.14). The scattered are pulled off sooner.
+      let focusG = null;
+      if ((window.AGON_P || {}).focus && !a.fac && a.build !== 'child' && !ordr) {
+        const task = a.carry ? 'haul' : (a.inv.berries >= 3 && store.food < storeCapN && a.fcT > tick ? 'haul' : null);
+        if (task) { const fc = Math.max(0.4, Math.min(2, (a.g || {}).focus || 1)), crit = 0.2 - 0.06 * (fc - 1);
+          if (a.sat > crit && a.hyd > crit && a.ene > crit && !(a.temp < -0.6)) { focusG = task; needE = false; needD = false; a.eatM = false; a.drM = false; a.slpM = false; if (!a.focLog || a.focLog < tick - 100) { a.focLog = tick; if (a.carry) a.mind = (a.mind || []).concat({ t: tick, k: 2, text: 'Get this home first. I can eat after.' }).slice(-12); } } }
+      }
       const homeOK = !a.fac && this.E.CAMPON.shelter && FLOORS.size > 0, rulesBusy = !!a.slpM || ((CAVES.length > 0 || homeOK) && (wthNow === 'storm' || (wthNow === 'cold snap' && a.temp < -0.3)));
       const clothNeed = !a.fac && !a.gear.clothing && tick >= 60 && a.sat > 0.4 && a.hyd > 0.35 && !a.slpM, farmNow = !(window.AGON_P || {}).noFarmShift && !a.fac && !clothNeed && a.sat > 0.15 && a.hyd > 0.25 && ((parseInt(a.id.slice(1), 10) || 0) + Math.floor(tick / 40)) % 4 === 0 && (plots.some((q) => q.g >= 1) || (Math.floor(tick / 500) % 4 !== 3 && plots.some((q) => q.g < 0))), reflexNow = (((needD || needE) && !clothNeed) && !farmNow) || rulesBusy, lrnV = s.learn && !a.fac && !G0 ? learnStep(a, reflexNow, pickWork) : null;
       // division of labour: the colonists with the most gathering experience (about a quarter of the adults) become the camp's providers; while not in real need they forage, farm and bring food to the table, so everyone else eats from the store instead of walking out to the bushes
@@ -6665,7 +6682,7 @@ class Component extends DCLogic {
         if (this._PV.s.has(a.id)) { a.prov = tick; provG = a.inv.berries >= 4 ? 'haul' : (store.water < waterCapN * 0.5 && this.E.waterN > 0 && (a.carryW || 0) === 0 && !a.fac ? 'water' : (farmOK && plots.some((q) => q.g >= 1) ? 'farm' : (kbW(a).some((b) => b.food >= 1) ? 'gather' : null))); }
       }
       const coldCraft = !a.fac && a.build !== 'child' && !a.gear.clothing && Math.floor(tick / 500) % 4 >= 2 && a.sat > 0.35 && a.hyd > 0.35 && !a.slpM && known.some((kk) => kk.startsWith('clothing.')) && (() => { const av = {}; for (const mk of Object.keys(store.mats)) av[mk] = store.mats[mk]; for (const mk of Object.keys(a.mats)) av[mk] = (av[mk] || 0) + a.mats[mk]; return CRAFT_PREF.clothing.some((tk) => known.includes('clothing.' + tk) && A.pickMats('clothing', tk, av)); })();
-      const G = (ordr ? G0 : null) || (coldCraft ? 'craft' : null) || provG || G0 || (reflexNow ? null : (lrnV || pickWork())); if (window.AGON_DBG) a.dbgG = G || (reflexNow ? (needE ? 'needE' : needD ? 'needD' : a.slpM ? 'slpM' : 'rules') : ''); 
+      const G = focusG || (ordr ? G0 : null) || (coldCraft ? 'craft' : null) || provG || G0 || (reflexNow ? null : (lrnV || pickWork())); if (window.AGON_DBG) a.dbgG = G || (reflexNow ? (needE ? 'needE' : needD ? 'needD' : a.slpM ? 'slpM' : 'rules') : ''); 
       a.lg = G || (needD ? 'R:drink' : needE ? 'R:eat' : a.slpM ? 'R:sleep' : a.wrmM ? 'R:warm' : 'none');
       if (!a.fac && a.alive) { const vit = a.sat + a.hyd + a.hea + a.ene, wk = Object.values(a.work || {}).reduce((n, v) => n + (+v || 0), 0), rw = a.rgR; if (!rw || rw.g !== G) { if (rw && G !== null && tick - rw.t >= 8 && rw.g) A.mind.regretUpdate(a, rw.g, ((vit - rw.v) + 0.3 * (wk - rw.w)) / Math.max(1, tick - rw.t) * 20); a.rgR = { g: G, t: tick, v: vit, w: wk }; } else if (tick - rw.t >= 20) { A.mind.regretUpdate(a, G || 'none', ((vit - rw.v) + 0.3 * (wk - rw.w)) / 20 * 20); a.rgR = { g: G, t: tick, v: vit, w: wk }; } }
 // the body overrides the model when it is about to fail
@@ -6856,8 +6873,13 @@ class Component extends DCLogic {
             if (r() >= ch) { a.strikeMiss = (a.strikeMiss || 0) + 1; if (a.strikeMiss >= 8 && a.sat < 0.4) { a.huntBan = tick + 50; a.strikeMiss = 0; } }
             if (r() < ch) {
               a.work.hunt += 1; apprShare(a, 'hunt'); apprLearn(a, 'hunt'); prey.dead = true; prey.dt = tick; at.delete(key(prey.x, prey.y)); a.sat = Math.min(1, a.sat + 0.45); act = 'eat'; a.bub = 'eat'; a.bubT = 2;
-              carc.push({ x: prey.x, y: prey.y, k: prey.k, meat: MEAT[prey.k] || 1, dt: tick });
-              langExp(a, 'beast:' + prey.k); huntLearn(a, prey.k); log.push({ t: tick, text: a.id + ' kills a ' + ANK[prey.k].toLowerCase() + (w ? ' with a ' + w.label.toLowerCase() : '') + ' (carcass left to haul)', kind: 'info' });
+              // huntHome (opt-in AGON_P.huntHome): the hunter eats at the kill, then shoulders what is left and carries it home to the
+              // table, where butchering puts it in the store for everyone. Left lying, a carcass waited for whoever next chose hauling,
+              // and most went to scavengers and rot (temperate 21, a summer: 120 meat killed, 3 reached the store).
+              const HH = (window.AGON_P || {}).huntHome && !a.fac && !a.carry && (MEAT[prey.k] || 1) >= 2;
+              if (HH) { a.carry = { x: prey.x, y: prey.y, k: prey.k, meat: (MEAT[prey.k] || 1) - 1, dt: tick, by: a.id }; (window.__FF && (window.__FF.carried = (window.__FF.carried || 0) + 1)); }
+              else carc.push(window.__FF ? { x: prey.x, y: prey.y, k: prey.k, meat: MEAT[prey.k] || 1, dt: tick, by: a.id } : { x: prey.x, y: prey.y, k: prey.k, meat: MEAT[prey.k] || 1, dt: tick }); (window.__FF && (window.__FF.kills = (window.__FF.kills || 0) + (1))); (window.__FF && (window.__FF.killMeat = (window.__FF.killMeat || 0) + (MEAT[prey.k] || 1))); 
+              langExp(a, 'beast:' + prey.k); huntLearn(a, prey.k); log.push({ t: tick, text: a.id + ' kills a ' + ANK[prey.k].toLowerCase() + (w ? ' with a ' + w.label.toLowerCase() : '') + (a.carry && a.carry.dt === tick ? ' and carries it home' : ' (carcass left to haul)'), kind: 'info' });
             }
             if (w) { const nd = +(w.dur - 0.3).toFixed(2); if (nd <= 0) { a.gear.weapon = null; log.push({ t: tick, text: a.id + "'s " + w.label.toLowerCase() + ' breaks', kind: 'warn' }); } else a.gear.weapon = { ...w, dur: nd }; } }
           } else if (!stepBy(a, Math.sign(prey.x - a.x), Math.sign(prey.y - a.y))) act = 'idle';
@@ -7001,8 +7023,7 @@ class Component extends DCLogic {
           if (hi >= 0) { a.carry = carc.splice(hi, 1)[0]; act = 'idle'; a.bub = 'gather'; a.bubT = 2; log.push({ t: tick, text: a.id + ' picks up a ' + ANK[a.carry.k].toLowerCase() + ' carcass', kind: 'info' }); }
           else { const res = moveTo(a, (x, y) => carc.some((q) => q.x === x && q.y === y)); act = res === 'moved' ? 'move' : 'idle'; if (res === 'stuck') a.carry = null; }
         } else if (TABLE.some(([tx, ty]) => cheb(a, { x: tx, y: ty }) <= 1)) {
-          const cc = a.carry, Y = YIELD[cc.k] || {}, mu = Math.max(0, Math.round(cc.meat * (1 - Math.min(1, cc.sp || 0)))); store.food += mu; if (mu > 0) store.lk = 'meat'; a.rw = (a.rw || 0) + 0.15 * mu; for (const mk of Object.keys(Y)) store.mats[mk] = (store.mats[mk] || 0) + Y[mk];
-          a.work.haul += 2; a.carry = null; act = 'idle'; log.push({ t: tick, text: a.id + ' butchers the ' + ANK[cc.k].toLowerCase() + ' at camp: ' + mu + ' meat' + (mu < cc.meat ? ' (' + (cc.meat - mu) + ' already off)' : '') + (Object.keys(Y).length ? ', ' + Object.keys(Y).join(' and ') : ''), kind: 'info' });
+          butcher(a); act = 'idle';
         } else { const res = moveTo(a, (x, y) => TABLE.some(([tx, ty]) => Math.max(Math.abs(tx - x), Math.abs(ty - y)) <= 1)); act = res === 'moved' ? 'move' : 'idle'; }
       } else if (G === 'haul' && !(inCamp(a.x, a.y) && (matCount(a.mats) > 0 || TABLE.some(([tx, ty]) => cheb(a, { x: tx, y: ty }) <= 1)))) {
         const res = moveTo(a, (x, y) => matCount(a.mats) > 0 ? inCamp(x, y) : TABLE.some(([tx, ty]) => Math.max(Math.abs(tx - x), Math.abs(ty - y)) <= 1)); act = res === 'moved' ? 'move' : 'idle';
