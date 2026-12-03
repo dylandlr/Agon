@@ -1867,8 +1867,10 @@
     function ensure(a, k, tick, src) { if (!a.bel) a.bel = {}; var b = a.bel[k]; if (!b) b = a.bel[k] = { v: 0, n: 0, t: tick, src: src || 'self' }; return b; }
     // Rescorla-Wagner update toward outcome o with learning rate al
     function learn(a, k, o, al, tick, src) { var b = ensure(a, k, tick, src); b.v = clamp01(b.v + al * (o - b.v)); b.n += 1; b.t = tick; if (src === 'self') b.src = 'self'; return b; }
-    function harmEv(a, k, sev, tick) { ST.harm++; a.survived = (a.survived || 0) + 0.2; return learn(a, k, clamp01(sev), 0.35 * (1 + 0.5 * (a.stress || 0)), tick, 'self'); }
-    function safeEv(a, k, tick) { if (!a.bel || !a.bel[k]) return; learn(a, k, 0, 0.04, tick, 'self'); }
+    // sharper minds learn from a harm faster and also let a fear go faster once the place proves safe (intelligence 0.4..2; 1 = the old rates; AGON_P.noIqLearn restores them)
+    function iqL(a) { if (typeof window !== 'undefined' && window.AGON_P && window.AGON_P.noIqLearn) return 1; var i = (a.g && a.g.intel) || 1; return i < 0.4 ? 0.4 : i > 2 ? 2 : i; }
+    function harmEv(a, k, sev, tick) { ST.harm++; a.survived = (a.survived || 0) + 0.2; return learn(a, k, clamp01(sev), Math.min(0.9, 0.35 * (1 + 0.5 * (a.stress || 0)) * iqL(a)), tick, 'self'); }
+    function safeEv(a, k, tick) { if (!a.bel || !a.bel[k]) return; learn(a, k, 0, 0.04 * iqL(a), tick, 'self'); }
     function prior(a) { var cp = (typeof window !== 'undefined' && window.AGON_P && window.AGON_P.coldPrior != null) ? window.AGON_P.coldPrior : 0.12, p = cp * (1 - bold(a)); ensure(a, 'cold:night', 0, 'born').v = p; ensure(a, 'cold:night', 0, 'born').n = 0; }
     function decay(a) { if (!a.bel) return; for (var k in a.bel) { var b = a.bel[k]; if (b.src !== 'self' && b.v > 0) b.v *= 0.9995; } }
     // everyone alive and adult counts once; rank in [0,1] by age plus harms survived

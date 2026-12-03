@@ -5179,7 +5179,7 @@ class Component extends DCLogic {
     const topW = (a, c) => { const v = lexOf(a)[c]; return v && v.length ? v.reduce((m, x) => (x[1] > m[1] ? x : m)) : null; };
     const unitN = {}; for (const k in KIND) unitN[KIND[k].unit] = (unitN[KIND[k].unit] || 0) + 1;
     const cName = (c) => { const [t, k] = c.split(':'); return t === 'food' ? (KIND[k] ? (unitN[KIND[k].unit] > 1 ? KIND[k].label : KIND[k].unit) : k).toLowerCase() : t === 'beast' ? (this.E.ANK[k] || k).toLowerCase() + 's' : t === 'tech' ? (A.techOf(k) || { label: k }).label.toLowerCase() : k; };
-    const langExp = (a, c) => { if (!a || !a.alive || (window.AGON_P || {}).noLang) return; const L0 = lexOf(a); if (L0[c]) { L0[c][0][1] = Math.min(9, L0[c][0][1] + 0.05); return; }
+    const langExp = (a, c) => { if (!a || !a.alive || (window.AGON_P || {}).noLang) return; const L0 = lexOf(a); if (L0[c]) { L0[c][0][1] = Math.min(9, L0[c][0][1] + 0.05 * ((window.AGON_P || {}).noIqLearn ? 1 : Math.max(0.4, Math.min(2, ((a.g || {}).intel) || 1)))); return; }   /* a word sticks faster in a sharper mind */
       if (lr() < 0.25) { const w = A.coinWord(lr, a.tongue); L0[c] = [[w, 1]]; if (!a.fac && lr() < 0.35) LANGEV.push({ t: tick, text: (a.name || a.id) + " starts calling " + cName(c) + " '" + w + "'", kind: 'info' }); } };
     const langTalk = (a, b) => { if (!a || !b || !a.alive || !b.alive || (window.AGON_P || {}).noLang) return; const La = lexOf(a), cs = Object.keys(La); if (!cs.length) return;
       const c = cs[Math.floor(lr() * cs.length)], wa = topW(a, c), Lb = lexOf(b), vb = Lb[c], cross = (a.fac || 0) !== (b.fac || 0);
@@ -5368,6 +5368,7 @@ class Component extends DCLogic {
     // field only exists while the flag is on.
     const APPR2 = !(window.AGON_P || {}).noappr2;   // r78: default-on (opt out with noappr2)
     const SKL = { hunt: 'hunting', fish: 'fishing', spearfish: 'spearfishing', gather: 'foraging' };
+    const iqW = (q) => ((window.AGON_P || {}).noIqLearn ? 1 : Math.max(0.4, Math.min(2, ((q.g || {}).intel) || 1)));   // learning-rate factor from the intel gene (1 = old rate)
     const apprLearn = (t, k) => { if (!APPR2 || t.fac) return; const tw = t.work[k] || 0; if (tw < 2) return;
       for (const q of agents) { if (q === t || !q.alive || q.fac || q.dn || q.act === 'sleep' || Math.max(Math.abs(q.x - t.x), Math.abs(q.y - t.y)) > 2) continue;
         const qw = q.work[k] || 0, cur = (q.mtr || {})[k];
@@ -5376,7 +5377,7 @@ class Component extends DCLogic {
           (q.mtr = q.mtr || {})[k] = t.id; log.push({ t: tick, text: q.id + ' starts learning ' + SKL[k] + ' from ' + t.id, kind: 'info' }); }
         const gap = tw - qw;
         if (gap <= 0.1 * tw) { delete q.mtr[k]; if (!Object.keys(q.mtr).length) delete q.mtr; log.push({ t: tick, text: q.id + ' has learned ' + SKL[k] + ' from ' + t.id, kind: 'info' }); continue; }
-        q.work[k] = Math.round((qw + 0.5 * gap / tw) * 100) / 100; } };
+        q.work[k] = Math.round((qw + 0.5 * gap / tw * iqW(q)) * 100) / 100; } };   // a sharper apprentice closes the gap faster
     // r79 RARE (Dyl: "recipe sharing should come from agents' decisions"). Probe (docs/panels/
     // recipe_probe_v2.json): 6/25 losses were a recipe dying with the ONLY person who ever knew it.
     // Each colonist now remembers who they have SEEN know a recipe (a.kw: shown it, been shown it,
@@ -6195,7 +6196,7 @@ class Component extends DCLogic {
        passes the teacher's favourite quarry on, so a colony can grow a hunting culture. AGON_P.nearPrey restores nearest-first. */
     const huntPref = (a, k) => { const v = (a.hp || {})[k]; if (v !== undefined) return v; const p = a.pers || []; return ((SPX[k] || { szc: 2 }).szc - 2.5) * (((p[0] ?? 0.5) + (p[4] ?? 0.5)) - 1) * 0.8; };
     const huntScore = (a, q) => cheb(a, q) - ((window.AGON_P || {}).huntPref ? 2 * huntPref(a, q.k) : 0);   // opt-in: measured no change in hunting mixes (0.75 either way), slight survival cost
-    const huntLearn = (a, k) => { if (!(window.AGON_P || {}).huntPref) return; const hp = a.hp = Object.assign({}, a.hp || {}); for (const o in hp) if (o !== k) hp[o] *= 0.95; hp[k] = Math.min(3, huntPref(a, k) + 0.4); };
+    const huntLearn = (a, k) => { if (!(window.AGON_P || {}).huntPref) return; const hp = a.hp = Object.assign({}, a.hp || {}); for (const o in hp) if (o !== k) hp[o] *= 0.95; hp[k] = Math.min(3, huntPref(a, k) + 0.4 * iqW(a)); };
     const teach = (a, b) => {
       langTalk(a, b); langTalk(b, a);
       { const [t, l] = (a.hp && Object.keys(a.hp).length >= (b.hp ? Object.keys(b.hp).length : 0)) ? [a, b] : [b, a]; const fav = t.hp ? Object.entries(t.hp).sort((x, y) => y[1] - x[1])[0] : null; if (fav && (window.AGON_P || {}).huntPref) { l.hp = Object.assign({}, l.hp || {}); l.hp[fav[0]] = huntPref(l, fav[0]) + 0.2 * (fav[1] - huntPref(l, fav[0])); } }
