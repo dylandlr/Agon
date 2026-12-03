@@ -1906,6 +1906,9 @@ for (const k of STONES) BOUL.add(k);
 const WALLS = new Set(), FLOORS = new Set(), BLOCK = new Set(), BEDS = [];
 // drawn floors and room furniture: a room's floor, rug, bench and bed are drawn once every wall of that room stands (they exist for the sim as soon as the room opens); applyCamp keeps these in step
 const FLOORVIS = new Set(), CAMPDONE = {};
+// craftFurn (opt-in AGON_P.craftFurn): furniture is built piece by piece like walls, not conjured by a tech. FURNB holds the
+// keys of pieces that stand (every piece when the flag is off); a piece's key is its tile plus fs (storage), fc (carpentry) or fb (bed).
+const FURNB = new Set(), CRAFTF = () => !!(window.AGON_P || {}).craftFurn;
 const ck = ([x, y]) => key(x + OX, y + OY);
 const doors = new Set(CAMP.D.map(ck));
 for (const t of CAMP.W) WALLS.add(ck(t));
@@ -2683,6 +2686,17 @@ for (const o of SCENERY) { if (o.grp !== 'shelter' || !o.outer) continue; const 
 for (const o of OBJS) { if ((o.grp === 'shelter' || o.grp === 'bedding') && o.hit) { const [x, y] = tileOf(o.hit[0], o.hit[1]).split(',').map(Number), g = campGrp(x, y); if (g) o.grp = o.grp === 'bedding' ? (g === 'annex' ? 'annex' : 'bedding') : (g === 'preannex' && o.kind === 'door') ? 'annex' : g; } }
   for (let i = s0; i < SCENERY.length; i++) SCENERY[i]._ca = 1;
   for (let i = o0; i < OBJS.length; i++) OBJS[i]._ca = 1;
+  // each piece of furniture art carries its piece key (fk), so it is drawn only once that piece is built
+  const sfx = { storage: 'fs', carpentry: 'fc' }, PK = new Set(furnPieces(BEDSL).map((q) => q.k));
+  const tagAt = (o, px, py) => { const sx = sfx[o.grp]; if (!sx) return; const k = Math.floor((px + 8) / TS) + ',' + Math.floor((py + 8) / TS) + ',' + sx; if (PK.has(k)) o.fk = k; };
+  for (let i = s0; i < SCENERY.length; i++) { const o = SCENERY[i], m = /left: (-?\d+)px; top: (-?\d+)px/.exec(o.outer || ''); if (m && !o.wks) tagAt(o, +m[1], +m[2]); }
+  for (let i = o0; i < OBJS.length; i++) { const o = OBJS[i]; if (o.kind === 'furniture' && o.hit) tagAt(o, o.hit[0], o.hit[1]); else if (o.kind === 'bed') { const b = BEDSL[+String(o.key).split(':')[1]]; if (b) o.fk = b[0] + ',' + b[1] + ',fb'; } }
+}
+function furnPieces(beds) {
+  const L = [], add = (arr, g, sx) => { for (const [x, y] of arr) L.push({ k: x + ',' + y + ',' + sx, g, x, y }); };
+  add(CRATES, 'storage', 'fs'); add(SHELVES, 'storage', 'fs'); add(BARRELS, 'storage', 'fs');
+  add(TABLE, 'carpentry', 'fc'); add(STOOLS, 'carpentry', 'fc'); add(BENCH, 'carpentry', 'fc'); add(beds || BEDS_ALL, 'bedding', 'fb');
+  return L;
 }
 buildCampArt(WALLS, DOORS, BEDS);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -2822,7 +2836,7 @@ RIVALS.forEach((rv, ri) => {
 // ---- sun shadows come from each object's own shadow shape, drawn under the objects and shifted by the sun
 const SHADOWS = [];
 const shapeSt = (q) => 'position: absolute; left: ' + Math.round(q[0]) + 'px; top: ' + Math.round(q[1]) + 'px; width: ' + Math.round(q[2]) + 'px; height: ' + Math.round(q[3]) + 'px; border-radius: ' + (q[4] || '0') + '; background: #1c110b';
-for (const o of OBJS) if (o.sh) SHADOWS.push({ style: shapeSt(o.sh), grp: o.grp, _ca: o._ca });
+for (const o of OBJS) if (o.sh) SHADOWS.push({ style: shapeSt(o.sh), grp: o.grp, _ca: o._ca, fk: o.fk });
 // ---- textured tiles, built once. Every mark is a hard-edged flat shape; no blur.
 const FLOWER = ['#ede9e1', '#d4c63c', '#e08a78', '#9cc4ee'];
 const inB = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
@@ -2987,6 +3001,7 @@ for (const k of [...CAMPK, ...RUG]) { const [x, y] = k.split(',').map(Number); i
 const CAMPON = { fire: true, shelter: true, bedding: true, storage: true, carpentry: true, annex: true, preannex: false }; for (let i = 0; i < NROOM; i++) CAMPON['room' + i] = true;
 const BUILD_T = (window.AGON_P && window.AGON_P.buildT) || 120, TILESX = TILES.slice(); // ticks per room of building once shelter is known
 const DOORS_ALL = DOORS.slice(), BEDS_ALL = BEDS.slice(), FURN_BLK = { fire: [HEARTH], storage: [...CRATES, ...SHELVES, ...BARRELS], carpentry: [...TABLE, ...STOOLS, ...BENCH] };
+for (const q of furnPieces()) FURNB.add(q.k);   // every piece stands until applyCamp says otherwise (craftFurn)
 // r52: move the colony's camp to a new anchor. Worldgen stays where it was (terrain, lakes,
 // plots, cleared ground, ramps); what moves is the colony's own layout — blueprint sets,
 // furniture, doors, windows, beds — rebuilt in place around (nx, ny) so every closure that
@@ -3109,7 +3124,7 @@ function replanCamp(P) {
   // the one-time passes the art got at load: scenery defaults, sun shadows, light heights
   for (const o of SCENERY) if (o._ca) sceneryPost(o);
   for (let i = SHADOWS.length - 1; i >= 0; i--) if (SHADOWS[i]._ca) SHADOWS.splice(i, 1);
-  for (const o of OBJS) if (o._ca) { objPost(o); if (o.sh) SHADOWS.push({ style: shapeSt(o.sh), grp: o.grp, _ca: 1 }); }
+  for (const o of OBJS) if (o._ca) { objPost(o); if (o.sh) SHADOWS.push({ style: shapeSt(o.sh), grp: o.grp, _ca: 1, fk: o.fk }); }
   CAMPDIST = null; CAMPR0 = null; campSig = ''; covCache = null; covSig = null;
 }
 let campSig = '';
@@ -3148,10 +3163,13 @@ function campTodo(built) {
   // finished room kept roofing it instead of walking to the next room's walls, because the build act
   // takes the nearest queued tile — measured in r41 as wall completion halving, 8/24 to 4/24.
   // Enclosing the whole camp before roofing any of it is also the sensible order facing a storm.
-  if (wq.length) return wq;
+  // craftFurn: a piece goes on the list once its tech is known and its room's walls stand (or it has no room)
+  const fq = [];
+  if (CRAFTF()) for (const q of furnPieces()) { if (built.has(q.k) || !CAMPON[q.g]) continue; const g2 = campGrp(q.x, q.y); if (g2 && !CAMPDONE[g2]) continue; fq.push(q.k); }
+  if (wq.length) return fq.length ? wq.concat(fq) : wq;
   const rq = [];
   for (const k of campRoof0()) { if (built.has(k)) continue; const [x, y] = k.split(',').map(Number), g = campGrp(x, y); if (g && CAMPON[g]) rq.push(k); }
-  return rq;
+  return fq.length ? rq.concat(fq) : rq;
 }
 function applyCamp(st) {
   const P = window.AGON_P || {}, full = st.disc !== 'emergent' || P.fullCamp, T = (st.store && st.store.techs) || [];
@@ -3221,8 +3239,9 @@ function applyCamp(st) {
   if (!(window.AGON_P || {}).noroof) for (const k of campRoof0()) { const [x, y] = k.split(',').map(Number), g = campGrp(x, y); if (g && on[g] && (full || BUILT.has(k))) ROOF.add(k); }
   for (const k of CAMPK) { const [x, y] = k.split(',').map(Number); if (x >= 0 && y >= 0 && x < W && y < H) TILESX[y * W + x] = tileOn(k) && (!CAMPF0.has(k) || FLOORVIS.has(k)) ? TILES[y * W + x] : TILES0[y * W + x]; }   // a room's boards show once its walls stand, like its furniture
   DOORS.length = 0; for (const d of DOORS_ALL) { const k = key(d.x, d.y); if (!CAMPK.has(k) || (ANXDK.has(k) ? on.annex : tileOn(k))) DOORS.push(d); }
-  BEDS.length = 0; for (const b of BEDS_ALL) { const k = key(b[0], b[1]); if (ANXK.has(k) ? on.annex : on.bedding) BEDS.push(b); }
-  for (const g in FURN_BLK) for (const [x, y] of FURN_BLK[g]) { if (on[g]) BLOCK.add(key(x, y)); else BLOCK.delete(key(x, y)); }
+  FURNB.clear(); { const cr = CRAFTF() && !full; for (const q of furnPieces()) if (!cr || BUILT.has(q.k)) FURNB.add(q.k); }
+  BEDS.length = 0; for (const b of BEDS_ALL) { const k = key(b[0], b[1]); if ((ANXK.has(k) ? on.annex : on.bedding) && FURNB.has(k + ',fb')) BEDS.push(b); }
+  for (const g in FURN_BLK) { const sx = g === 'storage' ? ',fs' : g === 'carpentry' ? ',fc' : null; for (const [x, y] of FURN_BLK[g]) { if (on[g] && (!sx || FURNB.has(key(x, y) + sx))) BLOCK.add(key(x, y)); else BLOCK.delete(key(x, y)); } }
   return true;
 }
 // ---- smooth terrain: grass, forest and water are traced as organic outlines (marching edges + corner cutting) instead of tile-sized colour blocks
@@ -3484,12 +3503,12 @@ function groundTarget(x, y) {
 const resolveT = (o, s) => typeof o.lines === 'function' ? { ...o, lines: o.lines(s) } : o;
 function findTarget(s, k) {
   if (k.startsWith('g:')) { const [x, y] = k.slice(2).split(',').map(Number); return groundTarget(x, y); }
-  const o = dynTargets(s).concat(OBJS.filter((q) => !q.grp || CAMPON[q.grp])).find((q) => q.key === k);
+  const o = dynTargets(s).concat(OBJS.filter((q) => (!q.grp || CAMPON[q.grp]) && (!q.fk || FURNB.has(q.fk)))).find((q) => q.key === k);
   return o ? resolveT(o, s) : null;
 }
 function hitTest(s, px, py) {
   let best = null;
-  for (const q of dynTargets(s).concat(OBJS.filter((q) => !q.grp || CAMPON[q.grp]))) {
+  for (const q of dynTargets(s).concat(OBJS.filter((q) => (!q.grp || CAMPON[q.grp]) && (!q.fk || FURNB.has(q.fk))))) {
     const [x, y, w, h] = q.hit;
     if (px < x || px > x + w || py < y || py > y + h) continue;
     if (q.ell && ((px - x - w / 2) / (w / 2)) ** 2 + ((py - y - h / 2) / (h / 2)) ** 2 > 1) continue;
@@ -3831,7 +3850,7 @@ const NOTILE = { style: 'visibility: hidden' };
     for (const i of out) TER[i] = 1; grassN += out.length; if (out.length) _TG = null; return out;
   };
   const applyGrass = (list) => { let n = 0; for (const i of list || []) if (TER[i] === 0) { TER[i] = 1; n++; } grassN += n; if (n) _TG = null; return n; };
-  return { campTodo, ROOF, campCov, campRoof0, reanchorCamp, migSite, pickHouse, replanCamp, nroom: () => NROOM, anchor: () => [CAX, CAY], grassSpread, applyGrass, FLOWER, WALLMATS, wallMatFor, TILESX, campSig: () => campSig, campGrp, ANX, NROOM, TERSW: () => [SOILB[0], GRASSB[0], FORESTC, '#7b7164', '#3d7292', '#8c8174', '#2a211a', '#2a211a', '#d9461a', '#2a1f3a', SANDC, '#e4eef4', '#6d6256', '#0d0907', '#bfe3f2', '#8a7c68'], doorParts, RAMPS, seaBed, seaFloorInner, SEATM, isSea, seaAdj, seaDepth, nearSea, hasSea: () => !!SEAM, LITH, CAVE_AT, DOORS, CAMPON, CAMPDONE, applyCamp, TILES0, syncNames, coatBg, LOWLIGHT: (MAC ? MAC.temp : 11 + 1.6 * B.t) < 9, poolOf: () => { faunaW(); return POOL; }, fish0: () => { const o = {}; for (const q of AMB.fish) o[q.k] = (o[q.k] || 0) + 2.5; return o; }, waterN: (() => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (terAt(x, y) === 4 && !isSea(x, y)) n++; return n; })(), seaN: (() => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isSea(x, y)) n++; return n; })(), mar0: () => marInit(), zoneN: () => ZONEN, waterAt: (x, y) => terAt(x, y) === 4, kindSuit, BIOMEK, SC, EDGE, faunaPickW, faunaPick, faunaTile, MINI_COL, SANDF: (x, y) => SANDF(x, y), SNOWF: (x, y) => SNOWF(x, y), OX, OY, CAMP, SCENERY, TILE, TORDER, GRID, COVB, GTH, FTH, FERTN, FRICH, FGRAV, MWAT, veilUri, CRUB, CSND: CAVES.CSND, CDEPTH: CAVES.CDEPTH, CAVE_AT, CAVE_IN, caveUri, NOTILE, terrGroups, waterTile, MUT, SUBST, applyMut, GEN_DEFAULT, GP, WIND, windF, windAt, terrInner, waterMaskInner, shoreMaskInner, BIOME, RIVER, FORDS, OASES, STONES, RIVALS, RIVAL_PROPS, OX, OY, rs, inCamp, CAMPC, LAKES, isLake, MASS, HILLS, ELEV, elevAt, bandAt, elevM, TER, terAt, CAVES, BOUL, WALLS, FLOORS, BLOCK, BEDS, doors, sh2, TABLE, CRATES, HEARTH, STOOLS, SHELVES, BENCH, BARRELS, RUG, WINDOWS, DOORS, doorOpen, blocked, waterAdj, bfs, stepGrade, STEPT, hull, LAMP, shadowPath, occLayers, svgUri, darker, svgBg, CI, lobesOf, canopy, star, poly, pineSvg, deadSvg, bushSvg, rockSvg, BIRD, bflySvg, FISH, spr, SPRITE_CSS, OBJS, addObj, SCENERY, TREE, bgCss, fl, doorParts, GLYPH, statusesOf, injuriesOf, fightTag, msgKeyOf, pfx, fxOf, EMBERS, bedParts, SHADOWS, shapeSt, FLOWER, inB, nearWater, TILES, BANDC, topoInner, TERN, gradeOf, tileLines, inPoly, ANK, ASZ, LHT, ALH, PLH, DLH, CANOPY_LH, ABB, AFT, pawnBox, animalBox, bushBox, dynTargets, groundTarget, resolveT, findTarget, hitTest, AMB, makeWorld, WPX, HPX, MINI_COL, MINI_URI, W, H, FORM, mkAnimal, mkAgent, mkChild, MTN };
+  return { campTodo, ROOF, campCov, campRoof0, reanchorCamp, migSite, pickHouse, replanCamp, FURNB, furnPieces, nroom: () => NROOM, anchor: () => [CAX, CAY], grassSpread, applyGrass, FLOWER, WALLMATS, wallMatFor, TILESX, campSig: () => campSig, campGrp, ANX, NROOM, TERSW: () => [SOILB[0], GRASSB[0], FORESTC, '#7b7164', '#3d7292', '#8c8174', '#2a211a', '#2a211a', '#d9461a', '#2a1f3a', SANDC, '#e4eef4', '#6d6256', '#0d0907', '#bfe3f2', '#8a7c68'], doorParts, RAMPS, seaBed, seaFloorInner, SEATM, isSea, seaAdj, seaDepth, nearSea, hasSea: () => !!SEAM, LITH, CAVE_AT, DOORS, CAMPON, CAMPDONE, applyCamp, TILES0, syncNames, coatBg, LOWLIGHT: (MAC ? MAC.temp : 11 + 1.6 * B.t) < 9, poolOf: () => { faunaW(); return POOL; }, fish0: () => { const o = {}; for (const q of AMB.fish) o[q.k] = (o[q.k] || 0) + 2.5; return o; }, waterN: (() => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (terAt(x, y) === 4 && !isSea(x, y)) n++; return n; })(), seaN: (() => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isSea(x, y)) n++; return n; })(), mar0: () => marInit(), zoneN: () => ZONEN, waterAt: (x, y) => terAt(x, y) === 4, kindSuit, BIOMEK, SC, EDGE, faunaPickW, faunaPick, faunaTile, MINI_COL, SANDF: (x, y) => SANDF(x, y), SNOWF: (x, y) => SNOWF(x, y), OX, OY, CAMP, SCENERY, TILE, TORDER, GRID, COVB, GTH, FTH, FERTN, FRICH, FGRAV, MWAT, veilUri, CRUB, CSND: CAVES.CSND, CDEPTH: CAVES.CDEPTH, CAVE_AT, CAVE_IN, caveUri, NOTILE, terrGroups, waterTile, MUT, SUBST, applyMut, GEN_DEFAULT, GP, WIND, windF, windAt, terrInner, waterMaskInner, shoreMaskInner, BIOME, RIVER, FORDS, OASES, STONES, RIVALS, RIVAL_PROPS, OX, OY, rs, inCamp, CAMPC, LAKES, isLake, MASS, HILLS, ELEV, elevAt, bandAt, elevM, TER, terAt, CAVES, BOUL, WALLS, FLOORS, BLOCK, BEDS, doors, sh2, TABLE, CRATES, HEARTH, STOOLS, SHELVES, BENCH, BARRELS, RUG, WINDOWS, DOORS, doorOpen, blocked, waterAdj, bfs, stepGrade, STEPT, hull, LAMP, shadowPath, occLayers, svgUri, darker, svgBg, CI, lobesOf, canopy, star, poly, pineSvg, deadSvg, bushSvg, rockSvg, BIRD, bflySvg, FISH, spr, SPRITE_CSS, OBJS, addObj, SCENERY, TREE, bgCss, fl, doorParts, GLYPH, statusesOf, injuriesOf, fightTag, msgKeyOf, pfx, fxOf, EMBERS, bedParts, SHADOWS, shapeSt, FLOWER, inB, nearWater, TILES, BANDC, topoInner, TERN, gradeOf, tileLines, inPoly, ANK, ASZ, LHT, ALH, PLH, DLH, CANOPY_LH, ABB, AFT, pawnBox, animalBox, bushBox, dynTargets, groundTarget, resolveT, findTarget, hitTest, AMB, makeWorld, WPX, HPX, MINI_COL, MINI_URI, W, H, FORM, mkAnimal, mkAgent, mkChild, MTN };
 }
 // ---- tier link: planet cell -> region map -> local window. Each tier is generated from the one above it.
 const PLANETS = {}, MACROS = {};
@@ -5524,9 +5543,9 @@ class Component extends DCLogic {
     // founders' kit (experiment switch AGON_P.startCloth = tick-0 hide cloak for each adult): a naked founder dropped at -30 C dies in a day, which the tests cannot tell apart from a failure of the colonists' own decisions
     if ((window.AGON_P || {}).startCloth && s.tick < 2) { const av = {}; for (const k of A.MAT_ORDER) av[k] = 9; for (const a of agents) if (!a.fac && !a.gear.clothing) { const m = A.pickMats('clothing', 'cloak', av); if (m) a.gear = { ...a.gear, clothing: A.craftStats('clothing', 'cloak', m, A.qualityOf((a.trained || 0) / YEAR, 0.5)) }; } }
     // how much food the camp can keep: 8 per living colonist (16 at least), doubled once they know storage; a winter costs each colonist about 8 units, so a full store is one winter for everyone
-    const storeCapN = ((window.AGON_P || {}).storeCap) || Math.max(16, 8 * s.agents.filter((q) => q.alive && !q.fac).length) * (((s.store || {}).techs || []).includes('storage') ? 2 : 1);
+    const storeCapN = ((window.AGON_P || {}).storeCap) || Math.max(16, 8 * s.agents.filter((q) => q.alive && !q.fac).length) * (((s.store || {}).techs || []).includes('storage') && (!(window.AGON_P || {}).craftFurn || [...this.E.FURNB].some((k) => k.endsWith(',fs'))) ? 2 : 1);   /* craftFurn: storage keeps more only once a crate, shelf or barrel is built */
     // the camp water store: skins and gourds filled at the water and carried home, 2 a head (doubled with storage); anyone who fills a skin brings a second one back, so every water trip stocks the camp and winter drinking rarely means a trip at all
-    const waterCapN = Math.max(4, 2 * s.agents.filter((q) => q.alive && !q.fac).length) * (((s.store || {}).techs || []).includes('storage') ? 2 : 1);
+    const waterCapN = Math.max(4, 2 * s.agents.filter((q) => q.alive && !q.fac).length) * (((s.store || {}).techs || []).includes('storage') && (!(window.AGON_P || {}).craftFurn || [...this.E.FURNB].some((k) => k.endsWith(',fs'))) ? 2 : 1);   /* craftFurn: storage keeps more only once a crate, shelf or barrel is built */
     const disc = s.disc === 'emergent' ? 'emergent' : 'preset', iK = s.intelK ?? 1, techs = disc === 'preset' ? A.TECH.map((t) => t.key) : store.techs, wellOn = (window.__WELLON = !(window.AGON_P || {}).noWell && (disc === 'preset' ? !!(window.AGON_P || {}).wellPreset : (store.techs.includes('wells') || !!(window.AGON_P || {}).wellForce))), known = disc === 'preset' ? Object.keys(A.SCHEM) : A.schemOf(techs), carryCap = CARRY_CAP + A.techFx(techs, 'carry'), techSkill = A.techFx(techs, 'skill');
     let animals = s.animals.map((a) => ({ ...a }));
     let bushes = s.bushes.map((b) => ({ ...b }));
@@ -6870,7 +6889,7 @@ class Component extends DCLogic {
         else { const ripe = plots.some((q) => q.g >= 1); const res = moveTo(a, (x, y) => plots.some((q) => q.x === x && q.y === y && (ripe ? q.g >= 1 : tillable(q, a)))); act = res === 'moved' ? 'move' : 'idle'; }
       } else if (G === 'build' && !a.fac && BUILDQ.length) {
         if (window.__BS) window.__BS.chose = (window.__BS.chose || 0) + 1;
-        const mk = BUILDMAT[store.wallMat || 'wattle'];
+        const mk = BUILDMAT[store.wallMat || 'wattle'], FMAT = { fb: ['fiber', 'hide', 'fur'], fs: ['wood', 'fiber'], fc: ['wood', 'stone'] }, mkOf = (k) => { const sx = k.split(',')[2]; if (!sx) return mk; let b = FMAT[sx][0]; for (const m of FMAT[sx]) if ((store.mats[m] || 0) > (store.mats[b] || 0)) b = m; return b; }, btk = (k) => (k.split(',').length > 2 ? 5 : (BUILDTICKS[store.wallMat || 'wattle'] || 6));   // furniture (craftFurn keys x,y,f*): a bed is a fibre or hide bedroll, storage is crates or baskets, a table or bench is wood or stone; whichever the colony has most of
         if (!BUILDT) {
           // legacy: a segment appears in the tick a builder stands beside it
           const near = BUILDQ.map((k) => { const [x, y] = k.split(',').map(Number); return { k, x, y, d: cheb(a, { x, y }) }; }).sort((p, q) => p.d - q.d)[0];
@@ -6891,7 +6910,7 @@ class Component extends DCLogic {
           // its segment completes, is orphaned, or its owner dies. Shared-segment work is the
           // cooperation rung of a later tech round. AGON_P.nobsolo opts out (shared accrual).
           const bo = BSOLO ? (store.bown || (store.bown = {})) : null;
-          for (const k in bp) if (!BUILDQ.includes(k)) { if (window.__BD) window.__BD.push({ ev: 'cancel', k, pr: +bp[k].toFixed(2), tick: s.tick, qLen: BUILDQ.length, q0: BUILDQ.slice(0, 4), built: BUILTS.has(k) }); store.mats[mk] = (store.mats[mk] || 0) + 1; delete bp[k]; if (bo) delete bo[k]; } // camp plan moved on: drop the orphan and return its committed material (refunded in the current wall material — close enough for the rare churn case)
+          for (const k in bp) if (!BUILDQ.includes(k)) { if (window.__BD) window.__BD.push({ ev: 'cancel', k, pr: +bp[k].toFixed(2), tick: s.tick, qLen: BUILDQ.length, q0: BUILDQ.slice(0, 4), built: BUILTS.has(k) }); store.mats[mkOf(k)] = (store.mats[mkOf(k)] || 0) + 1; delete bp[k]; if (bo) delete bo[k]; } // camp plan moved on: drop the orphan and return its committed material (refunded in the current wall material — close enough for the rare churn case)
           if (bo) for (const k in bo) { if (!(k in bp)) { delete bo[k]; continue; } const own = s.agents.find((q) => q.id === bo[k]); if (!own || !own.alive || own.fac) delete bo[k]; }
           // CREW (r64): a warm, willing agent may JOIN another's project instead of opening
           // their own. The pair's rate is a relationship property: warmth and patience raise
@@ -6911,8 +6930,8 @@ class Component extends DCLogic {
           const near = BUILDQ.map((k) => { const [x, y] = k.split(',').map(Number); const jq = joinQ(k); return { k, x, y, jq, d: cheb(a, { x, y }) + (jq ? (jq >= 1.2 ? 0 : 1.5) : 0), st: bp[k] !== undefined, mine: bp[k] !== undefined && (!bo || bo[k] === a.id) }; })
             .filter((p) => !bo || !(p.k in bo) || bo[p.k] === a.id || p.jq > 0) // another agent's claim only as a willing crew-mate
             .sort((p, q) => (q.mine ? 1 : 0) - (p.mine ? 1 : 0) || p.d - q.d)[0]; // finish own started work first, then nearest claimable
-          if (near && near.d <= 1 && (near.st || (store.mats[mk] || 0) > BUILDKEEP)) {
-            if (!near.st) { store.mats[mk] -= 1; bp[near.k] = 0; if (window.__BD) window.__BD.push({ ev: 'start', k: near.k, tick: s.tick, qLen: BUILDQ.length }); }
+          if (near && near.d <= 1 && (near.st || (store.mats[mkOf(near.k)] || 0) > BUILDKEEP)) {
+            if (!near.st) { store.mats[mkOf(near.k)] -= 1; bp[near.k] = 0; if (window.__BD) window.__BD.push({ ev: 'start', k: near.k, tick: s.tick, qLen: BUILDQ.length }); }
             const own2 = crewOwn(near.k);
             if (bo && !own2) bo[near.k] = a.id;
             if (own2) {
@@ -6923,13 +6942,13 @@ class Component extends DCLogic {
               // else alive (the choice pool), for the crews-form-along-warmth permutation test.
               if (window.__CJ) { const pk = a.id + '>' + own2.id + '@' + near.k; window.__CJ.seen = window.__CJ.seen || {}; if (!window.__CJ.seen[pk]) { window.__CJ.seen[pk] = 1; window.__CJ.push({ t: tick, j: a.id, o: own2.id, w: +relW(a, own2).toFixed(3), q: +q2.toFixed(2), ws: agents.filter((z) => z.alive && !z.fac && z.id !== a.id && z.id !== own2.id).map((z) => +relW(a, z).toFixed(3)) }); } }
               const ownerHere = cheb(own2, { x: near.x, y: near.y }) <= 1 && own2.act === 'build';
-              bp[near.k] = Math.max(0, bp[near.k] + (CREWF ? (ownerHere ? q2 - 1 : q2 * 0.5) : (q2 - 1)) / (BUILDTICKS[store.wallMat || 'wattle'] || 6));
+              bp[near.k] = Math.max(0, bp[near.k] + (CREWF ? (ownerHere ? q2 - 1 : q2 * 0.5) : (q2 - 1)) / btk(near.k));
               if (q2 < 0.95 && tick % 40 === 17) { // friction: they work against each other, and both feel it
                 a.relc = a.relc || {}; own2.relc = own2.relc || {};
                 if (GRUDGE) { affront(a, own2, 0.05, 'work'); affront(own2, a, 0.05, 'work'); } else { a.relc[own2.id] = Math.max(-2, (a.relc[own2.id] || 0) - 0.02); own2.relc[a.id] = Math.max(-2, (own2.relc[a.id] || 0) - 0.02); }
                 if (r() < 0.35) log.push({ t: tick, text: a.id + ' and ' + own2.id + ' get in each other\'s way at the wall', kind: 'info' });
               }
-            } else bp[near.k] += 1 / (BUILDTICKS[store.wallMat || 'wattle'] || 6);
+            } else bp[near.k] += 1 / btk(near.k);
             if (bp[near.k] >= 1 - 1e-9) {
               delete bp[near.k]; if (bo) delete bo[near.k]; if (!Object.keys(bp).length) { delete store.bprog; if (store.bown) delete store.bown; }
               BUILTS.add(near.k); builtAdded = true;
@@ -7519,7 +7538,7 @@ class Component extends DCLogic {
     const POPS = { eat: ['Eating', '#e8c987'], drink: ['Drinking', '#7cacdf'], hunt: ['Hunting', '#e0956a'], craft: ['Crafting', '#d4c63c'], gather: ['Gathering', '#7fbf8e'], sleep: ['Zzz', '#aea69a'], angry: ['Angry!', '#e0786a'], social: ['Chatting', '#e08aa8'], idea: ['Idea!', '#ffd23f'], flee: ['Running!', '#e0956a'] };
       const hpCol = (h) => (h > 0.6 ? '#7fbf8e' : h > 0.3 ? '#e8c63c' : '#e0786a');
     // see-through ghosts: a pawn standing behind a tall prop (tree canopy, rock) is drawn a second time on top at 45% so it never vanishes. Props are indexed once per world in 96px cells.
-    const OG = (() => { const E = this.E; if (this._og && this._og.E === E && this._og.sh === E.campSig()) return this._og; const g = { E, sh: E.campSig(), cells: new Map() }, re = /left: (-?\d+)px; top: (-?\d+)px; width: (\d+)px; height: (\d+)px; z-index: (-?\d+)/; for (const o of E.SCENERY || []) { if (!o.outer || (o.grp && !E.CAMPON[o.grp])) continue; const m = re.exec(o.outer); if (!m) continue; const w = +m[3], h = +m[4]; if (h < 40 || w < 24) continue; const L = +m[1] + w * 0.18, R = +m[1] + w * 0.82, T = +m[2] + h * 0.1, B = +m[2] + h * 0.9, it = [L, T, R, B, +m[5]]; for (let cx = Math.floor(L / 96); cx <= Math.floor(R / 96); cx++) for (let cy = Math.floor(T / 96); cy <= Math.floor(B / 96); cy++) { const k = cx + ',' + cy; (g.cells.get(k) || g.cells.set(k, []).get(k)).push(it); } } return (this._og = g); })();
+    const OG = (() => { const E = this.E; if (this._og && this._og.E === E && this._og.sh === E.campSig()) return this._og; const g = { E, sh: E.campSig(), cells: new Map() }, re = /left: (-?\d+)px; top: (-?\d+)px; width: (\d+)px; height: (\d+)px; z-index: (-?\d+)/; for (const o of E.SCENERY || []) { if (!o.outer || (o.grp && !E.CAMPON[o.grp]) || (o.fk && E.FURNB && !E.FURNB.has(o.fk))) continue; const m = re.exec(o.outer); if (!m) continue; const w = +m[3], h = +m[4]; if (h < 40 || w < 24) continue; const L = +m[1] + w * 0.18, R = +m[1] + w * 0.82, T = +m[2] + h * 0.1, B = +m[2] + h * 0.9, it = [L, T, R, B, +m[5]]; for (let cx = Math.floor(L / 96); cx <= Math.floor(R / 96); cx++) for (let cy = Math.floor(T / 96); cy <= Math.floor(B / 96); cy++) { const k = cx + ',' + cy; (g.cells.get(k) || g.cells.set(k, []).get(k)).push(it); } } return (this._og = g); })();
     const occluded = (a) => { if (!a.alive) return false; const L = a.x * TS + 10, R = a.x * TS + 38, T = a.y * TS + 4, B = a.y * TS + 44, pz = a.y * TS + 42, seen = new Set(); let cov = 0; for (let cx = Math.floor(L / 96); cx <= Math.floor(R / 96); cx++) for (let cy = Math.floor(T / 96); cy <= Math.floor(B / 96); cy++) { const l = OG.cells.get(cx + ',' + cy); if (!l) continue; for (const it of l) { if (it[4] <= pz || seen.has(it)) continue; seen.add(it); const w = Math.min(R, it[2]) - Math.max(L, it[0]), h = Math.min(B, it[3]) - Math.max(T, it[1]); if (w > 0 && h > 0) cov = Math.max(cov, w * h / ((R - L) * (B - T))); } } return cov >= 0.3; };
     // Event grammar (UI Phase 4): the defection walk-out. A colonist who defects keeps walking, now as
     // a rival; for a day (50 ticks) they carry "leaving for <camp>" in ember and a dashed trail runs
@@ -7613,7 +7632,7 @@ class Component extends DCLogic {
     const occ = [];
     if (fireOn) for (const d of DOORS) if (!doorOpen(s, d)) occ.push({ r: [d.x * TS, d.y * TS, TS, TS], ht: DLH[0], op: DLH[1] });
     if (fireOn) for (const o of OBJS) {
-      if (o.grp && !E0.CAMPON[o.grp]) continue;
+      if ((o.grp && !E0.CAMPON[o.grp]) || (o.fk && !E0.FURNB.has(o.fk))) continue;
       if (o.kind === 'mountain') continue; // rock faces are far from the hearth and tile-shaped occluders read as stray squares
       // DAGFIX (r69): until 'openings' is known the plan's window tiles are solid wall, so they
       // block hearth light at full wall height too — a solid-wall colony is darker indoors.
@@ -8371,7 +8390,7 @@ class Component extends DCLogic {
       dockCls: 'dock' + (s.dockOpen ? ' open' : ''), dockOpen: !!s.dockOpen, toggleDock: () => this.setState({ dockOpen: !s.dockOpen }), dockArrow: s.dockOpen ? 'v' : '^', dockSummary: 'Tick ' + s.tick + ' · ' + (s.playing ? 'playing ' + s.speed + 'x' : 'paused'),
       onLeave: () => { this._pd = null; this._mq = null; { const ov = document.getElementById('agon-marq'); if (ov) ov.remove(); } if (this.state.hover) this.setState({ hover: null }); },
       onWorldClick: (e) => { if (this.state.armed) { const q0 = evPt(e); if (q0) giveOrder(this.state.sel, { goal: 'goto', x: Math.max(0, Math.min(W - 1, Math.floor(q0[0] / TS))), y: Math.max(0, Math.min(H - 1, Math.floor(q0[1] / TS))) }); return; } if (this._dragged) { this._dragged = false; return; } if (this.state.msel && this.state.msel.length) this.setState({ msel: [] }); if (this.state.inspect === false) return; const q = evPt(e); if (!q) return; const t = hitTest(this.state, q[0], q[1]); if (t.key === this.state.pin) { this.setState({ pin: null }); return; } const patch = { pin: t.key }; if (t.kind === 'pawn') patch.sel = t.idx; this.setState(patch); },
-      tiles, props: SCENERY.filter((o) => (!o.tk || !burntSet.has(o.tk)) && (!o.grp || (o.wks ? E0.CAMPON[o.grp] : E0.CAMPDONE[o.grp] ?? E0.CAMPON[o.grp])) && (!o.wks || o.wks.every((q) => E0.WALLS.has(q))) && (!o.mat || o.mat === wallMatNow)) /* a wall is drawn when that wall stands, not when its room is opened: rooms used to appear whole while their walls were still being raised */.concat(RIVAL_PROPS, bushes, plotProps, carcProps, beds, covers, doorsP, wellP, tallyP, tentProps, fireProps, shelfIcons).filter(inV).flatMap((o) => {
+      tiles, props: SCENERY.filter((o) => (!o.tk || !burntSet.has(o.tk)) && (!o.fk || E0.FURNB.has(o.fk)) && (!o.grp || (o.wks ? E0.CAMPON[o.grp] : E0.CAMPDONE[o.grp] ?? E0.CAMPON[o.grp])) && (!o.wks || o.wks.every((q) => E0.WALLS.has(q))) && (!o.mat || o.mat === wallMatNow)) /* a wall is drawn when that wall stands, not when its room is opened: rooms used to appear whole while their walls were still being raised */.concat(RIVAL_PROPS, bushes, plotProps, carcProps, beds, covers, doorsP, wellP, tallyP, tentProps, fireProps, shelfIcons).filter(inV).flatMap((o) => {
         // window ladder (r62 carpentry rung; r69 DAGFIX adds the openings rung below it):
         // no 'openings' tech -> the plan's window tile is SOLID WALL; openings without
         // carpentry -> plain wall with a crude lashed opening (dark gap behind stick bars);
@@ -8430,7 +8449,7 @@ class Component extends DCLogic {
           if (a2) out.push({ style: 'position: absolute; left: ' + (a2.x * TS + TS / 2 - 27) + 'px; top: ' + (a2.y * TS + TS / 2 - 27) + 'px; width: 54px; height: 54px; border-radius: 50%; border: 3px solid var(--signal-yellow); z-index: 9999; pointer-events: none; opacity: 0; animation: agjpulse 0.8s ease-out 2' }); }
         return out; })(),
       fireGlow: E0.CAMPON.fire ? ring(130, 0.05, LM.darkness, ms, false) : 'display: none', fireGlow2: E0.CAMPON.fire ? ring(70, 0.07, LM.darkness, ms, true) : 'display: none',
-      shadows: !this.optGet('shadows', true) ? [] : SHADOWS.filter((o) => !o.grp || E0.CAMPON[o.grp]).concat(entShadows, s.bushes.map((b) => ({ style: shapeSt(bushBox(b).sh) }))),
+      shadows: !this.optGet('shadows', true) ? [] : SHADOWS.filter((o) => (!o.grp || E0.CAMPON[o.grp]) && (!o.fk || E0.FURNB.has(o.fk))).concat(entShadows, s.bushes.map((b) => ({ style: shapeSt(bushBox(b).sh) }))),
       mtnShadowStyle: mtnShadowStyle,
       shadowLayer: 'position: absolute; left: 0; top: 0; width: ' + WPX + 'px; height: ' + HPX + 'px; z-index: 5; pointer-events: none; opacity: ' + q04(shOp) + '; transform: translate(' + Math.round(shX / 2) * 2 + 'px, ' + Math.round(shY / 2) * 2 + 'px)',
       dayStyle: 'position: absolute; left: 0; top: 0; width: ' + WPX + 'px; height: ' + HPX + 'px; pointer-events: none; z-index: 59; background: #f0a050; mix-blend-mode: multiply; opacity: ' + q04(warm * 0.3) + (warm * 0.3 < 0.005 ? '; display: none' : ''),
