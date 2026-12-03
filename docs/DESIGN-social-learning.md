@@ -599,3 +599,6 @@ Intelligence-scaled learning (Dyl: "smarter colonist should get better learning 
 AGON_P.noIqLearn; factor = intel clamped 0.4..2, 1 = old rate: danger/safety beliefs (harm rate capped 0.9), apprentice
 gain, word strength, hunting preference. Already intel-scaled before: discovery, observation, being taught, reading,
 social-behaviour Q-learning, the personal habit layer (rate and decision noise). 24-world measurement pending.
+Intelligence-scaled learning, 24 worlds vs the crafted default: alive 326 -> 326 (t 0.0, 12 worse / 10 better),
+starvation 390 -> 352, thirst 16 -> 21, extinctions forest 3 and alpine 21 (2-3 survivors before). Kept as a requested
+behaviour, not a survival fix. ref_rules.json is now this run (the current default).
