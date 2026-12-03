@@ -381,6 +381,24 @@ body.agon-paused *{animation-play-state:paused !important}
   </div>
 
 
+  <!-- in-game menu: top-right button, also Esc. Routes to the main menu's own screens (save, load, new, settings) and can exit to the title screen. -->
+  <sc-if value="{{gmShow}}" hint-placeholder-val="{{ true }}">
+    <div data-panel="GameMenu" style="position: absolute; top: 10px; right: 12px; z-index: 390; display: flex; flex-direction: column; align-items: flex-end; gap: 6px">
+      <button onClick="{{gmTog}}" aria-expanded="{{gmOpen}}" aria-haspopup="menu" title="Game menu (Esc)" style="{{gmBtn}}">&#9776; Menu</button>
+      <sc-if value="{{gmOpen}}" hint-placeholder-val="{{ false }}">
+        <div role="menu" aria-label="Game menu" style="width: 248px; padding: 8px; border-radius: 6px; border: 1px solid var(--border-strong); background: rgba(14,10,7,0.97); box-shadow: 0 10px 28px rgba(0,0,0,0.55); display: flex; flex-direction: column; gap: 4px">
+          <div style="padding: 2px 6px 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink-muted)">PAUSED &middot; TICK {{gmTick}}</div>
+          <sc-for list="{{gmItems}}" as="gi" hint-placeholder-count="8"><button role="menuitem" onClick="{{gi.go}}" style="{{gi.style}}">{{gi.label}}</button></sc-for>
+          <sc-if value="{{gmExit}}" hint-placeholder-val="{{ false }}">
+            <div style="margin-top: 4px; padding: 8px; border-radius: 4px; border: 1px solid #c0533a; background: rgba(192,83,58,0.12); display: flex; flex-direction: column; gap: 6px">
+              <div style="font-size: 12px; line-height: 16px; color: var(--ink)">Exit to the main menu? Anything since your last save will be lost.</div>
+              <sc-for list="{{gmExitBtns}}" as="ge" hint-placeholder-count="3"><button onClick="{{ge.go}}" style="{{ge.style}}">{{ge.label}}</button></sc-for>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
   <!-- main menu -->
   <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
     <div data-panel="Menu" style="position: absolute; inset: 0; z-index: 400; background: #0e0a07 radial-gradient(ellipse at 50% 35%, #34261c 0%, #0e0a07 75%); display: flex; flex-direction: column; overflow: hidden">
@@ -4259,7 +4277,38 @@ class Component extends DCLogic {
   optSet(k, v) { try { const o = JSON.parse(localStorage.getItem('agon.opts') || '{}'); o[k] = v; localStorage.setItem('agon.opts', JSON.stringify(o)); } catch (e) { } }
   menuCfg() { const c = this.state.mcfg; if (c) return c; const S = SCENARIOS.band; return { scn: 'band', diff: 'normal', biome: '', size: this.state.size || 'medium', n: S.n, food: S.food, rivals: S.rivals, seed: '1', tech: 'bare', roster: [], gp: {}, opts: { spring: true, forage: true, riparian: true, cloth: false, farm: false, solid: false }, forestSlow: 0.4, speed: 1, sel: 0 }; }
   menuSet(patch) { const c = Object.assign({}, this.menuCfg(), patch); this.setState({ mcfg: c }); }
+  gmView() {
+    const s = this.state, item = 'width: 100%; min-height: 34px; padding: 6px 10px; text-align: left; border-radius: 4px; border: 1px solid transparent; background: transparent; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer';
+    const it = (label, go, extra) => ({ label, go, style: item + ';' + (extra || '') });
+    const btn = (label, go, c) => ({ label, go, style: 'width: 100%; min-height: 30px; border-radius: 4px; border: 1px solid ' + c + '; background: rgba(0,0,0,0.35); color: ' + c + '; font-size: 12px; font-weight: 700; cursor: pointer' });
+    return {
+      gmShow: !s.menuOpen, gmOpen: !!s.gmOpen, gmExit: !!s.gmExit, gmTick: s.tick, gmTog: () => this.gmTog(),
+      gmBtn: 'min-height: 32px; padding: 0 14px; border-radius: 5px; border: 1px solid ' + (s.gmOpen ? '#ffd23f' : 'var(--border-strong)') + '; background: rgba(14,10,7,0.9); color: ' + (s.gmOpen ? '#ffd23f' : 'var(--ink)') + '; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.4)',
+      gmItems: s.gmOpen ? [
+        it('Resume', () => this.gmResume(), ' color: #ffd23f;'),
+        it('Save game', () => this.gmTo('save')),
+        it('Load game', () => this.gmTo('load')),
+        it('New colony', () => this.gmTo('new')),
+        it('Video settings', () => this.gmTo('settings', { setTab: 'graphics' })),
+        it('Audio settings', () => this.gmTo('settings', { setTab: 'audio' })),
+        it('Game settings', () => this.gmTo('settings', { setTab: 'game' })),
+        it('Exit to main menu', () => this.setState({ gmExit: true }), ' color: #e0866f; border-top: 1px solid var(--border-strong); border-radius: 0 0 4px 4px; margin-top: 4px;'),
+      ] : [],
+      gmExitBtns: s.gmExit ? [btn('Save and exit', () => this.exitToMain(true), '#ffd23f'), btn('Exit without saving', () => this.exitToMain(false), '#e0866f'), btn('Cancel', () => this.setState({ gmExit: false }), 'var(--ink-muted)')] : [],
+    };
+  }
   menuGo(screen) { this.setState({ menuScreen: screen, menuOpen: true }); }
+  // ---- in-game menu (top-right / Esc): opening pauses; Resume restores the previous play state
+  gmTog() { const s = this.state; if (s.gmOpen) this.gmResume(); else this.setState({ gmOpen: true, gmExit: false, gmWas: !!s.playing, playing: false }); }
+  gmResume() { this.setState({ gmOpen: false, gmExit: false, playing: !!this.state.gmWas }); }
+  gmTo(screen, patch) { this.setState(Object.assign({ gmOpen: false, gmExit: false, playing: false }, patch || {})); if (screen === 'new') this.menuNew(); else this.menuGo(screen); }
+  exitToMain(save) {
+    if (save && !this.saveGame('s' + Date.now().toString(36), 'Before exit · tick ' + this.state.tick)) { this.setState({ saveMsg: 'Save failed: nothing was exited' }); return; }
+    // a fresh world at tick 0 behind the menu = no game in progress (the main menu then offers New colony first and no Resume)
+    this.setState({ gmOpen: false, gmExit: false, playing: false, site: null, mcfg: null });
+    this.setWorld(undefined, undefined, undefined, 1 + Math.floor(Math.random() * 9998));
+    this.setState({ playing: false, menuOpen: true, menuScreen: 'main' });
+  }
   menuNew() { const c = Object.assign({}, this.menuCfg(), { seed: String(1 + Math.floor(Math.random() * 9998)), roster: [], sel: 0 }); this.setState({ mcfg: c, menuScreen: 'scenario', menuOpen: true }); }
   menuDiffPatch(c, dk, scn) {
     const D = MENU_DIFF[dk] || MENU_DIFF.normal, S = SCENARIOS[scn || c.scn] || SCENARIOS.band, gp = Object.assign({}, c.gp || {});
@@ -4833,7 +4882,7 @@ class Component extends DCLogic {
       const loop = (now) => { fr.push([now, now - last]); last = now; while (fr.length && now - fr[0][0] > 5000) fr.shift(); if (now - t0 > 400) { t0 = now; const n = fr.length, span = n > 1 ? fr[n - 1][0] - fr[0][0] : 1, mx = fr.reduce((m, q) => Math.max(m, q[1]), 0), slow = fr.filter((q) => q[1] > 50).length; el.textContent = 'fps ' + (n > 1 ? (1000 * (n - 1) / span).toFixed(0) : '-') + '  worst ' + mx.toFixed(0) + ' ms  slow(>50ms) ' + slow + '\n' + Math.round(window.devicePixelRatio * 100) + '% dpr  ' + innerWidth + 'x' + innerHeight + '  tick ' + this.state.tick; } this._fpsRaf = requestAnimationFrame(loop); };
       this._fpsRaf = requestAnimationFrame(loop);
     };
-    this._kd = (e) => { if (this.state.rebind) { if (['shift', 'control', 'alt', 'meta'].includes(e.key.toLowerCase())) return; e.preventDefault(); e.stopPropagation(); if (e.key !== 'Escape') this.setKey(this.state.rebind, e.key.toLowerCase()); this.setState({ rebind: '' }); return; } if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(), KB = this.keymap(); if (e.shiftKey && k === 'f') { this._fpsToggle(); return; } if (e.key === 'Escape' && this.state.menuOpen) { if (this.state.menuScreen !== 'main') this.setState({ menuScreen: 'main' }); else if (this.state.tick > 0) this.setState({ menuOpen: false }); return; } if (e.key === 'Escape' && !(this.state.msel && this.state.msel.length)) { this.setState({ menuOpen: true, menuScreen: 'main' }); return; } if (e.key === 'Escape' && this.state.msel && this.state.msel.length) { this.setState({ msel: [] }); return; } if (k === KB.pause) { e.preventDefault(); if (!e.repeat) { if (document.activeElement && document.activeElement.blur && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); this.setState({ playing: !this.state.playing }); } return; } const PNL = { [KB.inspector]: 'Inspector', [KB.tools]: 'Tools', [KB.log]: 'Log', [KB.map]: 'Map' }; if (PNL[k]) { const n = PNL[k]; this._pp[n] = { ...(this._pp[n] || {}), hide: !(this._pp[n] && this._pp[n].hide) }; if (!this._pp[n].hide) { for (const ex of ['Tools', 'Log', 'Inspector']) if (ex !== n) this._pp[ex] = { ...(this._pp[ex] || {}), hide: true }; } applyPP(); return; } if ([KB.up, KB.down, KB.left, KB.right, KB.zoomOut, KB.zoomIn].includes(k)) { this._keys.add(k); e.preventDefault(); } };
+    this._kd = (e) => { if (this.state.rebind) { if (['shift', 'control', 'alt', 'meta'].includes(e.key.toLowerCase())) return; e.preventDefault(); e.stopPropagation(); if (e.key !== 'Escape') this.setKey(this.state.rebind, e.key.toLowerCase()); this.setState({ rebind: '' }); return; } if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase(), KB = this.keymap(); if (e.shiftKey && k === 'f') { this._fpsToggle(); return; } if (e.key === 'Escape' && this.state.menuOpen) { if (this.state.menuScreen !== 'main') this.setState({ menuScreen: 'main' }); else if (this.state.tick > 0) this.setState({ menuOpen: false }); return; } if (e.key === 'Escape' && !(this.state.msel && this.state.msel.length)) { const t = e.target; if (!(t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) this.gmTog(); return; } /* Esc opens / closes the in-game menu (it used to jump straight to the full-screen main menu) */ if (e.key === 'Escape' && this.state.msel && this.state.msel.length) { this.setState({ msel: [] }); return; } if (k === KB.pause) { e.preventDefault(); if (!e.repeat) { if (document.activeElement && document.activeElement.blur && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); this.setState({ playing: !this.state.playing }); } return; } const PNL = { [KB.inspector]: 'Inspector', [KB.tools]: 'Tools', [KB.log]: 'Log', [KB.map]: 'Map' }; if (PNL[k]) { const n = PNL[k]; this._pp[n] = { ...(this._pp[n] || {}), hide: !(this._pp[n] && this._pp[n].hide) }; if (!this._pp[n].hide) { for (const ex of ['Tools', 'Log', 'Inspector']) if (ex !== n) this._pp[ex] = { ...(this._pp[ex] || {}), hide: true }; } applyPP(); return; } if ([KB.up, KB.down, KB.left, KB.right, KB.zoomOut, KB.zoomIn].includes(k)) { this._keys.add(k); e.preventDefault(); } };
     this._ku = (e) => { if (e.key === ' ' && !typing(e)) e.preventDefault(); this._keys.delete(e.key.toLowerCase()); };
     this._kb = () => this._keys.clear();
     window.addEventListener('keydown', this._kd); window.addEventListener('keyup', this._ku); window.addEventListener('blur', this._kb);
@@ -8129,6 +8178,7 @@ class Component extends DCLogic {
       onUp: (e) => { this._pd = null; const mq = this._mq; this._mq = null; const ov = document.getElementById('agon-marq'); if (ov) ov.remove(); if (!mq || !mq.on || mq.x1 === undefined) return; const xa = Math.min(mq.x0, mq.x1), xb = Math.max(mq.x0, mq.x1), ya = Math.min(mq.y0, mq.y1), yb = Math.max(mq.y0, mq.y1), st = this.state; const hit = []; st.agents.forEach((a, i) => { if (!a.alive || a.fac) return; const px = a.x * TS + 24, py = a.y * TS + 30; if (px >= xa && px <= xb && py >= ya && py <= yb) hit.push(i); }); const set = mq.shift ? Array.from(new Set((st.msel || []).concat(hit))) : hit; this._dragged = true; this.setState({ msel: set, sel: set.length ? (set.includes(st.sel) ? st.sel : set[0]) : st.sel }); },
       onWheel: (e) => { if (e.preventDefault) e.preventDefault(); if (this._sat.m > 0.002 || (e.deltaY > 0 && zk <= 1.01 && window.AgonMacro && s.pcell)) { this._sat.wheel(e); return; } const q = evPt(e); if (q) { const zt = this._zm && this._zm.raf ? this._zm.k : zk; this.zoomTo(zt * Math.max(1 / 1.4, Math.min(1.4, Math.pow(1.0017, -e.deltaY))), q[0], q[1]); } },
       zoomIn: () => setZoom(zk * 1.4, ...cenW()), zoomOut: () => setZoom(zk / 1.4, ...cenW()), zoomReset: () => this.setState({ zoom: 1, panX: 0, panY: 0, follow: false }), followTog: () => { if (this.state.follow) { this.setState({ follow: false, panX: zpx, panY: zpy }); return; } const k2 = Math.max(zk, 2.4); this.setState({ follow: true, zoom: k2 }); }, followOn: !!s.follow, followTxt2: s.follow ? 'Stop' : 'Follow', followTxt: s.follow ? 'Following ' + sel.id + ' (click to stop)' : 'Follow ' + sel.id, followBtn: tbtn(!!s.follow), followSmall: 'position: absolute; z-index: 5; right: 6px; top: 6px; min-height: 22px; padding: 0 7px; border-radius: 11px; border: 1px solid #1c110b; font-size: 11px; line-height: 20px; font-weight: 700; background: ' + (s.follow ? '#d4c63c' : 'rgba(48,35,27,0.9)') + '; color: ' + (s.follow ? '#1c110b' : 'var(--ink)'),
+      ...this.gmView(),
       menuOpen: !!s.menuOpen, mm: s.menuOpen ? this.menuView() : { steps: [], mainBtns: [], scns: [], scnFacts: [], diffs: [], diffFacts: [], biomes: [], sizes: [], techs: [], slots: [], cTraits: [], cGenes: [], saves: [], gps: [], opts: [], speeds: [], forest: {}, food: {}, rivals: {}, cn: {}, auto: {} }, menuTog: () => this.setState({ menuOpen: true, menuScreen: 'main' }), quickSave: () => { const ok = this.saveGame('quick', 'Quick save'); this.setState({ log: [...this.state.log, { t: this.state.tick, text: ok ? 'Quick saved' : 'Quick save failed (storage full?)', kind: 'info' }].slice(-5) }); }, quickLoad: () => { if (!this.loadGame('quick')) this.setState({ log: [...this.state.log, { t: this.state.tick, text: 'No quick save to load', kind: 'info' }].slice(-5) }); }, biomeTint, biomes, biomeNote: this.E.BIOME.note.split('.')[0], nb, pl, reloadWorld: () => this.reloadWorld(),
       // dev drawer (redesign Phase 0): worldgen + debug tools live behind the hammer, collapsed by default
       devOpen: !!s.devOpen, toggleDev: () => this.setState({ devOpen: !this.state.devOpen }), devBtnBg: s.devOpen ? 'rgba(216,164,59,0.25)' : 'transparent', regionOpen: !!s.regionOpen, regionBtn: tbtn(!!s.regionOpen), regionTog: () => this.setState({ regionOpen: !this.state.regionOpen, areaOpen: false, planetOpen: false, workOpen: false }), rg, areaOpen: !!s.areaOpen, areaBtn: tbtn(!!s.areaOpen), areaTog: () => this.goTier(this.state.areaOpen ? 0 : 1, true), ar, planetOpen: !!s.planetOpen, planetBtn: tbtn(!!s.planetOpen), planetTog: () => this.setState({ planetOpen: !this.state.planetOpen, areaOpen: false, regionOpen: false, workOpen: false }),
