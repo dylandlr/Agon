@@ -528,3 +528,15 @@ personality and looks (so names) from the map stream: A01 was one person per slo
 founder seed (window.__AGON_FSEED, set before makeWorld; personality and looks re-rolled after the map's draws so the map
 is unchanged). Two colony seeds on one map: different names, traits, intelligence and personality; same 46 bushes and 44
 animals; references MATCH (founder seed 0).
+
+## 31. Colony-planned house: design (Dyl chose "the colony plans as it grows")
+Constraints found: CAMP is generated at engine build from the MAP seed and cached per map; the camp clearing follows THIS
+plan's footprint (CAMPPTS / campDist), inside a fixed oval window (local x 7..23, y 3..15); the hearth (burning from tick
+0) is part of the plan; ~250 references read plan-derived sets (WALLS, FLOORS, doors, BEDS, TABLE, BENCH, ROOMX, NROOM,
+CAMPW0/F0/K, CAMPBOX, wall SCENERY and furniture OBJS).
+Phase 1, replan at shelter (no walls exist yet): inputs from the colony: beds from band size; hall vs rooms from mean
+sociability (pers[1]); a storage room from prudence (pers[7]); placement and details from the colony seed. ~40 candidate
+plans from the existing generator, each shifted so its hearth sits on the burning fire; keep those inside the camp
+window and off water / boulders / blocking terrain; pick the best match to the colony; rebuild every plan-derived
+structure in place (sets cleared and refilled, wall art and furniture regenerated, clearing recomputed).
+Phase 2: the next room opens when sleepers outnumber beds, not only on carpentry + markmaking.
