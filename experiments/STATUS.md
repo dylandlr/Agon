@@ -126,7 +126,7 @@ forager alone: 570. 02's `s0` here is at 20M; at 10M it was 366 living ticks per
 8. **Policies depend on their randomness:** greedy (most likely action) play is worse than sampling
    in every condition; in 01 it is no better than random (lifespan 187–212).
 9. **A partial dose of group reward is enough (05, 3 seeds, 10M).** Living ticks per death by α
-   (seed means): 0 → 304, 0.25 → 1,105, 0.5 → 1,735, 0.75 → 1,454, 1 → 956. Strikes per 1,000
+   (seed means): 0 → 303, 0.25 → 1,105, 0.5 → 1,735, 0.75 → 1,454, 1 → 956. Strikes per 1,000
    agent-ticks fall 18 → 3.3 → 1.0 → 0.3 → 0.3, violence 61% → 17% → 5% → under 1%. 0.5 beats 0.25
    and 1 by more than the seed range; 0.5 and 0.75 cannot be separated. Two of three α = 1 seeds
    were still improving at 10M; one extended to 20M rose from 773 to 1,326 (thirst deaths 57% → 18%),

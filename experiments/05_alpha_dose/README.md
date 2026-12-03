@@ -152,7 +152,7 @@ two 10M runs (`alpha000_s0`, 02's `s1`); alpha = 1's seeds 0 and 1 are 04's runs
 
 | alpha | Living ticks per death | Mean | Range | Strikes per 1,000 | Deaths by violence | Worlds with a survivor |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0 | 288 / 319 | 304 | 31 | 20.9 / 15.6 | 69% / 52% | 28% / 16% |
+| 0 | 288 / 319 | 303 | 31 | 20.9 / 15.6 | 69% / 52% | 28% / 16% |
 | 0.25 | 922 / 1,302 / 1,090 | 1,105 | 380 | 4.2 / 1.8 / 3.8 | 21% / 10% / 19% | 34% / 50% / 44% |
 | 0.5 | 1,731 / 1,544 / 1,930 | **1,735** | 386 | 1.2 / 0.7 / 1.2 | 5% / 4% / 6% | 53% / 41% / 63% |
 | 0.75 | 1,150 / 1,618 / 1,595 | 1,454 | 468 | 0.5 / 0.2 / 0.2 | 1% / 0% / 1% | 34% / 63% / 44% |
@@ -161,7 +161,7 @@ two 10M runs (`alpha000_s0`, 02's `s1`); alpha = 1's seeds 0 and 1 are 04's runs
 Seed means of other measures, alpha 0 / 0.25 / 0.5 / 0.75 / 1:
 - Global reward per world-day: −0.67 / 0.25 / 0.61 / 0.49 / 0.14.
 - Individuals alive at year end: 3% / 13% / 25% / 20% / 9%.
-- Deaths by thirst: 14% / 6% / 8% / 19% / 42%.
+- Deaths by thirst: 13% / 6% / 8% / 19% / 42%.
 - Predators deterred per 1,000: 0.41 / 1.05 / 1.25 / 1.28 / 1.19 (random 0.80).
 - Winter huddling: 0% / 72% / 90% / 87% / 78%. Time in company: 47% / 95% / 98% / 96% / 93%.
 - Gifts per 1,000: 0.06 / 0.98 / 0.25 / 0.52 / 1.15 (range within an alpha up to 1.28).
