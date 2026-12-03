@@ -566,3 +566,19 @@ Phase 1 results (8 colonies, 3000 ticks, flag on; 6 on temperate 21 with colony 
 - Open: beds, crates, shelves and table still show when their tech is known even if their room has no walls; colonists
   already sleep in those beds, so hiding them is a design choice, not a drawing fix. Outline variety is capped by the
   cleared ground; more would need colonists to clear land for their house.
+
+## 32. Crafted furniture (Dyl: "they shouldn't just appear as the tech is discovered. it needs to be crafted too")
+Built (opt-in AGON_P.craftFurn): beds, crates, shelves, barrels, table, stools and bench are build jobs (keys x,y,fb|fs|fc in
+store.built) worked like a wall segment, from whichever of their materials the colony has most of (bed: fibre/hide/fur;
+storage: wood/fibre; carpentry: wood/stone; wood-only built nothing in 9000 ticks on a colony that never gathers wood). A
+piece is drawn, blocks its tile and works (bed to sleep in; storage doubling food and water keep) only once built. Queued
+once its tech is known and its room's walls stand. Flag off: speed_check MATCH.
+24 worlds, alive (reference 342, starvation 352, thirst 8):
+- craftFurn 299 (t -2.0, 14 worse / 7 better), starvation 376, thirst 15.
+- + craftCap (storage capacity not gated) 305: storage is not the cost.
+- + craftLast (furniture only after every wall and roof) 296: interleaving is not the cost.
+- + craftFreeBeds (beds still appear with the tech) 326 (t -0.6): late beds are most of the cost (later rooms' beds
+  waited for those rooms' walls, which open only with carpentry + markmaking).
+- + craftBedAny (bedrolls need no walls, 2 ticks, no material reserve) 311 (t -1.4), starvation 386, thirst 19.
+Every crafted arm raises starvation by 20-34 deaths, free beds included: building furniture costs food time on top of
+the systemic famine (section 27). Stopped after 4 rounds; not made default. Decision for Dyl.
