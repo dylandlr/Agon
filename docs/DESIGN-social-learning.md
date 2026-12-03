@@ -502,3 +502,19 @@ colony lacks: laying in food before winter as a colony decision; folded into the
 ## 29. Decision-driven systems (Dyl, 2026-12-03)
 Chosen: houses planned by the colony as it grows; language as words that spread socially; tech opening varying with the
 environment. Order by risk: language (additive, own random stream), hunting preference, tech opening, house planning.
+
+## 30. Language and hunting, first builds (2026-12-03)
+Language: there was already a colony-wide SIGN layer (about 20 fixed glyph meanings such as hunger, the camp, "leads to",
+coined in conversation). New: spoken WORDS. Colonists coin words in their own tongue (art.js coinWord) for foods eaten,
+animals hunted and crafts learned; every talk passes a word, adopted more readily from a friend, until the colony shares
+one (naming game); children inherit with 8% copying error (driftWord); camps borrow at 6% of contacts. Own random stream,
+state in s.lang: references still MATCH. Same map, two colony seeds: 0 of 10-15 colony words shared; our camp vs its rival
+neighbour: 5 of 13 / 8 of 12 shared (borrowing). Inspector: Words (gold = the colony's word).
+Hunting: preference per species = personality (bold + fierce lean to big game) + kills (+0.4, others x0.95) + teaching
+(learner moves 20% toward the teacher's favourite). 24 worlds: alive 316 vs 342 (-1.1 / world, sd 4.9), starvation 352 ->
+377. Test bug found: the state keeps only the last 5 log lines per tick and diversity.py sampled every 25 ticks, so every
+log-derived diversity number (hunts, fights) was undercounted; fixed (read every tick) and rerun queued, with an
+AGON_P.nearPrey comparison and 8 biomes for the tech-opening question.
+Tech opening: experiments use materials at hand (wood, stone, fibre, flame are everywhere); environment-specific paths are
+gated on events (spearfishing: 3 fishing trips, tactics: 14 hunts), and bare-hand fishing succeeds ~2.5% per try (pole
+16%, spear 13%), so the fishing path is locked behind itself.

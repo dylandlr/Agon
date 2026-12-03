@@ -12,7 +12,7 @@ EXTRA = json.loads(os.environ.get('AGON_EXTRA', '{}'))
 JS = """(T) => { const g = window.__agon, E = g.E, logs = [], tech = []; let seenT = -1, prevTech = [];
   for (let i = 0; i < T; i++) { g.advance(); const s = g.state, st = s.store || {};
     for (const t of (st.techs || [])) if (!prevTech.includes(t)) tech.push([t, s.tick]); prevTech = (st.techs || []).slice();
-    if (i % 25 === 24 || i === T - 1) { for (const l of (s.log || [])) if (l.t > seenT) logs.push([l.t, l.text, l.kind || '']); seenT = s.tick; } }
+    for (const l of (s.log || [])) if (l.t === s.tick) logs.push([l.t, l.text, l.kind || '']); }   // the state keeps only the last 5 lines: read this tick's every tick
   const s = g.state, st = s.store || {}, ours = s.agents.filter((a) => !a.fac), alive = ours.filter((a) => a.alive);
   const rel = []; for (const a of alive) for (const id in (a.relc || {})) if (a.id < id && a.relc[id] >= 0.5) rel.push([a.id, id, +a.relc[id].toFixed(2)]);
   const tongues = {}; for (const a of alive) tongues[a.tongue] = (tongues[a.tongue] || 0) + 1;
