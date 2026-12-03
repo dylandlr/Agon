@@ -446,3 +446,23 @@ Birth brake (AGON_P.birthBrake, off by default, no extra random draws): birth ch
 colonist / 2), our colony only. Panel running.
 House drawing: a room's floor and furniture are drawn once all its walls stand (they exist for the sim at room open); a
 door is drawn once a wall beside it stands. The storage rug and plank floor are a standalone area, unchanged.
+
+## 26. Why colonies feel deterministic: code audit (2026-12-02)
+What decides each system's outcome, from the code:
+1. Colony random stream: FIXED. this.rng = mulberry(99) in the constructor and in setWorld (Main ~4164, ~4763): every
+   colony on every map drew one identical decision sequence, so the same map replayed the same colony. Fixed: real
+   games draw a fresh seed (state.rseed, kept in saves); harnesses keep 99 unless AGON_P.rseed is set.
+2. House design: MAP-SEED TEMPLATE. CAMP (Main ~1273) generates 1-3 rooms, widths, height, doors, beds and every
+   furniture position from mulberry(SEED...) at world build. Colonists never design; they only build the queued
+   tiles (campTodo, nearest tile first). Same map = same house, whatever the colony is like.
+3. Object placement: MAP-SEED TEMPLATE. Hearth, table, shelves, crates, stools, barrels, bench, rug are fixed in the
+   same CAMP plan; crop plots are generated with the map (makeWorld ~3648).
+4. Technology: DECISION-DRIVEN by design. LORE (art.js ~1600) unlocks each tech from accumulated experience patterns
+   (verb x material, or event counts such as 14 hunts) behind fixed prerequisites. Variety depends on what colonists
+   do; early needs (fire, cooking, binding, shelter) likely push every colony the same way first. To measure.
+5. Hunting: STATE-DRIVEN, NO PREFERENCE. A hunter takes the NEAREST eligible animal (Main ~6631). No species preference
+   by personality, culture or experience.
+6. Social: STATE-DRIVEN. relc ties grow from contact and events; varies with positions and history. To measure.
+7. Language: ABSENT. Each colonist gets one of 4 fixed name phonologies (tongue) at birth, inherited from the mother.
+   No words, no drift, no dialects.
+Measured test: tools/brains/diversity.py (same map x 6 colony seeds, and 6 maps).
