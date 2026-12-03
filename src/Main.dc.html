@@ -3506,6 +3506,8 @@ function mkAgent(i, x, y, r, ln) {
   const mq = mulberry(ROV0 && ROV0.qs ? ROV0.qs + 17 : 900 + i * 13 + FS * 104729), fm = A.rollMutations(mq, 0.02); let gm = g; for (const k of fm) gm = A.applyMutation(gm, k); Object.assign(g, gm);
   const id = 'A' + String(i + 1).padStart(2, '0');
   const ag = { id, x, y, fx: 1, build, sz, trained: Math.floor((1 + r() * 5) * YEAR), dtick: -1, sat: 0.6 + r() * 0.4, hyd: 0.6 + r() * 0.4, ene: 0.7 + r() * 0.3, hea: 1, blood: 1, wn: [], mis: {}, mal: 0, dehy: 0, hypo: 0, heat: 0, tox: 0, infS: 0, cons: 1, mov: 1, man: 1, pain: 0, dn: 0, stress: 0, san: +(0.8 + r() * 0.2).toFixed(2), hap: +(0.55 + r() * 0.3).toFixed(2), inj: 0, age: build === 'child' ? Math.floor(800 + r() * 2400) : adult, alive: true, temp: 0, infection: 0, act: 'idle', cause: '', bub: '', bubT: 0, bed: i < BEDS.length ? i : -1, g, ap: [r(), r(), r(), r(), r()], held: 'none', inv: { tool: i % 4 === 0 || i % 5 === 2, berries: i % 3, water: 0.5 + (i * 37 % 45) / 100 }, pers: [r(), r(), r(), r(), r(), r(), r(), r()], th: [0.2, 0.15, 0.1, 0.1, 0.1, 0.1, 0.1, 0.15], thS: [0, 0, 0, 0, 0, 0, 0, 0], thN: 0, mats: {}, gear: {}, muts: fm };
+  // personality and looks (and so the name) re-rolled from the founder seed; the map's own draws above are still consumed, so the map is unchanged
+  if (FS) { const fq = mulberry(FS * 31337 + i * 101); ag.pers = ag.pers.map(() => fq()); ag.ap = ag.ap.map(() => fq()); }
   if (ROV0 && ROV0.ap) ag.ap = ROV0.ap.slice();
   // traits (RimWorld-style): 1 to 3, no conflicting pairs; personality offsets applied once
   const nT = 1 + Math.floor(q() * 2.4), traits = [], ROV = (((window.AGON_P || {}).roster || [])[i]) || null;
@@ -6081,11 +6083,11 @@ class Component extends DCLogic {
        colonists start leaning to big game, timid and gentle ones to small; every kill strengthens that species and fades the rest; teaching
        passes the teacher's favourite quarry on, so a colony can grow a hunting culture. AGON_P.nearPrey restores nearest-first. */
     const huntPref = (a, k) => { const v = (a.hp || {})[k]; if (v !== undefined) return v; const p = a.pers || []; return ((SPX[k] || { szc: 2 }).szc - 2.5) * (((p[0] ?? 0.5) + (p[4] ?? 0.5)) - 1) * 0.8; };
-    const huntScore = (a, q) => cheb(a, q) - ((window.AGON_P || {}).nearPrey ? 0 : 2 * huntPref(a, q.k));
-    const huntLearn = (a, k) => { const hp = a.hp = Object.assign({}, a.hp || {}); for (const o in hp) if (o !== k) hp[o] *= 0.95; hp[k] = Math.min(3, huntPref(a, k) + 0.4); };
+    const huntScore = (a, q) => cheb(a, q) - ((window.AGON_P || {}).huntPref ? 2 * huntPref(a, q.k) : 0);   // opt-in: measured no change in hunting mixes (0.75 either way), slight survival cost
+    const huntLearn = (a, k) => { if (!(window.AGON_P || {}).huntPref) return; const hp = a.hp = Object.assign({}, a.hp || {}); for (const o in hp) if (o !== k) hp[o] *= 0.95; hp[k] = Math.min(3, huntPref(a, k) + 0.4); };
     const teach = (a, b) => {
       langTalk(a, b); langTalk(b, a);
-      { const [t, l] = (a.hp && Object.keys(a.hp).length >= (b.hp ? Object.keys(b.hp).length : 0)) ? [a, b] : [b, a]; const fav = t.hp ? Object.entries(t.hp).sort((x, y) => y[1] - x[1])[0] : null; if (fav && !(window.AGON_P || {}).nearPrey) { l.hp = Object.assign({}, l.hp || {}); l.hp[fav[0]] = huntPref(l, fav[0]) + 0.2 * (fav[1] - huntPref(l, fav[0])); } }
+      { const [t, l] = (a.hp && Object.keys(a.hp).length >= (b.hp ? Object.keys(b.hp).length : 0)) ? [a, b] : [b, a]; const fav = t.hp ? Object.entries(t.hp).sort((x, y) => y[1] - x[1])[0] : null; if (fav && (window.AGON_P || {}).huntPref) { l.hp = Object.assign({}, l.hp || {}); l.hp[fav[0]] = huntPref(l, fav[0]) + 0.2 * (fav[1] - huntPref(l, fav[0])); } }
       const ma = lmem(a), mb = lmem(b); if (ma === mb) return;
       const [sp, li, spA, liA] = ma.perf >= mb.perf ? [ma, mb, a, b] : [mb, ma, b, a];
       if (Object.keys(sp.q).length < 8) return;

@@ -518,3 +518,13 @@ AGON_P.nearPrey comparison and 8 biomes for the tech-opening question.
 Tech opening: experiments use materials at hand (wood, stone, fibre, flame are everywhere); environment-specific paths are
 gated on events (spearfishing: 3 fishing trips, tactics: 14 hunts), and bare-hand fishing succeeds ~2.5% per try (pole
 16%, spear 13%), so the fishing path is locked behind itself.
+Rerun with the log read every tick (6 colony seeds on temperate21, 20-64 kills per colony): hunting-mix similarity between
+colonies 0.75 with nearest-first and 0.75 with preferences. Preference only breaks ties among animals already in reach, so
+it rarely changes the choice; the mix is what lives near camp (bison, boar, rabbit). Made opt-in (AGON_P.huntPref).
+Tech opening across 8 biomes (one colony seed): 3 distinct first-five sets of 8; fire always first; biome shows mostly in
+when wells and storage come.
+Founders (fixed): intelligence, genes, traits and mutations came from mulberry(500 + i*7) / mulberry(900 + i*13), and
+personality and looks (so names) from the map stream: A01 was one person per slot everywhere. Now drawn from the colony's
+founder seed (window.__AGON_FSEED, set before makeWorld; personality and looks re-rolled after the map's draws so the map
+is unchanged). Two colony seeds on one map: different names, traits, intelligence and personality; same 46 bushes and 44
+animals; references MATCH (founder seed 0).
