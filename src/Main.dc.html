@@ -6069,8 +6069,15 @@ class Component extends DCLogic {
       return m.cur;
     };
     const learnDie = (a) => { const m = this._Q[a.id]; if (m && m.last) lupd(m, -2, null); };
+    /* hunting preference (Dyl 2026-12-03: hunts from real decisions). A hunter weighs its taste for a species against the walk: bold and fierce
+       colonists start leaning to big game, timid and gentle ones to small; every kill strengthens that species and fades the rest; teaching
+       passes the teacher's favourite quarry on, so a colony can grow a hunting culture. AGON_P.nearPrey restores nearest-first. */
+    const huntPref = (a, k) => { const v = (a.hp || {})[k]; if (v !== undefined) return v; const p = a.pers || []; return ((SPX[k] || { szc: 2 }).szc - 2.5) * (((p[0] ?? 0.5) + (p[4] ?? 0.5)) - 1) * 0.8; };
+    const huntScore = (a, q) => cheb(a, q) - ((window.AGON_P || {}).nearPrey ? 0 : 2 * huntPref(a, q.k));
+    const huntLearn = (a, k) => { const hp = a.hp = Object.assign({}, a.hp || {}); for (const o in hp) if (o !== k) hp[o] *= 0.95; hp[k] = Math.min(3, huntPref(a, k) + 0.4); };
     const teach = (a, b) => {
       langTalk(a, b); langTalk(b, a);
+      { const [t, l] = (a.hp && Object.keys(a.hp).length >= (b.hp ? Object.keys(b.hp).length : 0)) ? [a, b] : [b, a]; const fav = t.hp ? Object.entries(t.hp).sort((x, y) => y[1] - x[1])[0] : null; if (fav && !(window.AGON_P || {}).nearPrey) { l.hp = Object.assign({}, l.hp || {}); l.hp[fav[0]] = huntPref(l, fav[0]) + 0.2 * (fav[1] - huntPref(l, fav[0])); } }
       const ma = lmem(a), mb = lmem(b); if (ma === mb) return;
       const [sp, li, spA, liA] = ma.perf >= mb.perf ? [ma, mb, a, b] : [mb, ma, b, a];
       if (Object.keys(sp.q).length < 8) return;
@@ -6663,7 +6670,7 @@ class Component extends DCLogic {
       } else if (G ? (G === 'eat' || G === 'hunt') : needE) {
         const here = bushes.find((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b));
         const nearTable = TABLE.some(([tx, ty]) => cheb(a, { x: tx, y: ty }) <= 1);
-        const prey = a.huntBan > tick ? null : ((G === 'hunt' || (a.sat < 0.35 && (a.gear.weapon || !kb(a).some((q) => q.food >= 1))) || a.gear.weapon) && (G === 'hunt' || a.sat < 0.35 || a.wp.hunt > 0)) ? animals.filter((q) => !q.dead && !q.own && AK[q.k].role === 'prey' && SPX[q.k].szc >= 2 && cheb(a, q) <= (G === 'hunt' ? 10 : a.gear.weapon && a.gear.weapon.reach >= 5 ? 5 : 4)).sort((x, y) => cheb(a, x) - cheb(a, y))[0] : null;
+        const prey = a.huntBan > tick ? null : ((G === 'hunt' || (a.sat < 0.35 && (a.gear.weapon || !kb(a).some((q) => q.food >= 1))) || a.gear.weapon) && (G === 'hunt' || a.sat < 0.35 || a.wp.hunt > 0)) ? animals.filter((q) => !q.dead && !q.own && AK[q.k].role === 'prey' && SPX[q.k].szc >= 2 && cheb(a, q) <= (G === 'hunt' ? 10 : a.gear.weapon && a.gear.weapon.reach >= 5 ? 5 : 4)).sort((x, y) => huntScore(a, x) - huntScore(a, y))[0] : null;
         const eating = !(G === 'hunt' && a.sat >= 0.5);
         if (eating && a.inv.berries > 0) { packEat(a); act = 'eat'; a.bub = 'eat'; a.bubT = 2; log.push({ t: tick, text: a.id + ' eats from the pack', kind: 'info' }); }
         else if (eating && !a.fac && store.food > 0 && nearTable) { const cookd = techs.includes('cooking'), sb = (store.bad || 0) / store.food, ol = (store.lots || [])[0], sr = ol && !cookd ? A.spoilRisk(ol[0], ol[2]) : 0; store.food -= 1; if (GRUDGE && store.food <= 2) for (const q of agents) if (q !== a && q.alive && !q.fac && q.sat < 0.25 && (q.inv.berries || 0) < 1 && cheb(q, a) <= 3) affront(q, a, store.food <= 0 ? 0.15 : 0.08, 'food'); if (sr > 0 && r() < sr) { poison(a, 0.3 + 0.3 * ol[2], null); log.push({ t: tick, text: a.id + ' was sickened by spoiled food', kind: 'warn' }); } a.sat = Math.min(1, a.sat + (cookd ? 0.42 : 0.3)); act = 'eat'; a.bub = 'eat'; a.bubT = 2; if (store.bad && r() < sb) { poison(a, 0.55, null); store.food = Math.max(0, store.food - store.bad); store.bad = 0; log.push({ t: tick, text: 'The tainted stores are thrown out', kind: 'warn' }); } else log.push({ t: tick, text: a.id + ' eats from the table', kind: 'info' }); }
@@ -6701,7 +6708,7 @@ class Component extends DCLogic {
             if (r() < ch) {
               a.work.hunt += 1; apprShare(a, 'hunt'); apprLearn(a, 'hunt'); prey.dead = true; prey.dt = tick; at.delete(key(prey.x, prey.y)); a.sat = Math.min(1, a.sat + 0.45); act = 'eat'; a.bub = 'eat'; a.bubT = 2;
               carc.push({ x: prey.x, y: prey.y, k: prey.k, meat: MEAT[prey.k] || 1, dt: tick });
-              langExp(a, 'beast:' + prey.k); log.push({ t: tick, text: a.id + ' kills a ' + ANK[prey.k].toLowerCase() + (w ? ' with a ' + w.label.toLowerCase() : '') + ' (carcass left to haul)', kind: 'info' });
+              langExp(a, 'beast:' + prey.k); huntLearn(a, prey.k); log.push({ t: tick, text: a.id + ' kills a ' + ANK[prey.k].toLowerCase() + (w ? ' with a ' + w.label.toLowerCase() : '') + ' (carcass left to haul)', kind: 'info' });
             }
             if (w) { const nd = +(w.dur - 0.3).toFixed(2); if (nd <= 0) { a.gear.weapon = null; log.push({ t: tick, text: a.id + "'s " + w.label.toLowerCase() + ' breaks', kind: 'warn' }); } else a.gear.weapon = { ...w, dur: nd }; } }
           } else if (!stepBy(a, Math.sign(prey.x - a.x), Math.sign(prey.y - a.y))) act = 'idle';
