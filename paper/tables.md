@@ -36,3 +36,4 @@ References (living ticks per death): Random (8 agents) 190; Scripted forager (8)
 | Run | 10M | 20M | Thirst deaths 10M → 20M |
 | --- | --- | --- | --- |
 | α = 1, seed 0 | 773 | 1,326 | 57% → 18% |
+| α = 0.5, seed 0 | 1,731 | 1,740 | 10% → 8% |
