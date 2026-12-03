@@ -3166,7 +3166,7 @@ function campTodo(built) {
   // craftFurn: a piece goes on the list once its tech is known and its room's walls stand (or it has no room)
   const fq = [];
   const PPc = window.AGON_P || {};   // test switches: craftLast = furniture only after every wall and roof; craftFreeBeds = beds still appear with the tech
-  if (CRAFTF()) for (const q of furnPieces()) { if (built.has(q.k) || !CAMPON[q.g] || (PPc.craftFreeBeds && q.g === 'bedding')) continue; const g2 = campGrp(q.x, q.y); if (g2 && !CAMPDONE[g2]) continue; fq.push(q.k); }
+  if (CRAFTF()) for (const q of furnPieces()) { if (built.has(q.k) || !CAMPON[q.g] || (PPc.craftFreeBeds && q.g === 'bedding')) continue; const g2 = campGrp(q.x, q.y); if (g2 && !CAMPDONE[g2] && !(PPc.craftBedAny && q.g === 'bedding')) continue; fq.push(q.k); }   // craftBedAny: a bedroll needs no walls
   if (wq.length) return fq.length && !PPc.craftLast ? wq.concat(fq) : wq;
   const rq = [];
   for (const k of campRoof0()) { if (built.has(k)) continue; const [x, y] = k.split(',').map(Number), g = campGrp(x, y); if (g && CAMPON[g]) rq.push(k); }
@@ -6890,7 +6890,7 @@ class Component extends DCLogic {
         else { const ripe = plots.some((q) => q.g >= 1); const res = moveTo(a, (x, y) => plots.some((q) => q.x === x && q.y === y && (ripe ? q.g >= 1 : tillable(q, a)))); act = res === 'moved' ? 'move' : 'idle'; }
       } else if (G === 'build' && !a.fac && BUILDQ.length) {
         if (window.__BS) window.__BS.chose = (window.__BS.chose || 0) + 1;
-        const mk = BUILDMAT[store.wallMat || 'wattle'], FMAT = { fb: ['fiber', 'hide', 'fur'], fs: ['wood', 'fiber'], fc: ['wood', 'stone'] }, mkOf = (k) => { const sx = k.split(',')[2]; if (!sx) return mk; let b = FMAT[sx][0]; for (const m of FMAT[sx]) if ((store.mats[m] || 0) > (store.mats[b] || 0)) b = m; return b; }, btk = (k) => (k.split(',').length > 2 ? 5 : (BUILDTICKS[store.wallMat || 'wattle'] || 6));   // furniture (craftFurn keys x,y,f*): a bed is a fibre or hide bedroll, storage is crates or baskets, a table or bench is wood or stone; whichever the colony has most of
+        const mk = BUILDMAT[store.wallMat || 'wattle'], FMAT = { fb: ['fiber', 'hide', 'fur'], fs: ['wood', 'fiber'], fc: ['wood', 'stone'] }, mkOf = (k) => { const sx = k.split(',')[2]; if (!sx) return mk; let b = FMAT[sx][0]; for (const m of FMAT[sx]) if ((store.mats[m] || 0) > (store.mats[b] || 0)) b = m; return b; }, btk = (k) => (k.split(',').length > 2 ? ((window.AGON_P || {}).craftBedAny && k.endsWith(',fb') ? 2 : 5) : (BUILDTICKS[store.wallMat || 'wattle'] || 6)), keepOf = (k) => ((window.AGON_P || {}).craftBedAny && k.endsWith(',fb') ? 0 : BUILDKEEP);   // furniture (craftFurn keys x,y,f*): a bed is a fibre or hide bedroll, storage is crates or baskets, a table or bench is wood or stone; whichever the colony has most of
         if (!BUILDT) {
           // legacy: a segment appears in the tick a builder stands beside it
           const near = BUILDQ.map((k) => { const [x, y] = k.split(',').map(Number); return { k, x, y, d: cheb(a, { x, y }) }; }).sort((p, q) => p.d - q.d)[0];
@@ -6931,7 +6931,7 @@ class Component extends DCLogic {
           const near = BUILDQ.map((k) => { const [x, y] = k.split(',').map(Number); const jq = joinQ(k); return { k, x, y, jq, d: cheb(a, { x, y }) + (jq ? (jq >= 1.2 ? 0 : 1.5) : 0), st: bp[k] !== undefined, mine: bp[k] !== undefined && (!bo || bo[k] === a.id) }; })
             .filter((p) => !bo || !(p.k in bo) || bo[p.k] === a.id || p.jq > 0) // another agent's claim only as a willing crew-mate
             .sort((p, q) => (q.mine ? 1 : 0) - (p.mine ? 1 : 0) || p.d - q.d)[0]; // finish own started work first, then nearest claimable
-          if (near && near.d <= 1 && (near.st || (store.mats[mkOf(near.k)] || 0) > BUILDKEEP)) {
+          if (near && near.d <= 1 && (near.st || (store.mats[mkOf(near.k)] || 0) > keepOf(near.k))) {
             if (!near.st) { store.mats[mkOf(near.k)] -= 1; bp[near.k] = 0; if (window.__BD) window.__BD.push({ ev: 'start', k: near.k, tick: s.tick, qLen: BUILDQ.length }); }
             const own2 = crewOwn(near.k);
             if (bo && !own2) bo[near.k] = a.id;
