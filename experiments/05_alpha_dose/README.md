@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Done (2026-12-02): alpha 0.25, 0.5, 0.75 × 2 seeds, plus `alpha000_s0` |
+| **Status** | Done (2026-12-03): alpha 0.25, 0.5, 0.75 × 3 seeds, `alpha100_s2`, `alpha000_s0`, and `alpha100_s0_20m` |
 | **Branch** | `minimal-baseline` |
 | **Code version** | `32b65fbbdc97` |
 | **Builds on** | [02](../02_shared_baseline/README.md) (shared policy, alpha = 0) and [04](../04_conflict_and_group_reward/README.md) (alpha = 1): same world and learner; strikes do damage |
@@ -131,3 +131,90 @@ Caveats: two seeds per alpha, 32 worlds, one simplified world, approximate shari
 same seed and arguments as 02's `s0` (10M part) but diverged from the first logged row (288 against
 366 living ticks per death at 10M), so a seed does not reproduce a run; the cause is untested. The
 alpha = 0 runs are therefore three runs of two seeds, and are all at or below 386.
+
+### Night 2: third seed and one 20M run (2026-12-02 → 03)
+
+Chain `runs/overnight2.sh`, 23:39–10:54. The GPU was power-limited all night (P5, about 25 W, on an
+underpowered charger): about 1,300 agent-steps/s against 2,370 on night 1, so each 10M took 2 h 7–14
+min. The time guard (written for 1 h 15 min runs) ran the four third seeds and the first extension,
+then skipped `alpha050_s0_20m`, `alpha100_s1_20m`, `alpha050_s1_20m` and `alpha000_s2`.
+
+Verified from outputs: the four seeds ended with `saved:` at update 1220, 9,994,240 agent-steps, 122
+rows; `alpha100_s0_20m` logged `resumed from update 1220` and ended at update 2441, 19,996,672
+agent-steps, 245 rows (122 copied, 123 new). Checkpoints are finite, with the agents' weights identical;
+`param_spread` at most 0.00024; arguments differ from `alpha000_s0` only in seed, alpha, run name
+(and length and resume for the extension). 04's 10M `alpha1_s0` checkpoint is unchanged (Oct 28).
+Evaluation covered only the new runs; its entries were appended to the committed night 1 files,
+whose entries are unchanged.
+
+**Three seeds at 10M** (held-out, stochastic play; seed 0 / 1 / 2, then mean and range). Alpha = 0 has
+two 10M runs (`alpha000_s0`, 02's `s1`); alpha = 1's seeds 0 and 1 are 04's runs.
+
+| alpha | Living ticks per death | Mean | Range | Strikes per 1,000 | Deaths by violence | Worlds with a survivor |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 288 / 319 | 304 | 31 | 20.9 / 15.6 | 69% / 52% | 28% / 16% |
+| 0.25 | 922 / 1,302 / 1,090 | 1,105 | 380 | 4.2 / 1.8 / 3.8 | 21% / 10% / 19% | 34% / 50% / 44% |
+| 0.5 | 1,731 / 1,544 / 1,930 | **1,735** | 386 | 1.2 / 0.7 / 1.2 | 5% / 4% / 6% | 53% / 41% / 63% |
+| 0.75 | 1,150 / 1,618 / 1,595 | 1,454 | 468 | 0.5 / 0.2 / 0.2 | 1% / 0% / 1% | 34% / 63% / 44% |
+| 1 | 773 / 1,255 / 839 | 956 | 482 | 0.5 / 0.1 / 0.2 | 1% / 0% / 0% | 16% / 41% / 16% |
+
+Seed means of other measures, alpha 0 / 0.25 / 0.5 / 0.75 / 1:
+- Global reward per world-day: −0.67 / 0.25 / 0.61 / 0.49 / 0.14.
+- Individuals alive at year end: 3% / 13% / 25% / 20% / 9%.
+- Deaths by thirst: 14% / 6% / 8% / 19% / 42%.
+- Predators deterred per 1,000: 0.41 / 1.05 / 1.25 / 1.28 / 1.19 (random 0.80).
+- Winter huddling: 0% / 72% / 90% / 87% / 78%. Time in company: 47% / 95% / 98% / 96% / 93%.
+- Gifts per 1,000: 0.06 / 0.98 / 0.25 / 0.52 / 1.15 (range within an alpha up to 1.28).
+- Large prey killed: 2 per run at alpha 0, none at any alpha > 0.
+- Critic explained variance: 0.27 / 0.09 / 0.11 / 0.15 / 0.11.
+
+Greedy play stays far worse than sampling (mean age at death 307–468 for the new runs).
+
+**Pairwise, by the night 2 rule** (seed means differ by more than the larger seed range):
+
+| Comparison | Difference of means | Larger range | Read as an effect |
+| --- | --- | --- | --- |
+| Every alpha > 0 vs 0 | 652 or more | 482 | Yes |
+| 0.5 vs 0.25 | 630 | 386 | Yes |
+| 0.5 vs 1 | 779 | 482 | Yes |
+| 0.75 vs 1 | 498 | 482 | Narrowly |
+| 0.5 vs 0.75 | 281 | 468 | No |
+| 0.75 vs 0.25 | 349 | 468 | No |
+| 0.25 vs 1 | 149 | 482 | No |
+
+Training curves: `alpha050_s2`, `alpha075_s2` and `alpha025_s2` level off in the second half;
+`alpha100_s2`, like 04's `alpha1_s1`, was still rising at 10M (mean age at death by eighths:
+243, 304, 359, 451, 580, 627, 677, 740).
+
+**Training length: alpha = 1, seed 0, at 20M.** Living ticks per death 773 → **1,326**; deaths by
+thirst 57% → 18%; worlds with a survivor 16% → 41%; global reward 0.07 → 0.53; strikes stay low (0.15 per
+1,000), and violence 0.5% of deaths. The training curve rose until about 14M and then levelled off
+(survival score by sixteenths, last eight: 2.22, 2.20, 2.30, 2.44, 2.45, 2.49, 2.40, 2.27). The
+matched alpha = 0.5 extension did not run, so the night 2 criterion for catching up cannot be
+applied. At 20M, alpha = 1 `s0` is still below every alpha = 0.5 run at 10M (1,544–1,930), and 0.5's
+curves had flattened by 10M, but whether 0.5 also gains from 20M is untested.
+
+### Reading (three seeds)
+
+- **Violence falls steeply with alpha.** Strikes fall from 18 per 1,000 to 3.3 at 0.25, 1.0 at 0.5 and
+  about 0.3 at 0.75 and 1; violence from 61% of deaths to 17%, 5% and under 1%. Most of the drop is
+  by 0.25, and violence is essentially gone by 0.75.
+- **Any group reward raises survival a lot:** every alpha > 0 run beats every 10M alpha = 0 run, by 2.4x
+  or more (2.0x against 02's `s0` at 20M, 386).
+- **Survival peaks in the middle at 10M:** 0.5 is above 0.25 and 1 by the rule; 0.5 and 0.75 cannot be
+  separated. Seed 2 kept the ordering (its 0.5 run is the best run in the sweep), so the peak claim
+  stands **at 10M**.
+- **But full sharing mostly learns slower, rather than ending worse, as far as one run shows.** Two of three
+  alpha = 1 seeds were still improving at 10M, and the one extended gained 72% and lost most of its
+  thirst deaths. The fall at alpha = 1 should be reported as a 10M result with this caveat, not as a
+  cost of full sharing.
+- **Thirst rises with alpha at 10M** (6–8% of deaths at 0.25–0.5, 19% at 0.75, 42% at 1) and fell at
+  20M for the one extended run: a sign that, at 10M, individual upkeep is learned later when the own-reward
+  share is small, not tested further.
+- **Cooperation:** deterrence, huddling and time in company jump at 0.25 and stay high; gifts vary
+  more between seeds than between alphas. As in 04, selfish agents with harmless strikes also huddle
+  and give gifts, so these follow peace at least as much as group reward. No cooperative hunting at
+  any alpha > 0.
+
+Caveats: three seeds (two for alpha = 0 at 10M), 32 worlds, one world configuration, approximate
+sharing; one 20M run only.

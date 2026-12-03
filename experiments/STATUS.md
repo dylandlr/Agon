@@ -1,4 +1,4 @@
-# Project status: Agon: Eos (as of 2026-11-09, corrected 2026-12-01, 05 added 2026-12-02)
+# Project status: Agon: Eos (as of 2026-11-09, corrected 2026-12-01, 05 added 2026-12-02 and 03)
 
 Written to inform the literature survey and the status write-up. It covers what has changed since
 the proposal (`Project Proposal.pdf`, Dylan De La Rosa and Preston Piercey), which experiments have
@@ -19,7 +19,8 @@ longer and groups outlive a lone agent (the world rewards groups); with a fully 
 no-violence ceiling. Huddling and gifts rise, but they also rise for selfish agents with harmless
 strikes, so they are not evidence for group reward specifically. That is early support for the proposal's hypothesis that social reward
 increases survival and global reward, on a simplified world, two seeds. Experiment 05 fills in
-α = 0.25, 0.5, 0.75: violence falls mostly by 0.25, and every α > 0 run outlives every α = 0 run.
+α = 0.25, 0.5, 0.75 on three seeds: violence falls mostly by 0.25, every α > 0 run outlives every
+α = 0 run, and survival at 10M peaks at α = 0.5–0.75; the dip at α = 1 is at least partly slower learning.
 
 ## The proposal in brief
 
@@ -55,7 +56,7 @@ increases survival and global reward, on a simplified world, two seeds. Experime
 | α values | 0, 0.5, 1 | 0, 0.25, 0.5, 0.75 and 1 run | The extreme first, to see whether shared reward changes anything (04); then the doses between (05) |
 | Food and world size conditions | Normal vs. 40% food; 32 × 32 vs. 64 × 64 | Not run; normal food, 32 × 32 only | The baseline had to work first: food did not limit survival (water access and violence did) |
 | Social learning (imitation) | With and without | Not run | Parameter sharing already spreads skills; imitation is less informative now (04) |
-| Seeds | 3 per condition | 3 for 01; 2 per condition for 02 and 04 | Overnight compute on one GPU |
+| Seeds | 3 per condition | 3 for 01 and for 05's α values (0.25–1); 2 for 02, 04's harmless strikes and α = 0 at 10M | Overnight compute on one GPU |
 | Added experiments | — | One-agent control; behavior diagnostics; harmless-strike ablation | To find why the baseline plateaued and how much violence costs |
 | Evaluation | Training curves vs. baselines | Plus held-out evaluation on 32 worlds never seen in training (seed 12345), with living ticks per death as the main survival measure | Training statistics are not comparable with baseline runs; mean lifespan ignores survivors (01, 04) |
 | Reproduction and steady-state societies | Not in the core plan (heritable traits only) | Planned as experiment 03, after a stronger baseline | Preston's longer-term goal: bands with births that reach a steady, cooperative state; deferred because the baseline did not sustain a population (01) |
@@ -75,7 +76,7 @@ proposal named.
 | 02 | [Shared baseline](02_shared_baseline/README.md) | Do selfish agents survive better with one shared policy? | `s0` (10M, extended to 20M), `s1` (10M) | Done |
 | 03 | Reproduction | Can bands with births reach a steady-state, collaborative society? | — | Planned |
 | 04 | [Conflict and group reward](04_conflict_and_group_reward/README.md) | What caps survival on the shared policy: the selfish incentive or the conflict itself? | `alpha1_s0`, `alpha1_s1`, `harmless_s0`, `harmless_s1` (10M each) | Done |
-| 05 | [Alpha dose](05_alpha_dose/README.md) | How does a partial dose of group reward change striking and survival? (tables in its README) | `alpha025/050/075_s0`, `_s1`, `alpha000_s0` (10M each) | Done |
+| 05 | [Alpha dose](05_alpha_dose/README.md) | How does a partial dose of group reward change striking and survival? (tables in its README) | `alpha025/050/075_s0`–`_s2`, `alpha100_s2`, `alpha000_s0` (10M each), `alpha100_s0_20m` | Done |
 
 Held-out results (32 worlds, seed 12345, stochastic play). Living ticks per death counts the time
 of survivors as well as the dead; global reward is all agents' own base reward before α mixing,
@@ -124,10 +125,16 @@ forager alone: 570. 02's `s0` here is at 20M; at 10M it was 366 living ticks per
    though the world makes two hunters much faster than one.
 8. **Policies depend on their randomness:** greedy (most likely action) play is worse than sampling
    in every condition; in 01 it is no better than random (lifespan 187–212).
+9. **A partial dose of group reward is enough (05, 3 seeds, 10M).** Living ticks per death by α
+   (seed means): 0 → 304, 0.25 → 1,105, 0.5 → 1,735, 0.75 → 1,454, 1 → 956. Strikes per 1,000
+   agent-ticks fall 18 → 3.3 → 1.0 → 0.3 → 0.3, violence 61% → 17% → 5% → under 1%. 0.5 beats 0.25
+   and 1 by more than the seed range; 0.5 and 0.75 cannot be separated. Two of three α = 1 seeds
+   were still improving at 10M; one extended to 20M rose from 773 to 1,326 (thirst deaths 57% → 18%),
+   still below every α = 0.5 run at 10M; 0.5 was not extended.
 
 Against the proposal's hypothesis: part one (a surviving set under α = 0) did not hold as stated;
 only a few agents survive, in a minority of worlds. Part two (social reward increases survival and
-global reward) is supported at α = 1 on two seeds.
+global reward) is supported at every α > 0 on three seeds (05), most strongly at α = 0.5–0.75.
 
 ## Where outputs live
 
@@ -139,7 +146,7 @@ checkpoints and raw logs (`runs/`) are git-ignored and exist only on Preston's m
 | 01 | `experiments/01_minimal_baseline/`: `README.md`; `train.py`, `evaluate.py`, `analyze.py`, `playback.py`; `results/baselines.json` (random, scripted), `results/<run>/history.json` (`s0`–`s2`, `solo_s0`), `results/eval.json` (held-out), `results/analysis_a8.json`, `results/analysis_a1.json` (diagnostics) | 408 MB: `runs/<run>/checkpoint.pkl` and `train.log`; `runs/s1/playback.html` (8-day replay of `s1`); evaluation and analysis logs |
 | 02 | `experiments/02_shared_baseline/`: `README.md`; `train.py` (sharing, plus 04's flags); `results/s0/`, `results/s1/` histories; `results/eval.json`, `results/analysis_a8.json` | 240 MB: `runs/s0/`, `runs/s1/` |
 | 04 | `experiments/04_conflict_and_group_reward/`: `README.md`; `train.py` (runs 02's script); `results/<run>/history.json` for the four runs; `results/eval.json`, `results/analysis_a8.json` | 480 MB: `runs/<run>/`; `runs/overnight.sh` and its log |
-| 05 | `experiments/05_alpha_dose/`: `README.md`; `train.py` (runs 02's script); `results/<run>/history.json` for the seven runs; `results/eval.json`, `results/analysis_a8.json` | 840 MB: `runs/<run>/`; `runs/overnight.sh` and its log |
+| 05 | `experiments/05_alpha_dose/`: `README.md`; `train.py` (runs 02's script); `results/<run>/history.json` for the twelve runs; `results/eval.json`, `results/analysis_a8.json` (both nights) | 1.5 GB: `runs/<run>/`; `runs/overnight.sh`, `overnight2.sh` and their logs |
 | Index | `experiments/README.md` (conventions and index), `experiments/TEMPLATE.md`, this file | |
 
 Each `history.json` stores the run's arguments and one row per 10 updates (survival, deaths by
@@ -179,8 +186,8 @@ the one adding this file; everything after `74491f4` is not yet pushed (see Admi
 
 ## Open questions and candidate next steps
 
-- **Alpha dose:** run in 05 (0.25, 0.5, 0.75). Open: whether survival really peaks near 0.5 (a third
-  seed, or longer α = 1 runs).
+- **Alpha dose:** run in 05 on three seeds. Open: whether α = 0.5 also gains from 20M, so whether the
+  dip at α = 1 survives equal longer training (one α = 1 run extended).
 - **Centralized critic** (the other half of MAPPO), for the weak critic under group reward.
 - **Exact parameter sharing in `lifesim/ppo_multi.py`**, with the partner (changes `code_version`).
 - **Reproduction (03)** with kin reward (relatedness-weighted α, Hamilton's rule), toward a
