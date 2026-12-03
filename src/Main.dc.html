@@ -1333,7 +1333,7 @@ const CAMP = (() => {
       const pref = cand.filter((c) => !c[2]), pool = pref.length ? pref : cand; if (!pool.length) return null;
       const pick = pool[ri(0, pool.length - 1)]; P.bench = [pick[0], pick[1]]; for (const [x, y] of P.bench) put(x, y);
       const want = Math.max(4, Math.min(10, Math.round(SC.n * 0.75) + ri(0, 1))), order = rooms.filter((q) => !q.main).concat(rooms.filter((q) => q.main));
-      for (const rm of order) for (const tr of rm.main ? [by - 1] : [ty, by - 1]) for (let col = rm.ax; col <= rm.bx && P.beds.length < want; col += 2) if (free(col, tr) && free(col, tr + 1) && (!rm.main || tr >= ty + 3)) { P.beds.push([col, tr]); put(col, tr); put(col, tr + 1); }
+      for (const rm of order) for (const tr of rm.main && !(o && o.nR === 1) ? [by - 1] : [ty, by - 1]) for (let col = rm.ax; col <= rm.bx && P.beds.length < want; col += 2) if (free(col, tr) && free(col, tr + 1) && (!rm.main || tr >= ty + 3 || (o && o.nR === 1))) { P.beds.push([col, tr]); put(col, tr); put(col, tr + 1); }
       if (P.beds.length < Math.min(want, 6)) return null;
     }
     P.rooms = rooms.map((rm) => [rm.ax - 1, rm.bx + 1]); P.annex = null;
@@ -3081,9 +3081,8 @@ function pickHouse(seed, band, blk) {
     P.annex = P0.annex ? { ...P0.annex, W: sh(P0.annex.W), F: sh(P0.annex.F), D: sh(P0.annex.D), beds: sh(P0.annex.beds), windows: sh(P0.annex.windows) } : null;
     const nR = P.rooms.length, area = P.F.length + (P.annex ? P.annex.F.length : 0);
     const sc = -0.5 * Math.abs(nR - tR) + (band.prud - 0.5) * area / 6 - 0.3 * Math.max(0, Math.ceil(band.n * 0.75) - P.beds.length) - 0.25 * mv + 1.5 * nz();
-    fit++; (window.__HPR = window.__HPR || {})[nR] = (window.__HPR[nR] || 0) + 1; if (sc > bs) { bs = sc; best = P; }
+    fit++; if (sc > bs) { bs = sc; best = P; }
   }
-  window.__HPK = { tried, fit, why };
   if (!best && !band.fb) return pickHouse(seed + 7, { ...band, fb: 1, soc: 0.5 }, blk);   // cramped ground: settle for any room count that fits
   return best;
 }
