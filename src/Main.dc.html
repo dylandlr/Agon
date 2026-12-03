@@ -1282,6 +1282,7 @@ const OX = SITE[0], OY = SITE[1];
 // (reanchorCamp, defined with the camp machinery and exported on the engine).
 let CAX = OX, CAY = OY;
 const rs = mulberry(11 + W * 7 + H + SEED * 131);
+let CAMPGEN = null;
 const CAMP = (() => {
   const legacy = () => {
     const P = { W: [], F: [], D: [[15, 8], [12, 11], [21, 8]], beds: [], table: [[17, 6], [18, 6]], crates: [[20, 6], [20, 7]], hearth: [18, 8], stools: [[17, 7], [18, 7]], shelves: [[16, 6], [19, 6]], bench: [[11, 8], [12, 8]], barrels: [[19, 10]], rug: [[16, 8], [17, 8]], windows: [[11, 5], [19, 5], [18, 11]] };
@@ -1364,11 +1365,13 @@ const CAMP = (() => {
   // that starts with no shelter shows none of it until they discover shelter and raise it themselves.
   // Generating no geometry at all, as this used to, left them with nowhere to build and a camp that
   // could never appear however much they learned.
+  CAMPGEN = (r) => gen(r, HOUSE === 'none' ? 'full' : HOUSE);   // the colony can design its own house from this generator later (replanCamp)
   for (let t = 0; t < 400; t++) { const p = gen(rg, HOUSE === 'none' ? 'full' : HOUSE); if (p) return p; }
   return legacy();
 })();
 // the cleared ground around the camp is an irregular blob (seeded size, squareness and lobes) that always contains the house and its furniture, inside the old 17 x 11 rectangle
-const CAMPBOX = (() => { const pts = [].concat(CAMP.F, CAMP.W, CAMP.annex ? CAMP.annex.W : [], CAMP.table, CAMP.crates, CAMP.stools, CAMP.shelves, CAMP.bench, CAMP.barrels, CAMP.rug, [CAMP.hearth]); let a0 = 99, a1 = -99, b0 = 99, b1 = -99; for (const [x, y] of pts) { if (x < a0) a0 = x; if (x > a1) a1 = x; if (y < b0) b0 = y; if (y > b1) b1 = y; } return [a0 - 1, a1 + 1, b0 - 1, b1 + 1]; })();
+const campBoxOf = (CAMP) => { const pts = [].concat(CAMP.F, CAMP.W, CAMP.annex ? CAMP.annex.W : [], CAMP.table, CAMP.crates, CAMP.stools, CAMP.shelves, CAMP.bench, CAMP.barrels, CAMP.rug, [CAMP.hearth]); let a0 = 99, a1 = -99, b0 = 99, b1 = -99; for (const [x, y] of pts) { if (x < a0) a0 = x; if (x > a1) a1 = x; if (y < b0) b0 = y; if (y > b1) b1 = y; } return [a0 - 1, a1 + 1, b0 - 1, b1 + 1]; };
+const CAMPBOX = campBoxOf(CAMP);
 const CAMPSH = (() => { const rb = mulberry(SEED * 131 + W * 5 + H * 3 + 777), q = () => rb(); return { rx: 6 + q() * 2.2, ry: 4 + q() * 1.5, p: 2 + q() * 1.8, a: [0.1 + q() * 0.14, 0.08 + q() * 0.12, 0.05 + q() * 0.1], ph: [q() * 6.283, q() * 6.283, q() * 6.283] }; })();
 const inCamp = (x, y) => {
   if (!(x >= 7 + CAX && x <= 23 + CAX && y >= 3 + CAY && y <= 15 + CAY)) return false;
@@ -1908,10 +1911,10 @@ const doors = new Set(CAMP.D.map(ck));
 for (const t of CAMP.W) WALLS.add(ck(t));
 for (const t of CAMP.F) FLOORS.add(ck(t));
 for (const [x, y] of CAMP.beds) BEDS.push([x + OX, y + OY]);
-const ANX = CAMP.annex, ANXK = new Set(ANX ? [...ANX.W, ...ANX.F].map(ck) : []), ANXDK = new Set(ANX ? ANX.D.map(ck) : []); // the annex door sits in the house's own south wall: a wall until the annex is built, a door after
+let ANX = CAMP.annex; const ANXK = new Set(ANX ? [...ANX.W, ...ANX.F].map(ck) : []), ANXDK = new Set(ANX ? ANX.D.map(ck) : []); // the annex door sits in the house's own south wall: a wall until the annex is built, a door after
 if (ANX) { for (const t of ANX.W) WALLS.add(ck(t)); for (const t of ANX.F) FLOORS.add(ck(t)); for (const t of ANX.D) doors.add(ck(t)); for (const [x, y] of ANX.beds) BEDS.push([x + OX, y + OY]); }
 // which build group a camp tile belongs to: 'room0'.. for the house's rooms (a divider column goes with the later room), 'annex' for the add-on; null for anything else
-const ROOMX = CAMP.rooms.map(([a, b]) => [a + OX, b + OX]), NROOM = ROOMX.length;
+const ROOMX = CAMP.rooms.map(([a, b]) => [a + OX, b + OX]); let NROOM = ROOMX.length;
 const campGrp = (x, y) => { const k = key(x, y); if (ANXK.has(k)) return 'annex'; if (ANXDK.has(k)) return 'preannex'; let g = null; for (let i = 0; i < NROOM; i++) if (x >= ROOMX[i][0] && x <= ROOMX[i][1]) g = 'room' + i; return g; };
 BEDS.length = Math.min(BEDS.length, HOUSE === 'ruin' ? 3 : 10);
 // a ruin has lost part of its walls: seeded gaps, never the door tiles
@@ -2566,7 +2569,6 @@ for (const k of BOUL) {
 const bgCss = (Ls) => 'background-image: ' + Ls.map((q) => q.img).join(', ') + '; background-size: ' + Ls.map((q) => q.size).join(', ') + '; background-position: ' + Ls.map((q) => q.pos).join(', ') + '; background-repeat: no-repeat';
 const fl = (c, w, h, px, py) => ({ img: 'linear-gradient(' + c + ', ' + c + ')', size: w + ' ' + h, pos: px + ' ' + py });
 const GRM = [], grMark = (g) => GRM.push([g, SCENERY.length, OBJS.length]);
-grMark('shelter');
 // wall materials: what the walls are made of decides how warm the house is, how much a blow or a fire takes off, and what the walls look like. The camp builds in the best material it knows (wattle and daub from shelter, timber from carpentry, dry stone once it can shape stone and lever it into place); rival huts are wattle
 const WALLMATS = { wattle: { label: 'Wattle and daub', ins: 8, hp: 1, burn: 0.8, needs: ['shelter'], note: 'Woven sticks plastered with mud and dung between timber posts. Quick to raise, warm enough, but a storm or a fire takes it apart.' }, timber: { label: 'Timber', ins: 10, hp: 2, burn: 1, needs: ['carpentry'], note: 'Split logs set upright and pegged. Warmer and far tougher than wattle; it burns.' }, stone: { label: 'Dry stone', ins: 12, hp: 4, burn: 0, needs: ['shaping', 'leverage'], note: 'Courses of shaped stone laid without mortar, the big footings levered into place. Warmest, toughest, and it does not burn.' } };
 // AGON_P.vern — build from what is to hand, the way vernacular architecture actually works.
@@ -2595,7 +2597,30 @@ const linksAt = (px, py) => {
   const t = terAt(px, py);
   return t === 5 || t === 12;
 };
-for (const k of WALLS) for (const mat of (RVWALL.has(k) ? ['wattle'] : ['wattle', 'timber', 'stone'])) {
+// house art (walls, corners, furniture, doors, beds), rebuildable: a colony that designs its own house replaces the plan and redraws it (replanCamp).
+// ALLW: every wall of the plan plus rival walls (at start the live WALLS set holds exactly that; later it holds only what stands).
+function doorParts(d, open) {
+  // the door lives in the wall band: an ink-lined band across the tile, flush with the walls' outline (y 7..41 of the tile), wood at both ends the leaf slides into, and when closed the leaf between them with its south face lit like the walls'. RimWorld doors retract into the wall the same way.
+  const L = d.x * TS, T = d.y * TS, v = d.axis === 'v';
+  const WOOD = '#9a6a42', WOODD = '#7a5232';
+  const grain = 'repeating-linear-gradient(' + (v ? '0deg' : '90deg') + ', transparent 0 5px, rgba(28,17,11,0.2) 5px 6px)';
+  const band = v ? 'left: ' + (L + 7) + 'px; top: ' + T + 'px; width: 34px; height: 48px' : 'left: ' + L + 'px; top: ' + (T + 7) + 'px; width: 48px; height: 34px';
+  if (!open) return { outer: 'position: absolute; ' + band + '; background: ' + INK + '; z-index: ' + (T + 30),
+    inner: v ? 'width: 28px; height: 42px; margin: 3px; background-color: ' + WOOD + '; background-image: linear-gradient(rgba(255,255,255,0) 0 32px, rgba(233,221,199,0.42) 32px 42px), ' + grain + '; box-shadow: inset -4px 0 0 ' + WOODD
+             : 'width: 42px; height: 28px; margin: 3px; background-color: ' + WOOD + '; background-image: linear-gradient(rgba(255,255,255,0) 0 18px, rgba(233,221,199,0.42) 18px 28px), ' + grain + '; box-shadow: inset 0 2px 0 ' + WOODD,
+    detail: 'position: absolute; left: ' + (v ? 24 : 22) + 'px; top: ' + (v ? 22 : 24) + 'px; width: 5px; height: 5px; border-radius: 50%; background: #d4c63c; border: 1px solid ' + INK + '; box-sizing: border-box', cls: '' };
+  const stub = (pos) => 'position: absolute; ' + pos + '; background-color: ' + WOOD + '; background-image: ' + grain + '; border: 2px solid ' + INK + '; box-sizing: border-box; box-shadow: inset ' + (v ? '-3px 0' : '0 -3px') + ' 0 ' + WOODD;
+  return { outer: 'position: absolute; ' + band + '; z-index: ' + (T + 30),
+    inner: stub(v ? 'left: 3px; top: 0; width: 28px; height: 12px' : 'left: 0; top: 3px; width: 12px; height: 28px'),
+    detail: stub(v ? 'left: 3px; top: 36px; width: 28px; height: 12px' : 'left: 36px; top: 3px; width: 12px; height: 28px'), cls: '' };
+}
+function buildCampArt(ALLW, DOORSL, BEDSL) {
+  for (let i = SCENERY.length - 1; i >= 0; i--) if (SCENERY[i]._ca) SCENERY.splice(i, 1);
+  for (let i = OBJS.length - 1; i >= 0; i--) if (OBJS[i]._ca) OBJS.splice(i, 1);
+  const s0 = SCENERY.length, o0 = OBJS.length; GRM.length = 0;
+  const linksAt = (px, py) => { if (px < 0 || py < 0 || px >= W || py >= H) return true; const kk = key(px, py); if (ALLW.has(kk) || doors.has(kk) || BOUL.has(kk)) return true; const t = terAt(px, py); return t === 5 || t === 12; };
+  grMark('shelter');
+for (const k of ALLW) for (const mat of (RVWALL.has(k) ? ['wattle'] : ['wattle', 'timber', 'stone'])) {
   const [x, y] = k.split(',').map(Number);
   const has = (dx, dy) => linksAt(x + dx, y + dy);
   const m = (has(0, -1) ? 1 : 0) | (has(1, 0) ? 2 : 0) | (has(0, 1) ? 4 : 0) | (has(-1, 0) ? 8 : 0), win = WINDOWS.has(k) ? 1 : 0, rv = RVWALL.has(k);
@@ -2603,13 +2628,13 @@ for (const k of WALLS) for (const mat of (RVWALL.has(k) ? ['wattle'] : ['wattle'
   SCENERY.push({ wks: rv ? null : [k], mat: rv ? null : mat, outer: 'position: absolute; left: ' + x * TS + 'px; top: ' + y * TS + 'px; width: 48px; height: 48px; z-index: ' + ((y + 1) * TS), inner: 'width: 100%; height: 100%', cls: 'wl' + mat[0] + m + win });
 }
 // corner filler, as RimWorld's Graphic_LinkedCornerFiller: a diagonal neighbour that links, with both flanking cardinals linked too, gets a flat cover patch over the shared corner; checking each wall's south-east corner once covers every such meeting point
-for (const k of WALLS) {
+for (const k of ALLW) {
   const [x, y] = k.split(',').map(Number);
   const lk = (dx, dy) => linksAt(x + dx, y + dy);
   if (!(lk(1, 0) && lk(0, 1) && lk(1, 1))) continue;
   const rv = RVWALL.has(k);
   for (const mat of (rv ? ['wattle'] : ['wattle', 'timber', 'stone']))
-    SCENERY.push({ wks: rv ? null : [k, key(x + 1, y), key(x, y + 1), key(x + 1, y + 1)].filter((q) => WALLS.has(q)), mat: rv ? null : mat, outer: 'position: absolute; left: ' + (x * TS + 36) + 'px; top: ' + (y * TS + 36) + 'px; width: 24px; height: 24px; z-index: ' + ((y + 2) * TS) + '; pointer-events: none', inner: 'width: 100%; height: 100%', cls: 'wcf' + mat[0] });
+    SCENERY.push({ wks: rv ? null : [k, key(x + 1, y), key(x, y + 1), key(x + 1, y + 1)].filter((q) => ALLW.has(q)), mat: rv ? null : mat, outer: 'position: absolute; left: ' + (x * TS + 36) + 'px; top: ' + (y * TS + 36) + 'px; width: 24px; height: 24px; z-index: ' + ((y + 2) * TS) + '; pointer-events: none', inner: 'width: 100%; height: 100%', cls: 'wcf' + mat[0] });
 }
 grMark('storage');
 CRATES.forEach(([x, y], i) => {
@@ -2645,25 +2670,10 @@ BARRELS.forEach(([x, y], i) => {
   addObj({ key: 'f:barrel' + i, g: 3, kind: 'furniture', title: 'Barrel', hit: [x * TS + 6, y * TS + 6, 36, 36], ell: true, foot: [x * TS + 9, y * TS + 14, 30, 26], sh: [x * TS + 7, y * TS + 20, 36, 22, '50%'], lines: [['Blocks', 'movement and light'], ['Tile', x + ', ' + y]] });
 });
 grMark('shelter');
-DOORS.forEach((d) => addObj({ key: 'f:door:' + d.x + ',' + d.y, g: 3, kind: 'door', title: 'Door', hit: [d.x * TS, d.y * TS, TS, TS], foot: null, sh: null,
+DOORSL.forEach((d) => addObj({ key: 'f:door:' + d.x + ',' + d.y, g: 3, kind: 'door', title: 'Door', hit: [d.x * TS, d.y * TS, TS, TS], foot: null, sh: null,
   lines: (st) => [['State', doorOpen(st, d) ? 'open (someone is near)' : 'closed'], ['Blocks', 'light when closed; people pass'], ['Tile', d.x + ', ' + d.y]] }));
-function doorParts(d, open) {
-  // the door lives in the wall band: an ink-lined band across the tile, flush with the walls' outline (y 7..41 of the tile), wood at both ends the leaf slides into, and when closed the leaf between them with its south face lit like the walls'. RimWorld doors retract into the wall the same way.
-  const L = d.x * TS, T = d.y * TS, v = d.axis === 'v';
-  const WOOD = '#9a6a42', WOODD = '#7a5232';
-  const grain = 'repeating-linear-gradient(' + (v ? '0deg' : '90deg') + ', transparent 0 5px, rgba(28,17,11,0.2) 5px 6px)';
-  const band = v ? 'left: ' + (L + 7) + 'px; top: ' + T + 'px; width: 34px; height: 48px' : 'left: ' + L + 'px; top: ' + (T + 7) + 'px; width: 48px; height: 34px';
-  if (!open) return { outer: 'position: absolute; ' + band + '; background: ' + INK + '; z-index: ' + (T + 30),
-    inner: v ? 'width: 28px; height: 42px; margin: 3px; background-color: ' + WOOD + '; background-image: linear-gradient(rgba(255,255,255,0) 0 32px, rgba(233,221,199,0.42) 32px 42px), ' + grain + '; box-shadow: inset -4px 0 0 ' + WOODD
-             : 'width: 42px; height: 28px; margin: 3px; background-color: ' + WOOD + '; background-image: linear-gradient(rgba(255,255,255,0) 0 18px, rgba(233,221,199,0.42) 18px 28px), ' + grain + '; box-shadow: inset 0 2px 0 ' + WOODD,
-    detail: 'position: absolute; left: ' + (v ? 24 : 22) + 'px; top: ' + (v ? 22 : 24) + 'px; width: 5px; height: 5px; border-radius: 50%; background: #d4c63c; border: 1px solid ' + INK + '; box-sizing: border-box', cls: '' };
-  const stub = (pos) => 'position: absolute; ' + pos + '; background-color: ' + WOOD + '; background-image: ' + grain + '; border: 2px solid ' + INK + '; box-sizing: border-box; box-shadow: inset ' + (v ? '-3px 0' : '0 -3px') + ' 0 ' + WOODD;
-  return { outer: 'position: absolute; ' + band + '; z-index: ' + (T + 30),
-    inner: stub(v ? 'left: 3px; top: 0; width: 28px; height: 12px' : 'left: 0; top: 3px; width: 12px; height: 28px'),
-    detail: stub(v ? 'left: 3px; top: 36px; width: 28px; height: 12px' : 'left: 36px; top: 3px; width: 12px; height: 28px'), cls: '' };
-}
 grMark('bedding');
-BEDS.forEach(([x, y], i) => addObj({ key: 'bed:' + i, g: 3, kind: 'bed', title: 'Bed', hit: [x * TS + 5, y * TS + 4, 38, 88], foot: null, sh: [x * TS + 7, y * TS + 14, 36, 80, '5px'],
+BEDSL.forEach(([x, y], i) => addObj({ key: 'bed:' + i, g: 3, kind: 'bed', title: 'Bed', hit: [x * TS + 5, y * TS + 4, 38, 88], foot: null, sh: [x * TS + 7, y * TS + 14, 36, 80, '5px'],
   lines: (st) => { const o = st.agents.find((a) => a.bed === i); return [['Owner', o ? o.id : 'none'], ['Occupied', o && o.alive && o.act === 'sleep' && o.x === x && o.y === y ? 'yes' : 'no'], ['Blocks', 'nothing (low)'], ['Tile', x + ', ' + y]]; } }));
 grMark(null);
 const tileOf = (hx, hy) => key(Math.floor((hx + 2) / TS), Math.floor((hy + 2) / TS)), rivalOf = (o, x, y) => (o.kind === 'wall' || o.kind === 'window' || o.kind === 'door' || o.kind === undefined) && CAMPK.size && !CAMPK.has(tileOf(x, y));
@@ -2671,6 +2681,10 @@ GRM.forEach(([g, s0, o0], gi) => { const nx = GRM[gi + 1], s1 = nx ? nx[1] : SCE
 // house parts come up room by room (and the annex later), so every wall, door and bed carries its build group instead of plain 'shelter'/'bedding'
 for (const o of SCENERY) { if (o.grp !== 'shelter' || !o.outer) continue; const m = /left: (-?\d+)px; top: (-?\d+)px/.exec(o.outer); if (!m) continue; const [x, y] = tileOf(+m[1], +m[2]).split(',').map(Number), g = campGrp(x, y); if (g) o.grp = g; }
 for (const o of OBJS) { if ((o.grp === 'shelter' || o.grp === 'bedding') && o.hit) { const [x, y] = tileOf(o.hit[0], o.hit[1]).split(',').map(Number), g = campGrp(x, y); if (g) o.grp = o.grp === 'bedding' ? (g === 'annex' ? 'annex' : 'bedding') : (g === 'preannex' && o.kind === 'door') ? 'annex' : g; } }
+  for (let i = s0; i < SCENERY.length; i++) SCENERY[i]._ca = 1;
+  for (let i = o0; i < OBJS.length; i++) OBJS[i]._ca = 1;
+}
+buildCampArt(WALLS, DOORS, BEDS);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   if (terAt(x, y) !== 5) continue;
   const southOpen = y + 1 < H && terAt(x, y + 1) !== 5;
@@ -2795,7 +2809,8 @@ function bedParts(x, y, owner, sleeping, col) {
     cover: { color: c, shade: cs, tint: ct },
   };
 }
-SCENERY.forEach((o) => { if (o.detail === undefined) o.detail = 'display: none'; if (o.cls === undefined) o.cls = ''; });
+const sceneryPost = (o) => { if (o.detail === undefined) o.detail = 'display: none'; if (o.cls === undefined) o.cls = ''; };
+SCENERY.forEach(sceneryPost);
 // rival camp art: tents, a stone fire ring and a banner in the colony colour
 const RIVAL_PROPS = [];
 RIVALS.forEach((rv, ri) => {
@@ -2807,7 +2822,7 @@ RIVALS.forEach((rv, ri) => {
 // ---- sun shadows come from each object's own shadow shape, drawn under the objects and shifted by the sun
 const SHADOWS = [];
 const shapeSt = (q) => 'position: absolute; left: ' + Math.round(q[0]) + 'px; top: ' + Math.round(q[1]) + 'px; width: ' + Math.round(q[2]) + 'px; height: ' + Math.round(q[3]) + 'px; border-radius: ' + (q[4] || '0') + '; background: #1c110b';
-for (const o of OBJS) if (o.sh) SHADOWS.push({ style: shapeSt(o.sh), grp: o.grp });
+for (const o of OBJS) if (o.sh) SHADOWS.push({ style: shapeSt(o.sh), grp: o.grp, _ca: o._ca });
 // ---- textured tiles, built once. Every mark is a hard-edged flat shape; no blur.
 const FLOWER = ['#ede9e1', '#d4c63c', '#e08a78', '#9cc4ee'];
 const inB = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
@@ -3036,6 +3051,65 @@ function migSite(gx, gy) {
     if (sc > bs) { bs = sc; best = [nx, ny]; }
   }
   return best;
+}
+// colonyHouse (opt-in AGON_P.colonyHouse): the colony draws its own house the day it learns shelter,
+// instead of raising the plan worldgen drew. Candidates come from the same generator, seeded by the
+// colony's seed; each is slid so its hearth sits on the fire they already keep, has to fit on the
+// cleared, buildable camp ground, and is scored against the band: sociable bands want one big hall,
+// solitary ones separate rooms; greedy (prudent) bands want more floor to keep things on.
+function pickHouse(seed, band, blk) {
+  const rg = mulberry(seed * 7919 + 13), nz = mulberry(seed * 104729 + 7), [hx, hy] = CAMP.hearth;
+  const furnK = new Set(); for (const g in FURN_BLK) for (const [x, y] of FURN_BLK[g]) furnK.add(key(x, y));
+  const target = band.soc > 0.55 ? 1 : band.soc < 0.45 ? 3 : 2, why = {};
+  const badAt = (lx, ly) => { const x = lx + CAX, y = ly + CAY, k = key(x, y), tt = terAt(x, y);
+    return !inCamp(x, y) ? 'out' : (tt !== 0 && tt !== 1) ? 'ter' + tt : BOUL.has(k) ? 'boul' : isLake(x, y) ? 'lake' : blk.has(k) ? 'bush' : RVWALL.has(k) ? 'rival' : (BLOCK.has(k) && !furnK.has(k)) ? 'block' : ''; };
+  // the hearth may move up to 3 tiles when the house is laid out (the fire is rebuilt inside it); the nearest fitting spot wins
+  const OFF = []; for (let oy = -3; oy <= 3; oy++) for (let ox = -3; ox <= 3; ox++) OFF.push([ox, oy]); OFF.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]) || a[1] - b[1] || a[0] - b[0]);
+  let best = null, bs = -1e9, tried = 0, fit = 0;
+  for (let t = 0; t < 600 && tried < 40; t++) {
+    const P0 = CAMPGEN(rg); if (!P0) continue; tried++;
+    const foot0 = [].concat(P0.W, P0.F, P0.D, P0.annex ? [...P0.annex.W, ...P0.annex.F, ...P0.annex.D] : []);
+    let dx = 0, dy = 0, mv = -1;
+    for (const [ox, oy] of OFF) { const ddx = hx - P0.hearth[0] + ox, ddy = hy - P0.hearth[1] + oy; let bad = '';
+      for (const [lx, ly] of foot0) { bad = badAt(lx + ddx, ly + ddy); if (bad) break; }
+      if (!bad) { dx = ddx; dy = ddy; mv = Math.hypot(ox, oy); break; } why[bad] = (why[bad] || 0) + 1; }
+    if (mv < 0) continue;
+    const sh = (l) => l.map(([x, y]) => [x + dx, y + dy]);
+    const P = { ...P0 }; for (const k of ['W', 'F', 'D', 'beds', 'table', 'crates', 'stools', 'shelves', 'bench', 'barrels', 'rug', 'windows']) P[k] = sh(P0[k]);
+    P.hearth = [P0.hearth[0] + dx, P0.hearth[1] + dy]; P.rooms = P0.rooms.map(([a, b]) => [a + dx, b + dx]);
+    P.annex = P0.annex ? { ...P0.annex, W: sh(P0.annex.W), F: sh(P0.annex.F), D: sh(P0.annex.D), beds: sh(P0.annex.beds), windows: sh(P0.annex.windows) } : null;
+    const nR = P.rooms.length, area = P.F.length + (P.annex ? P.annex.F.length : 0);
+    const sc = -2 * Math.abs(nR - target) + (band.prud - 0.5) * area / 6 - 0.3 * Math.max(0, Math.ceil(band.n * 0.75) - P.beds.length) - 0.25 * mv + 1.5 * nz();
+    fit++; if (sc > bs) { bs = sc; best = P; }
+  }
+  window.__HPK = { tried, fit, why };
+  return best;
+}
+// Replace the blueprint in place, at the current anchor. Nothing of the old plan may be standing
+// (the caller checks); every container closures captured is refilled, the plan-derived tile art and
+// the house art are rebuilt, and the caches resync on the next applyCamp.
+function replanCamp(P) {
+  const ckOld = ([x, y]) => key(x + CAX, y + CAY), touch = new Set([...CAMPK, ...RUG]);
+  for (const k of CAMPW0) WALLS.delete(k); for (const k of CAMPF0) { FLOORS.delete(k); FLOORVIS.delete(k); }
+  for (const g in FURN_BLK) for (const [x, y] of FURN_BLK[g]) BLOCK.delete(key(x, y));
+  for (const t of CAMP.D) doors.delete(ckOld(t)); if (ANX) for (const t of ANX.D) doors.delete(ckOld(t));
+  for (const k of ['W', 'F', 'D', 'beds', 'table', 'crates', 'stools', 'shelves', 'bench', 'barrels', 'rug', 'windows', 'hearth', 'rooms', 'annex']) CAMP[k] = P[k];
+  ANX = CAMP.annex; for (let i = 0; i < NROOM; i++) delete CAMPON['room' + i]; NROOM = CAMP.rooms.length; for (let i = 0; i < NROOM; i++) CAMPON['room' + i] = false;
+  { const nb = campBoxOf(CAMP); for (let i = 0; i < 4; i++) CAMPBOX[i] = nb[i]; }
+  CAMPPTS.length = 0; for (const q of [].concat(CAMP.F, CAMP.W, ANX ? ANX.W : [], CAMP.table, CAMP.crates, CAMP.stools, CAMP.shelves, CAMP.bench, CAMP.barrels, CAMP.rug, [CAMP.hearth])) if (q && q.length === 2) CAMPPTS.push(q);
+  reanchorCamp(CAX, CAY);
+  // tile art: the full house as drawn tile by tile (TILES) and the bare ground under it (TILES0)
+  for (const k of CAMPK) touch.add(k); for (const k of RUG) touch.add(k);
+  for (const k of CAMPF0) { FLOORS.add(k); FLOORVIS.add(k); }
+  for (const k of touch) { const [x, y] = k.split(',').map(Number); if (x < 0 || y < 0 || x >= W || y >= H) continue; const i = y * W + x;
+    TILES[i] = mkTile(TER[i], i, false); TILES0[i] = (CAMPK.has(k) || RUG.has(k)) ? mkTile(TER[i], i, true) : TILES[i]; TILESX[i] = TILES0[i]; }
+  for (const k of CAMPF0) { FLOORS.delete(k); FLOORVIS.delete(k); }
+  buildCampArt(new Set([...CAMPW0, ...RVWALL]), DOORS_ALL, BEDS_ALL);
+  // the one-time passes the art got at load: scenery defaults, sun shadows, light heights
+  for (const o of SCENERY) if (o._ca) sceneryPost(o);
+  for (let i = SHADOWS.length - 1; i >= 0; i--) if (SHADOWS[i]._ca) SHADOWS.splice(i, 1);
+  for (const o of OBJS) if (o._ca) { objPost(o); if (o.sh) SHADOWS.push({ style: shapeSt(o.sh), grp: o.grp, _ca: 1 }); }
+  CAMPDIST = null; CAMPR0 = null; campSig = ''; covCache = null; covSig = null;
 }
 let campSig = '';
 // What there is to build right now: a tile of an opened room that nobody has raised yet.
@@ -3367,11 +3441,12 @@ const ANK = { small: 'Rabbit', large: 'Bristleback', pred: 'Wolf', deer: 'Deer',
 // ---- light interaction: [height px, opacity]. Opacity 1 = fully dark behind it, lower = partial occluder.
 const LHT = { wall: [90, 1], mountain: [90, 1], window: [56, 0.25], boulder: [30, 1], tree: [44, 0.9], Table: [18, 0.85], Crate: [22, 0.9], Barrel: [28, 0.95], Stool: [12, 0.7], Shelf: [46, 0.95], Workbench: [22, 0.85], Hearth: [8, 0.3] };
 const ALH = { small: [14, 0.6], large: [26, 0.8], pred: [22, 0.7], deer: [24, 0.75], goat: [20, 0.75], grouse: [10, 0.5], fox: [14, 0.65], bear: [30, 0.85], snake: [5, 0.4] }, PLH = [34, 0.8], DLH = [52, 1], CANOPY_LH = [70, 0.3];
-OBJS.forEach((o) => {
+const objPost = (o) => {
   if (o.kind === 'window') o.foot = o.hit;
   if (o.kind === 'tree') o.foot2 = [o.hit[0] + o.hit[2] * 0.16, o.hit[1] + o.hit[3] * 0.18, o.hit[2] * 0.68, o.hit[3] * 0.5];
   o.lh = LHT[o.kind === 'furniture' ? o.title : o.kind] || (o.kind === 'door' ? DLH : [40, 1]);
-});
+};
+OBJS.forEach(objPost);
 const ABB = { small: [4, 9, 52, 47], large: [3, 18, 61, 38], pred: [0, 16, 63, 40], deer: [8, 2, 52, 54], goat: [3, 9, 56, 47], grouse: [2, 18, 54, 40], fox: [0, 14, 62, 42], bear: [2, 22, 60, 34], snake: [2, 16, 62, 42] },
   AFT = { small: [6, 44, 48, 12], large: [6, 45, 52, 11], pred: [6, 46, 52, 9], deer: [12, 50, 40, 7], goat: [13, 50, 38, 7], grouse: [20, 52, 18, 6], fox: [14, 50, 40, 7], bear: [10, 50, 50, 7], snake: [2, 48, 50, 9] };
 for (const k in SPD) { const d = SPD[k], pl = d.plan; ANK[k] = d.n; ASZ[k] = Math.round(ASZ[pl] * d.sz); ALH[k] = [Math.round(ALH[pl][0] * d.sz), ALH[pl][1]]; ABB[k] = ABB[pl]; AFT[k] = AFT[pl]; }
@@ -3755,7 +3830,7 @@ const NOTILE = { style: 'visibility: hidden' };
     for (const i of out) TER[i] = 1; grassN += out.length; if (out.length) _TG = null; return out;
   };
   const applyGrass = (list) => { let n = 0; for (const i of list || []) if (TER[i] === 0) { TER[i] = 1; n++; } grassN += n; if (n) _TG = null; return n; };
-  return { campTodo, ROOF, campCov, campRoof0, reanchorCamp, migSite, anchor: () => [CAX, CAY], grassSpread, applyGrass, FLOWER, WALLMATS, wallMatFor, TILESX, campSig: () => campSig, campGrp, ANX, NROOM, TERSW: () => [SOILB[0], GRASSB[0], FORESTC, '#7b7164', '#3d7292', '#8c8174', '#2a211a', '#2a211a', '#d9461a', '#2a1f3a', SANDC, '#e4eef4', '#6d6256', '#0d0907', '#bfe3f2', '#8a7c68'], doorParts, RAMPS, seaBed, seaFloorInner, SEATM, isSea, seaAdj, seaDepth, nearSea, hasSea: () => !!SEAM, LITH, CAVE_AT, DOORS, CAMPON, CAMPDONE, applyCamp, TILES0, syncNames, coatBg, LOWLIGHT: (MAC ? MAC.temp : 11 + 1.6 * B.t) < 9, poolOf: () => { faunaW(); return POOL; }, fish0: () => { const o = {}; for (const q of AMB.fish) o[q.k] = (o[q.k] || 0) + 2.5; return o; }, waterN: (() => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (terAt(x, y) === 4 && !isSea(x, y)) n++; return n; })(), seaN: (() => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isSea(x, y)) n++; return n; })(), mar0: () => marInit(), zoneN: () => ZONEN, waterAt: (x, y) => terAt(x, y) === 4, kindSuit, BIOMEK, SC, EDGE, faunaPickW, faunaPick, faunaTile, MINI_COL, SANDF: (x, y) => SANDF(x, y), SNOWF: (x, y) => SNOWF(x, y), OX, OY, CAMP, SCENERY, TILE, TORDER, GRID, COVB, GTH, FTH, FERTN, FRICH, FGRAV, MWAT, veilUri, CRUB, CSND: CAVES.CSND, CDEPTH: CAVES.CDEPTH, CAVE_AT, CAVE_IN, caveUri, NOTILE, terrGroups, waterTile, MUT, SUBST, applyMut, GEN_DEFAULT, GP, WIND, windF, windAt, terrInner, waterMaskInner, shoreMaskInner, BIOME, RIVER, FORDS, OASES, STONES, RIVALS, RIVAL_PROPS, OX, OY, rs, inCamp, CAMPC, LAKES, isLake, MASS, HILLS, ELEV, elevAt, bandAt, elevM, TER, terAt, CAVES, BOUL, WALLS, FLOORS, BLOCK, BEDS, doors, sh2, TABLE, CRATES, HEARTH, STOOLS, SHELVES, BENCH, BARRELS, RUG, WINDOWS, DOORS, doorOpen, blocked, waterAdj, bfs, stepGrade, STEPT, hull, LAMP, shadowPath, occLayers, svgUri, darker, svgBg, CI, lobesOf, canopy, star, poly, pineSvg, deadSvg, bushSvg, rockSvg, BIRD, bflySvg, FISH, spr, SPRITE_CSS, OBJS, addObj, SCENERY, TREE, bgCss, fl, doorParts, GLYPH, statusesOf, injuriesOf, fightTag, msgKeyOf, pfx, fxOf, EMBERS, bedParts, SHADOWS, shapeSt, FLOWER, inB, nearWater, TILES, BANDC, topoInner, TERN, gradeOf, tileLines, inPoly, ANK, ASZ, LHT, ALH, PLH, DLH, CANOPY_LH, ABB, AFT, pawnBox, animalBox, bushBox, dynTargets, groundTarget, resolveT, findTarget, hitTest, AMB, makeWorld, WPX, HPX, MINI_COL, MINI_URI, W, H, FORM, mkAnimal, mkAgent, mkChild, MTN };
+  return { campTodo, ROOF, campCov, campRoof0, reanchorCamp, migSite, pickHouse, replanCamp, nroom: () => NROOM, anchor: () => [CAX, CAY], grassSpread, applyGrass, FLOWER, WALLMATS, wallMatFor, TILESX, campSig: () => campSig, campGrp, ANX, NROOM, TERSW: () => [SOILB[0], GRASSB[0], FORESTC, '#7b7164', '#3d7292', '#8c8174', '#2a211a', '#2a211a', '#d9461a', '#2a1f3a', SANDC, '#e4eef4', '#6d6256', '#0d0907', '#bfe3f2', '#8a7c68'], doorParts, RAMPS, seaBed, seaFloorInner, SEATM, isSea, seaAdj, seaDepth, nearSea, hasSea: () => !!SEAM, LITH, CAVE_AT, DOORS, CAMPON, CAMPDONE, applyCamp, TILES0, syncNames, coatBg, LOWLIGHT: (MAC ? MAC.temp : 11 + 1.6 * B.t) < 9, poolOf: () => { faunaW(); return POOL; }, fish0: () => { const o = {}; for (const q of AMB.fish) o[q.k] = (o[q.k] || 0) + 2.5; return o; }, waterN: (() => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (terAt(x, y) === 4 && !isSea(x, y)) n++; return n; })(), seaN: (() => { let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isSea(x, y)) n++; return n; })(), mar0: () => marInit(), zoneN: () => ZONEN, waterAt: (x, y) => terAt(x, y) === 4, kindSuit, BIOMEK, SC, EDGE, faunaPickW, faunaPick, faunaTile, MINI_COL, SANDF: (x, y) => SANDF(x, y), SNOWF: (x, y) => SNOWF(x, y), OX, OY, CAMP, SCENERY, TILE, TORDER, GRID, COVB, GTH, FTH, FERTN, FRICH, FGRAV, MWAT, veilUri, CRUB, CSND: CAVES.CSND, CDEPTH: CAVES.CDEPTH, CAVE_AT, CAVE_IN, caveUri, NOTILE, terrGroups, waterTile, MUT, SUBST, applyMut, GEN_DEFAULT, GP, WIND, windF, windAt, terrInner, waterMaskInner, shoreMaskInner, BIOME, RIVER, FORDS, OASES, STONES, RIVALS, RIVAL_PROPS, OX, OY, rs, inCamp, CAMPC, LAKES, isLake, MASS, HILLS, ELEV, elevAt, bandAt, elevM, TER, terAt, CAVES, BOUL, WALLS, FLOORS, BLOCK, BEDS, doors, sh2, TABLE, CRATES, HEARTH, STOOLS, SHELVES, BENCH, BARRELS, RUG, WINDOWS, DOORS, doorOpen, blocked, waterAdj, bfs, stepGrade, STEPT, hull, LAMP, shadowPath, occLayers, svgUri, darker, svgBg, CI, lobesOf, canopy, star, poly, pineSvg, deadSvg, bushSvg, rockSvg, BIRD, bflySvg, FISH, spr, SPRITE_CSS, OBJS, addObj, SCENERY, TREE, bgCss, fl, doorParts, GLYPH, statusesOf, injuriesOf, fightTag, msgKeyOf, pfx, fxOf, EMBERS, bedParts, SHADOWS, shapeSt, FLOWER, inB, nearWater, TILES, BANDC, topoInner, TERN, gradeOf, tileLines, inPoly, ANK, ASZ, LHT, ALH, PLH, DLH, CANOPY_LH, ABB, AFT, pawnBox, animalBox, bushBox, dynTargets, groundTarget, resolveT, findTarget, hitTest, AMB, makeWorld, WPX, HPX, MINI_COL, MINI_URI, W, H, FORM, mkAnimal, mkAgent, mkChild, MTN };
 }
 // ---- tier link: planet cell -> region map -> local window. Each tier is generated from the one above it.
 const PLANETS = {}, MACROS = {};
@@ -4294,6 +4369,7 @@ class Component extends DCLogic {
     const gg = w.gp || {}, ps = w.planetSeed || 1, pc = w.pcell, ecoR = pc && window.AgonMacro ? this.ecoFor(ps) : null;
     this.E = engineFor(w.size, w.form, w.biome, w.wseed, w.nRiv, ecoR ? Object.assign({}, gg, { pe: ecoWeights(ecoR, pc.y * ecoR.PL.PW + pc.x) }) : gg);
     if (this._sat) { this._sat.reset(); clearTimeout(this._satW); this._satW = setTimeout(() => { try { this._sat.prep(); } catch (e) { } }, 600); }
+    if (rec.st.store && rec.st.store.plan && this.E.replanCamp) this.E.replanCamp(rec.st.store.plan);   // a colony that drew its own house keeps it across a save
     this.rng = mulberry((rec.st.rseed ?? 99) + (rec.st.tick || 0)); this.lrng = null; try { this.E.applyGrass(rec.st.grassSp); } catch (e) { } this.applyCss(); try { this.E.syncNames(rec.st.agents); } catch (e) { }
     const st = rec.st, frame = JSON.stringify({ tick: st.tick, agents: st.agents, animals: st.animals, bushes: st.bushes, carc: st.carc, plots: st.plots, store: st.store, fires: st.fires, burnt: st.burnt || [], rs: [(st.rel || {}).score || 0, (st.rel || {}).clashes || 0, (st.rel || {}).trades || 0, (st.rel || {}).kills || 0, (st.rel || {}).hits || 0] });
     this.setState({ ...st, menuOpen: false, mcfg: null, playing: false, jump: true, history: [frame], hEnd: st.tick, keys: [{ t: st.tick, j: frame }], hover: null, pin: null, part: null, eco: null, story: null });
@@ -5360,7 +5436,7 @@ class Component extends DCLogic {
     const T1FREE = TECHPAY && !(window.AGON_P || {}).not1free;
     const PLEX = [['timid', 'brave'], ['solitary', 'gregarious'], ['incurious', 'curious'], ['hot-tempered', 'patient'], ['gentle', 'fierce'], ['idle', 'industrious'], ['callous', 'kind'], ['generous', 'greedy']];
     const epithet = (q) => { const p = q.pers || []; const dv = p.map((v, i) => [Math.abs(v - 0.5), i, v]).sort((x, y) => y[0] - x[0]).slice(0, 2).filter((e) => e[0] > 0.15); if (!dv.length) return 'an even-tempered soul'; const w = dv.map((e) => PLEX[e[1]][e[2] > 0.5 ? 1 : 0]); return (/^[aeiou]/.test(w[0]) ? 'an ' : 'a ') + w.join(', ') + ' soul'; };
-    const store = { built: ((s.store || {}).built || []).slice(), shelterT: (s.store || {}).shelterT ?? null, water: (s.store || {}).water || 0, wallMat: (s.store || {}).wallMat || null, norms: (s.store || {}).norms || {}, mats: { ...((s.store || {}).mats || {}) }, food: (s.store || {}).food || 0, items: ((s.store || {}).items || []).slice(), known: ((s.store || {}).known || []).slice(), techs: ((s.store || {}).techs || []).slice(), insight: (s.store || {}).insight || 0, bad: (s.store || {}).bad || 0, spoiled: (s.store || {}).spoiled || 0, lots: ((s.store || {}).lots || []).map((l) => l.slice()), lk: (s.store || {}).lk || 'berry', know: { ...((s.store || {}).know || {}) }, forced: ((s.store || {}).forced || []).slice(), rec: { ...((s.store || {}).rec || {}) }, plots0: (s.store || {}).plots0, cult: (s.store || {}).cult,
+    const store = { built: ((s.store || {}).built || []).slice(), shelterT: (s.store || {}).shelterT ?? null, ...((s.store || {}).plan ? { plan: s.store.plan } : {}), water: (s.store || {}).water || 0, wallMat: (s.store || {}).wallMat || null, norms: (s.store || {}).norms || {}, mats: { ...((s.store || {}).mats || {}) }, food: (s.store || {}).food || 0, items: ((s.store || {}).items || []).slice(), known: ((s.store || {}).known || []).slice(), techs: ((s.store || {}).techs || []).slice(), insight: (s.store || {}).insight || 0, bad: (s.store || {}).bad || 0, spoiled: (s.store || {}).spoiled || 0, lots: ((s.store || {}).lots || []).map((l) => l.slice()), lk: (s.store || {}).lk || 'berry', know: { ...((s.store || {}).know || {}) }, forced: ((s.store || {}).forced || []).slice(), rec: { ...((s.store || {}).rec || {}) }, plots0: (s.store || {}).plots0, cult: (s.store || {}).cult,
       // r60 fix: bprog must survive the per-tick store rebuild or construction progress resets
       // every tick (the r55 relc lesson, relearned on store: explicit field lists drop new state).
       // One level deep is enough (values are numbers); absent stays absent so the nobuildt arm
@@ -5433,6 +5509,15 @@ class Component extends DCLogic {
         store.techs = keep;
         if (Object.keys(tp).length) store.techProg = tp; else delete store.techProg;
       }
+    }
+    // colonyHouse: the colony lays out its own house the tick it learns shelter (nothing of the drawn plan is standing yet)
+    if ((window.AGON_P || {}).colonyHouse && s.disc === 'emergent' && store.techs && store.techs.includes('shelter') && store.shelterT == null && !store.plan && this.E.pickHouse
+      && !['bedding', 'storage', 'carpentry'].some((k) => store.techs.includes(k)) && !((store.built || []).length)) {
+      const live = agents.filter((q) => q.alive && !q.fac), mp = (i) => live.reduce((u, q) => u + ((q.pers || [])[i] ?? 0.5), 0) / Math.max(1, live.length);
+      const blk = new Set([...(s.bushes || []).map((b) => key(b.x, b.y)), ...(s.plots || []).map((q) => key(q.x, q.y))]);
+      const P = this.E.pickHouse(s.rseed ?? this._rseed ?? 99, { n: live.length, soc: mp(1), prud: mp(7) }, blk);
+      if (P) { this.E.replanCamp(P); store.plan = P; const nb = P.beds.length + (P.annex ? P.annex.beds.length : 0);
+        lorePend.push({ t: tick, text: 'The colony lays out its house: ' + (P.rooms.length === 1 ? 'one hall' : P.rooms.length + ' rooms') + ', room for ' + nb + ' to sleep', kind: 'info' }); }
     }
     if (s.disc === 'emergent' && store.techs && store.techs.includes('shelter') && store.shelterT == null) store.shelterT = tick; this.E.applyCamp({ disc: s.disc, store, tick, ruin: this.ruinHere() });
     // founders' kit (experiment switch AGON_P.startCloth = tick-0 hide cloak for each adult): a naked founder dropped at -30 C dies in a day, which the tests cannot tell apart from a failure of the colonists' own decisions
@@ -8101,7 +8186,7 @@ class Component extends DCLogic {
       // count only segments that stand as WALLS now (a finished segment can become a door)
       const W3 = E3.WALLS && E3.WALLS.has ? E3.WALLS : new Set(), byMat = {}; let mine = 0; for (const e of live3.values()) if (W3.has(e.k)) { byMat[e.m] = (byMat[e.m] || 0) + 1; mine++; }
       const wallsAll = sz(E3.WALLS), older = Math.max(0, wallsAll - mine);
-      hudStats = [tile(SI.wall, wallsAll, 'walls'), tile(SI.door, sz(E3.DOORS), 'doors'), tile(SI.floor, sz(E3.FLOORS), 'floors'), tile(SI.room, E3.NROOM || 0, 'rooms'), tile(SI.roof, sz(E3.ROOF), 'roofs')];
+      hudStats = [tile(SI.wall, wallsAll, 'walls'), tile(SI.door, sz(E3.DOORS), 'doors'), tile(SI.floor, sz(E3.FLOORS), 'floors'), tile(SI.room, (E3.nroom ? E3.nroom() : E3.NROOM) || 0, 'rooms'), tile(SI.roof, sz(E3.ROOF), 'roofs')];
       const matTxt = Object.entries(byMat).sort((x, y) => y[1] - x[1]).map(([m, n]) => n + ' ' + ((E3.WALLMATS || {})[m] ? E3.WALLMATS[m].label.toLowerCase() : m)).join(', ');
       hudRows = [{ l: (mine ? 'Colony-built walls: ' + matTxt : 'No walls raised by the colony yet') + (older ? ' · ' + older + ' older' : '') + '. Builds in ' + ((E3.WALLMATS || {})[st3.wallMat || 'wattle'] || { label: st3.wallMat || 'wattle' }).label.toLowerCase() + ' now.', wrap: true, r: '' }];
       const sites = Object.keys(bp2);

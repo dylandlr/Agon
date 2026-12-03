@@ -17,7 +17,7 @@ JS = """(T) => { const g = window.__agon, E = g.E, logs = [], tech = []; let see
   const rel = []; for (const a of alive) for (const id in (a.relc || {})) if (a.id < id && a.relc[id] >= 0.5) rel.push([a.id, id, +a.relc[id].toFixed(2)]);
   const tongues = {}; for (const a of alive) tongues[a.tongue] = (tongues[a.tongue] || 0) + 1;
   const deaths = {}; for (const a of ours) if (!a.alive) deaths[String(a.cause || '?')] = (deaths[String(a.cause || '?')] || 0) + 1;
-  return { tick: s.tick, tech, built: (st.built || []).slice(), plan: E && E.campTodo ? null : null, walls: [...(E.WALLS || [])].sort(), beds: (E.BEDS || []).map((b) => b.join(',')),
+  return { tick: s.tick, tech, built: (st.built || []).slice(), plan: st.plan || null, walls: [...(E.WALLS || [])].sort(), beds: (E.BEDS || []).map((b) => b.join(',')),
     fires: (s.fires || []).map((f) => f.x + ',' + f.y), alive: alive.length, born: ours.filter((a) => a.born || a.mom).length, deaths, rel, tongues, food: st.food, logs }; }"""
 def go(run):
     b_, s_, rs = run

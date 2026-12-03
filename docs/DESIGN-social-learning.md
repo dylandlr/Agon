@@ -540,3 +540,19 @@ plans from the existing generator, each shifted so its hearth sits on the burnin
 window and off water / boulders / blocking terrain; pick the best match to the colony; rebuild every plan-derived
 structure in place (sets cleared and refilled, wall art and furniture regenerated, clearing recomputed).
 Phase 2: the next room opens when sleepers outnumber beds, not only on carpentry + markmaking.
+Phase 1 built (opt-in AGON_P.colonyHouse; flag off = byte-identical, speed_check MATCH on temperate21 and alpine3):
+- Trigger: the tick shelter is learned (store.shelterT set), only if no wall is built and bedding/storage/carpentry are
+  not yet known (nothing of the drawn plan stands). The plan is kept in store.plan and re-applied on load.
+- pickHouse(colony seed, band, bushes+plots): ~40 generator candidates; the hearth may move up to 3 tiles (nearest
+  fitting offset wins, 0.25 penalty per tile), because aligning it exactly fit only 1-30 of 40 plans and jungle often
+  none; with the slack every tested world fits 10-34. Footprint must be inside the levelled camp ground (inCamp), on
+  soil or grass, off boulders, water, bushes, plots, rival walls and blocking things. Score: -2 x |rooms - target|
+  (sociability > 0.55 -> 1 hall, < 0.45 -> 3 rooms, else 2) + greed/prudence x floor area / 6 - shortfall in beds
+  + 1.5 x seeded noise.
+- replanCamp(P): refills every container in place (CAMP fields, ANX, NROOM, CAMPBOX, CAMPPTS, then reanchorCamp for
+  doors/sets/furniture/beds), rebuilds the camp tiles (TILES/TILES0/TILESX), and redraws the house art through
+  buildCampArt (the old art section, made a function; its items carry _ca so a rebuild replaces them), then reruns the
+  one-time passes the art gets at load (scenery defaults, sun shadows, light heights: missing light heights crashed
+  the hearth-light draw on the first try). NROOM is exported as E.nroom() since the value can now change.
+- Log line: "The colony lays out its house: 2 rooms, room for 11 to sleep".
+- Found on the way, unverified: a camp move (reanchorCamp after migration) looks not to be restored on load (the load path has no anchor restore). Needs a check.
