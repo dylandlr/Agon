@@ -6497,9 +6497,9 @@ class Component extends DCLogic {
       // foodPlan: this colonist's own idea of how much food the colony should hold per head right now. 5 when nothing presses;
       // in autumn more, by how much they fear winter hunger (temperament weighs the belief) and how prudent they are; a sharp,
       // worried colonist starts in late summer. Nobody sets the number for the colony: it is what each holds in their head.
-      // foodPlan: a colonist who fears winter treats the pack as winter food in autumn: eats at bushes, not from the pack (unless
+      // foodPlan + fpSave (test switch; 24 worlds: alive 326 -> 276, t -2.0): a colonist who fears winter treats the pack as winter food in autumn: eats at bushes, not from the pack (unless
       // starving), and takes it to the store from two units instead of three. Nobody else is bound by it.
-      const savePk = FPLAN && !a.fac && Math.floor(tick / 500) % 4 === 2 && A.mind.fear(a, 'hunger:winter') > 0.3 && a.sat >= 0.2;
+      const savePk = FPLAN && (window.AGON_P || {}).fpSave && !a.fac && Math.floor(tick / 500) % 4 === 2 && A.mind.fear(a, 'hunger:winter') > 0.3 && a.sat >= 0.2;
       const fpTarget = (q) => { const se = Math.floor(tick / 500) % 4, ph = (tick % 500) / 500, fr = A.mind.fear(q, 'hunger:winter'), pr = 0.6 + 0.8 * (q.pers[7] ?? 0.5), iq = Math.max(0.4, Math.min(2, q.g.intel || 1));
         if (se === 2) return 5 + 12 * fr * pr;
         if (se === 1 && ph > 1 - 0.5 * Math.min(1, fr * iq)) return 5 + 6 * fr * pr;

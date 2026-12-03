@@ -602,3 +602,23 @@ social-behaviour Q-learning, the personal habit layer (rate and decision noise).
 Intelligence-scaled learning, 24 worlds vs the crafted default: alive 326 -> 326 (t 0.0, 12 worse / 10 better),
 starvation 390 -> 352, thirst 16 -> 21, extinctions forest 3 and alpine 21 (2-3 survivors before). Kept as a requested
 behaviour, not a survival fix. ref_rules.json is now this run (the current default).
+
+## 33. Colony food planning from beliefs (Dyl: "colony level food planning needs to be semi emergent")
+Built (opt-in AGON_P.foodPlan): a hunger:winter belief per colonist (founder lore by prudence; Rescorla-Wagner on winter
+hunger, intel-scaled; fades after a fed winter; spreads by talk, passes to children, becomes a custom). Each colonist's
+food-security target comes from it (5 a head; autumn 5 + 12 x fear x prudence; a sharp, worried colonist from late
+summer). Smoke (temperate 21): belief 0.25 -> 0.8 after the first hungry winter, custom "the band now fears hunger
+(winter)", warnings spread, autumn gathering x5.
+Diagnosis: food is not scarce. Bushes within 15 tiles of camp hold 51-102 in winter, 37-48 prey nearby; up to 12
+colonists hungry at once, often standing on or beside known food (131 of 463 hungry samples on a loaded bush). Food
+flow (window.__FF, debug only): the colony picks 17-35 a season into packs and eats it back out; 0-11 reach the store;
+winter food is 60-164 bites off bushes. Colonists wait to ~0.1 fed, then walk; the throughput is about break-even, so a
+store could hold about one meal a head.
+24 worlds vs the default (326 alive, starvation 352):
+- foodPlan (targets): 315 (t -0.5), starvation 409.
+- + fpSave (worried colonists keep the pack for winter, eat at bushes, haul from 2): 276 (t -2.0). Walking costs more
+  than the store gains. Now behind its own test switch AGON_P.fpSave.
+- + fpSave + pneed/pfall/prudFloor (eat sooner): 272 (t -2.3), starvation 391.
+Stopped after 3 rounds, none better. Stockpiling is not the lever while picking barely covers eating; the levers are
+production that outpaces eating (farming never starts in temperate 21: 0 plots; hunts bring down 10-20 a season but the
+meat is eaten where it falls) and how far food is from where people wait. Decision for Dyl.
