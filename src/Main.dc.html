@@ -5036,7 +5036,7 @@ class Component extends DCLogic {
   advance() {
     const { ROOF, campCov, campGrp, campRoof0, campTodo, DOORS, syncNames, kindSuit, mkAgent, SC, EDGE, faunaPickW, faunaPick, faunaTile, BOUL, BLOCK, elevAt, applyMut, SUBST, windAt, blocked, W, H, FLOORS, WALLS, terAt, inCamp, ANK, mkAnimal, bfs, stepGrade, waterAdj, TERN, BENCH, RIVALS, CAMPC, rs, BIOME, HEARTH, CAVES, BEDS, TABLE, mkChild, CAVE_AT: CAT, CSND, CDEPTH, CRUB , LOWLIGHT, coatBg } = this.E;
     let r = this.rng; const s = this.state;
-    const tick = s.tick + 1, night = (tick % 50) >= 25, mindOn = !window.AGON_NOMIND;
+    const tick = s.tick + 1, night = (tick % 50) >= 25, mindOn = !window.AGON_NOMIND, FPLAN = mindOn && !!(window.AGON_P || {}).foodPlan;
     // debug only: with window.AGON_TR set to a tick number, label every rng draw taken during that one
     // tick with its call site, so two runs that diverge can be diffed down to the line. Off otherwise.
     if (window.AGON_TR === tick) { const f0 = r, lg = (window.__TRV = []); r = function () { const v = f0(); lg.push(((new Error().stack || '').split('\n')[2] || '').trim().slice(0, 140)); return v; }; }
@@ -6494,6 +6494,13 @@ class Component extends DCLogic {
       if (!a.wp) a.wp = defaultWP(a);
       const ordr = a.order && a.order.until > tick && !failing ? a.order : null;
       if (a.order && !ordr) a.order = null;
+      // foodPlan: this colonist's own idea of how much food the colony should hold per head right now. 5 when nothing presses;
+      // in autumn more, by how much they fear winter hunger (temperament weighs the belief) and how prudent they are; a sharp,
+      // worried colonist starts in late summer. Nobody sets the number for the colony: it is what each holds in their head.
+      const fpTarget = (q) => { const se = Math.floor(tick / 500) % 4, ph = (tick % 500) / 500, fr = A.mind.fear(q, 'hunger:winter'), pr = 0.6 + 0.8 * (q.pers[7] ?? 0.5), iq = Math.max(0.4, Math.min(2, q.g.intel || 1));
+        if (se === 2) return 5 + 12 * fr * pr;
+        if (se === 1 && ph > 1 - 0.5 * Math.min(1, fr * iq)) return 5 + 6 * fr * pr;
+        return 5; };
       const pickWork = () => {
         const w = a.wp, c = [];
         // eat and drink before building: at intelligence 1 the old thresholds (fed 0.45, watered 0.4); sharper colonists put
@@ -6511,7 +6518,7 @@ class Component extends DCLogic {
         if (!a.fac && (a.carry || (carc.length && w.haul > 0 && a.sat > 0.35 && a.hyd > 0.35))) return 'haul';
         // food security: when the colony holds less than ~5 meals a head (8 in autumn, laying in for winter) (shelf plus what everyone carries), gathering and hauling berries to the table come first for everyone, ahead of crafting, taming and wandering
         { const alive = agents.filter((q) => q.alive && !q.fac).length || 1, held = store.food + agents.reduce((n, q) => n + (q.alive && !q.fac ? q.inv.berries : 0), 0);
-          if (!a.fac && held / alive < (Math.floor(tick / 500) % 4 === 2 ? ((window.AGON_P || {}).secAut ?? 8) : ((window.AGON_P || {}).secGrow ?? 5)) && kbW(a).some((b) => b.food >= 1)) { if (a.inv.berries >= 3 && store.food < storeCapN) return 'haul'; if (a.inv.berries < 5) return 'gather'; }
+          if (!a.fac && held / alive < (FPLAN ? fpTarget(a) : Math.floor(tick / 500) % 4 === 2 ? ((window.AGON_P || {}).secAut ?? 8) : ((window.AGON_P || {}).secGrow ?? 5)) && kbW(a).some((b) => b.food >= 1)) { if (a.inv.berries >= 3 && store.food < storeCapN) return 'haul'; if (a.inv.berries < 5) return 'gather'; }
         }
         if (w.hunt > 0 && (a.gear.weapon || a.sat < 0.7) && animals.some((q) => !q.dead && !q.own && AK[q.k].role === 'prey' && cheb(a, q) <= 10)) c.push(['hunt', w.hunt]);
         if (!a.fac && farmOK && w.gather > 0 && Math.floor(tick / 500) % 4 !== 3 && plots.some((q) => tillable(q, a))) c.push(['farm', w.gather]);
@@ -6681,6 +6688,17 @@ class Component extends DCLogic {
         if (open && a.temp < -0.5 && !(a.coldLT > tick - 12)) { a.coldLT = tick; const b0 = A.mind.v(a, 'cold:night'); A.mind.harm(a, cctx, Math.min(1, (-a.temp - 0.4) / 0.6), tick); if (cctx === 'cold:night' && b0 < 0.2 && A.mind.v(a, 'cold:night') >= 0.2) a.mind = (a.mind || []).concat({ t: tick, k: 7, text: 'I was frozen out there. Cold is dangerous; I should warm up sooner.', ic: A.thoughtIcons('warmth', { pred: false, injured: false, infected: false, berries: a.inv.berries, temp: a.temp, near: [], research: false, sleeping: false, bed: a.bed }) }).slice(-8); }
         else if (open && a.temp > -0.3 && tick % 25 === 0) A.mind.safe(a, cctx, tick);
         if (tick % 10 === 0) A.mind.decay(a);
+        // foodPlan (opt-in AGON_P.foodPlan): the colony's laying-in for winter is nobody's order. Each colonist believes something
+        // about how hard winter is (hunger:winter): founders start with a little lore, scaled by prudence; going hungry in winter
+        // raises it (Rescorla-Wagner, faster in sharper minds); a winter got through fed lets it fade; it spreads by talk and passes
+        // to children like any belief (exchange, inherit, norms). That belief sets the colonist's own food target below.
+        if (FPLAN && !a.fac) {
+          if (!(a.bel && a.bel['hunger:winter']) && tick < 60) A.mind.seed(a, 'hunger:winter', 0.15 + 0.3 * (a.pers[7] ?? 0.5), tick);
+          const ws = Math.floor(tick / 500) % 4 === 3;
+          if (ws && a.sat < 0.25 && !(a.hungLT > tick - 12)) { a.hungLT = tick; a.hungW = Math.floor(tick / 2000); const b0 = A.mind.v(a, 'hunger:winter'); A.mind.harm(a, 'hunger:winter', Math.min(1, (0.25 - a.sat) * 4 + 0.3), tick);
+            if (b0 < 0.4 && A.mind.v(a, 'hunger:winter') >= 0.4) a.mind = (a.mind || []).concat({ t: tick, k: 7, text: 'Winter nearly starved me. Next autumn I put food by.' }).slice(-12); }
+          if (tick % 2000 === 0 && a.hungW !== Math.floor(tick / 2000) - 1 && a.age > 600) A.mind.safe(a, 'hunger:winter', tick);
+        }
       }
       if (a.temp < -0.6) a.cold25 = Math.min(25, (a.cold25 || 0) + 1); if (tick % 25 === 0) a.cold25 = (a.cold25 || 0) * 0.5;
       const coldFear = mindOn && a.bel && !(window.AGON_P || {}).noColdFear ? A.mind.fear(a, 'cold:night') : 0;

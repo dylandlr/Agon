@@ -1872,6 +1872,8 @@
     function harmEv(a, k, sev, tick) { ST.harm++; a.survived = (a.survived || 0) + 0.2; return learn(a, k, clamp01(sev), Math.min(0.9, 0.35 * (1 + 0.5 * (a.stress || 0)) * iqL(a)), tick, 'self'); }
     function safeEv(a, k, tick) { if (!a.bel || !a.bel[k]) return; learn(a, k, 0, 0.04 * iqL(a), tick, 'self'); }
     function prior(a) { var cp = (typeof window !== 'undefined' && window.AGON_P && window.AGON_P.coldPrior != null) ? window.AGON_P.coldPrior : 0.12, p = cp * (1 - bold(a)); ensure(a, 'cold:night', 0, 'born').v = p; ensure(a, 'cold:night', 0, 'born').n = 0; }
+    // foodPlan: what a founder already believes about winter hunger when the colony starts (lore they arrive with), scaled by prudence
+    function seed(a, k, v, tick) { var b = ensure(a, k, tick, 'born'); b.v = Math.max(b.v, clamp01(v)); return b; }
     function decay(a) { if (!a.bel) return; for (var k in a.bel) { var b = a.bel[k]; if (b.src !== 'self' && b.v > 0) b.v *= 0.9995; } }
     // everyone alive and adult counts once; rank in [0,1] by age plus harms survived
     function prestigeOf(a, agents) { var sc = function (q) { return (q.age || 0) / 2000 + 20 * (q.survived || 0); }, me = sc(a), n = 0, lo = 0; for (var i = 0; i < agents.length; i++) { var q = agents[i]; if (!q.alive || q.fac || q.build === 'child') continue; n++; if (sc(q) < me) lo++; } return 0.6 + 0.4 * (n > 1 ? lo / (n - 1) : 0.5); }
@@ -1926,8 +1928,8 @@
       var mean = function (L) { return L.length ? L.reduce(function (x, y) { return x + y; }, 0) / L.length : null; };
       return { fol: mean(f), dev: mean(d), nf: f.length, nd: d.length };
     }
-    function label(k) { var p = k.split(':'), n = { cold: 'the cold', pred: 'predators', pois: 'bad plants', fire: 'fire' }[p[0]] || p[0]; return n + (p[1] ? ' (' + p[1] + ')' : ''); }
-    return { divergeBands: divergeBands, regretPick: regretPick, regretUpdate: regretUpdate, obedience: obedience, stats: ST, fear: fear, v: bv, harm: harmEv, safe: safeEv, prior: prior, decay: decay, exchange: exchange, inherit: inherit, norms: norms, diverge: diverge, label: label, prestige: prestigeOf };
+    function label(k) { var p = k.split(':'), n = { hunger: 'hunger', cold: 'the cold', pred: 'predators', pois: 'bad plants', fire: 'fire' }[p[0]] || p[0]; return n + (p[1] ? ' (' + p[1] + ')' : ''); }
+    return { divergeBands: divergeBands, regretPick: regretPick, regretUpdate: regretUpdate, obedience: obedience, stats: ST, fear: fear, v: bv, harm: harmEv, safe: safeEv, prior: prior, seed: seed, decay: decay, exchange: exchange, inherit: inherit, norms: norms, diverge: diverge, label: label, prestige: prestigeOf };
   })();
   function llmSystem(a) {
     var g = a.g || {}, sf = strengthsFlaws(g, a.pers || []), muts = mutationLines(a.muts), tr = (a.traits || []).map(function (k) { for (var i = 0; i < TRAITS.length; i++) if (TRAITS[i].key === k) return TRAITS[i]; return null; }).filter(Boolean);
