@@ -7071,7 +7071,9 @@ class Component extends DCLogic {
       }
     }
     // optional births (sandbox toggle): an adult pair that is fed and close together may have a child; the child recombines their genes and can carry mutations
-    if (s.births && tick % 20 === 0 && agents.filter((a) => a.alive && !a.fac).length < 24) {
+    /* birthSeason (opt-in): children are born in spring and summer only, as the animals already breed, so no newborn arrives just before winter
+       (the boom-bust: colonies hit the 24 cap about half children, with nothing stored, and the first winter takes them) */
+    if (s.births && tick % 20 === 0 && !((window.AGON_P || {}).birthSeason && Math.floor(tick / 500) % 4 >= 2) && agents.filter((a) => a.alive && !a.fac).length < 24) {
       const ok = (a) => a.alive && a.build !== 'child' && a.sat > 0.5 && a.hyd > 0.4 && !((a.birthT || 0) > tick);
       const moms = agents.filter((a) => ok(a) && a.sex === 'F');
       if (moms.length) {
