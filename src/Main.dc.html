@@ -6138,7 +6138,7 @@ class Component extends DCLogic {
     const midSeed = (a, k) => { if (!MIDDEN || a.fac || !k || k === 'meat' || !KIND[k] || KIND[k].tox || KIND[k].heal || !inCamp(a.x, a.y) || r() >= 0.04) return;
       if (bushes.filter((b) => b.mid).length >= 14) return; const [hx, hy] = HEARTH;
       for (let n = 0; n < 12; n++) { const x = hx + Math.floor(r() * 13) - 6, y = hy + Math.floor(r() * 13) - 6, kk = key(x, y), d = Math.max(Math.abs(x - hx), Math.abs(y - hy)), t = this.E.terAt(x, y);
-        if (d < 2 || (t !== 0 && t !== 1) || BLOCK.has(kk) || this.E.WALLS.has(kk) || FLOORS.has(kk) || doors.has(kk) || bushes.some((b) => b.x === x && b.y === y) || plots.some((q) => q.x === x && q.y === y)) continue;
+        if (d < 2 || (t !== 0 && t !== 1) || BLOCK.has(kk) || this.E.WALLS.has(kk) || FLOORS.has(kk) || DOORS.some((dd) => dd.x === x && dd.y === y) || bushes.some((b) => b.x === x && b.y === y) || plots.some((q) => q.x === x && q.y === y)) continue;
         bushes.push({ x, y, food: 0, k, mid: tick }); return; } };
     const packEat = (a) => { if (MIDDEN) midSeed(a, a.inv.lk || 'berry'); (window.__FF && (window.__FF['packEat'] = (window.__FF['packEat'] || 0) + (1)), 0); const pb = (a.inv.bad || 0) / Math.max(1, a.inv.berries), ol = (a.inv.lots || [])[0], sr = ol ? A.spoilRisk(ol[0], ol[2]) : 0; if (sr > 0 && r() < sr) poison(a, 0.3 + 0.3 * ol[2], null); a.inv.berries -= 1; a.sat = Math.min(1, a.sat + 0.3); if (a.inv.bad && r() < pb) { poison(a, a.inv.badS || 0.6, null); a.inv.berries = Math.max(0, a.inv.berries - a.inv.bad); a.inv.bad = 0; } };
     const knw = (a) => this._K[a.id] || (this._K[a.id] = new Map(bushes.filter((b) => cheb(a, b) <= 10).map((b) => [key(b.x, b.y), b.food >= 1])));
