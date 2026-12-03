@@ -495,3 +495,10 @@ Same map (temperate21) x 6 colony seeds | 6 temperate maps x one colony seed (pa
 - Survivors: 8-23 on one map | 5-17 across maps.
 Before the colony-seed fix the six same-map runs were identical. Remaining scripted systems: house and furniture plan,
 tech opening, nearest-prey hunting, absent language.
+Round 4 (birthSeason, opt-in): alive 342 -> 326, starvation 352 -> 345, die-off >= 8 worlds 15 -> 13 (noise).
+birthSeason + birthBrake: alive 342 -> 244. Stop rule: rounds 2-4 moved no criterion. The unblock is a behaviour the
+colony lacks: laying in food before winter as a colony decision; folded into the decision-driven work (section 29).
+
+## 29. Decision-driven systems (Dyl, 2026-12-03)
+Chosen: houses planned by the colony as it grows; language as words that spread socially; tech opening varying with the
+environment. Order by risk: language (additive, own random stream), hunting preference, tech opening, house planning.
