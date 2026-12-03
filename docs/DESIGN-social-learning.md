@@ -582,3 +582,12 @@ once its tech is known and its room's walls stand. Flag off: speed_check MATCH.
 - + craftBedAny (bedrolls need no walls, 2 ticks, no material reserve) 311 (t -1.4), starvation 386, thirst 19.
 Every crafted arm raises starvation by 20-34 deaths, free beds included: building furniture costs food time on top of
 the systemic famine (section 27). Stopped after 4 rounds; not made default. Decision for Dyl.
+Decision (Dyl, 2026-12-03): crafted furniture is the DEFAULT ("unrealistic if it's not default"); bedrolls are crafted
+through the same build job (fibre/hide/fur, no walls needed, 2 ticks, no reserve). AGON_P.nocraft restores instant
+furniture; AGON_P.bedWalls the slower walled-bed rule.
+Food before building, by intelligence (default): the build pick needs fed > 0.45 + 0.12 (iq - 1) and watered >
+0.4 + 0.12 (iq - 1), iq = g.intel clamped 0.4..2 (at iq 1 the old rule); the weighted pick, which had no hunger check
+at all, now needs fed > 0.3 + 0.12 (iq - 1). Building is considered whenever ANY queued job has its material (it used
+to look only at the wall material, so a stone-walled colony with fibre never picked bedrolls). AGON_P.oldBuildGate
+restores the old rule. nocraft + oldBuildGate reproduces the old reference exactly (speed_check MATCH).
+Next (Dyl): colony-level food planning must be semi-emergent, arising from colonists' own choices, not a scheduler.

@@ -1906,9 +1906,9 @@ for (const k of STONES) BOUL.add(k);
 const WALLS = new Set(), FLOORS = new Set(), BLOCK = new Set(), BEDS = [];
 // drawn floors and room furniture: a room's floor, rug, bench and bed are drawn once every wall of that room stands (they exist for the sim as soon as the room opens); applyCamp keeps these in step
 const FLOORVIS = new Set(), CAMPDONE = {};
-// craftFurn (opt-in AGON_P.craftFurn): furniture is built piece by piece like walls, not conjured by a tech. FURNB holds the
+// craftFurn (default; AGON_P.nocraft opts out): furniture is built piece by piece like walls, not conjured by a tech. FURNB holds the
 // keys of pieces that stand (every piece when the flag is off); a piece's key is its tile plus fs (storage), fc (carpentry) or fb (bed).
-const FURNB = new Set(), CRAFTF = () => !!(window.AGON_P || {}).craftFurn;
+const FURNB = new Set(), CRAFTF = () => !(window.AGON_P || {}).nocraft;   // default since r-craft (Dyl: furniture must be crafted); AGON_P.nocraft restores instant furniture
 const ck = ([x, y]) => key(x + OX, y + OY);
 const doors = new Set(CAMP.D.map(ck));
 for (const t of CAMP.W) WALLS.add(ck(t));
@@ -3166,7 +3166,7 @@ function campTodo(built) {
   // craftFurn: a piece goes on the list once its tech is known and its room's walls stand (or it has no room)
   const fq = [];
   const PPc = window.AGON_P || {};   // test switches: craftLast = furniture only after every wall and roof; craftFreeBeds = beds still appear with the tech
-  if (CRAFTF()) for (const q of furnPieces()) { if (built.has(q.k) || !CAMPON[q.g] || (PPc.craftFreeBeds && q.g === 'bedding')) continue; const g2 = campGrp(q.x, q.y); if (g2 && !CAMPDONE[g2] && !(PPc.craftBedAny && q.g === 'bedding')) continue; fq.push(q.k); }   // craftBedAny: a bedroll needs no walls
+  if (CRAFTF()) for (const q of furnPieces()) { if (built.has(q.k) || !CAMPON[q.g] || (PPc.craftFreeBeds && q.g === 'bedding')) continue; const g2 = campGrp(q.x, q.y); if (g2 && !CAMPDONE[g2] && !(!PPc.bedWalls && q.g === 'bedding')) continue; fq.push(q.k); }   // craftBedAny: a bedroll needs no walls
   if (wq.length) return fq.length && !PPc.craftLast ? wq.concat(fq) : wq;
   const rq = [];
   for (const k of campRoof0()) { if (built.has(k)) continue; const [x, y] = k.split(',').map(Number), g = campGrp(x, y); if (g && CAMPON[g]) rq.push(k); }
@@ -5084,6 +5084,11 @@ class Component extends DCLogic {
     // while sitting on stone and fiber it cannot use: five of the 24 panel worlds hold 7-362 fiber
     // and average 0.0-0.6 wood, and never build. AGON_P.fibre A/Bs costing wattle fiber instead.
     const BUILDMAT = { wattle: (window.AGON_P || {}).fibre ? 'fiber' : 'wood', timber: 'wood', stone: 'stone' }, BUILDKEEP = (window.AGON_P || {}).keep ?? 10;
+    // furniture keys (x,y,fb|fs|fc): a bed is a fibre or hide bedroll, storage crates or baskets, a table or bench wood or stone,
+    // whichever the colony has most of. A bedroll needs no reserve kept back and two ticks of work (AGON_P.bedWalls restores the slower rule).
+    const FMATK = { fb: ['fiber', 'hide', 'fur'], fs: ['wood', 'fiber'], fc: ['wood', 'stone'] };
+    const matOfK = (k) => { const sx = k.split(',')[2]; if (!sx) return BUILDMAT[store.wallMat || 'wattle']; const m0 = store.mats || {};   /* called only after this tick's store exists */ let b = FMATK[sx][0]; for (const m of FMATK[sx]) if ((m0[m] || 0) > (m0[b] || 0)) b = m; return b; };
+    const keepOfK = (k) => (!(window.AGON_P || {}).bedWalls && k.endsWith(',fb') ? 0 : BUILDKEEP);
     // Roofs (default ON since r43; AGON_P.noroof is the opt-out, used by A/Bs as the old baseline).
     // Without one, shelter is the floor tile itself, which is why a colony gets full insulation with
     // no wall standing. With roofs on: a roof over the tile is what keeps rain off and holds heat in,
@@ -5544,9 +5549,9 @@ class Component extends DCLogic {
     // founders' kit (experiment switch AGON_P.startCloth = tick-0 hide cloak for each adult): a naked founder dropped at -30 C dies in a day, which the tests cannot tell apart from a failure of the colonists' own decisions
     if ((window.AGON_P || {}).startCloth && s.tick < 2) { const av = {}; for (const k of A.MAT_ORDER) av[k] = 9; for (const a of agents) if (!a.fac && !a.gear.clothing) { const m = A.pickMats('clothing', 'cloak', av); if (m) a.gear = { ...a.gear, clothing: A.craftStats('clothing', 'cloak', m, A.qualityOf((a.trained || 0) / YEAR, 0.5)) }; } }
     // how much food the camp can keep: 8 per living colonist (16 at least), doubled once they know storage; a winter costs each colonist about 8 units, so a full store is one winter for everyone
-    const storeCapN = ((window.AGON_P || {}).storeCap) || Math.max(16, 8 * s.agents.filter((q) => q.alive && !q.fac).length) * (((s.store || {}).techs || []).includes('storage') && (!(window.AGON_P || {}).craftFurn || (window.AGON_P || {}).craftCap || [...this.E.FURNB].some((k) => k.endsWith(',fs'))) ? 2 : 1);   /* craftFurn: storage keeps more only once a crate, shelf or barrel is built */
+    const storeCapN = ((window.AGON_P || {}).storeCap) || Math.max(16, 8 * s.agents.filter((q) => q.alive && !q.fac).length) * (((s.store || {}).techs || []).includes('storage') && ((window.AGON_P || {}).nocraft || (window.AGON_P || {}).craftCap || [...this.E.FURNB].some((k) => k.endsWith(',fs'))) ? 2 : 1);   /* craftFurn: storage keeps more only once a crate, shelf or barrel is built */
     // the camp water store: skins and gourds filled at the water and carried home, 2 a head (doubled with storage); anyone who fills a skin brings a second one back, so every water trip stocks the camp and winter drinking rarely means a trip at all
-    const waterCapN = Math.max(4, 2 * s.agents.filter((q) => q.alive && !q.fac).length) * (((s.store || {}).techs || []).includes('storage') && (!(window.AGON_P || {}).craftFurn || (window.AGON_P || {}).craftCap || [...this.E.FURNB].some((k) => k.endsWith(',fs'))) ? 2 : 1);   /* craftFurn: storage keeps more only once a crate, shelf or barrel is built */
+    const waterCapN = Math.max(4, 2 * s.agents.filter((q) => q.alive && !q.fac).length) * (((s.store || {}).techs || []).includes('storage') && ((window.AGON_P || {}).nocraft || (window.AGON_P || {}).craftCap || [...this.E.FURNB].some((k) => k.endsWith(',fs'))) ? 2 : 1);   /* craftFurn: storage keeps more only once a crate, shelf or barrel is built */
     const disc = s.disc === 'emergent' ? 'emergent' : 'preset', iK = s.intelK ?? 1, techs = disc === 'preset' ? A.TECH.map((t) => t.key) : store.techs, wellOn = (window.__WELLON = !(window.AGON_P || {}).noWell && (disc === 'preset' ? !!(window.AGON_P || {}).wellPreset : (store.techs.includes('wells') || !!(window.AGON_P || {}).wellForce))), known = disc === 'preset' ? Object.keys(A.SCHEM) : A.schemOf(techs), carryCap = CARRY_CAP + A.techFx(techs, 'carry'), techSkill = A.techFx(techs, 'skill');
     let animals = s.animals.map((a) => ({ ...a }));
     let bushes = s.bushes.map((b) => ({ ...b }));
@@ -6490,10 +6495,16 @@ class Component extends DCLogic {
       if (a.order && !ordr) a.order = null;
       const pickWork = () => {
         const w = a.wp, c = [];
+        // eat and drink before building: at intelligence 1 the old thresholds (fed 0.45, watered 0.4); sharper colonists put
+        // the tools down sooner, duller ones keep working hungrier (intelligence 0.4..3, clamped to 0.4..2 here).
+        // AGON_P.oldBuildGate restores the fixed rule and the ungated weighted pick.
+        const iqB = Math.max(0.4, Math.min(2, a.g.intel || 1)), OBG = !!(window.AGON_P || {}).oldBuildGate;
+        const fedB = OBG ? (a.sat > 0.45 && a.hyd > 0.4) : (a.sat > 0.45 + 0.12 * (iqB - 1) && a.hyd > 0.4 + 0.12 * (iqB - 1));
+        const canB = BUILDQ.length && (OBG ? (store.mats[BUILDMAT[store.wallMat || 'wattle']] || 0) > BUILDKEEP : BUILDQ.some((k) => (store.mats[matOfK(k)] || 0) > keepOfK(k)));
         if (!a.fac && (a.inj > 0.25 || a.infection) && herbsFor(a).length) return 'heal';
         // before the cold months, anyone without clothing sees to it first (fibre, hide and fur are on the shelves long before winter)
         if (!a.fac && !a.gear.clothing && tick >= 60 && a.sat > 0.4 && a.hyd > 0.35) return 'craft';
-        if (!a.fac && BUILDQ.length && (store.mats[BUILDMAT[store.wallMat || 'wattle']] || 0) > BUILDKEEP && a.sat > 0.45 && a.hyd > 0.4) return 'build';
+        if (!a.fac && canB && fedB) return 'build';
         if (!a.fac && farmOK && plots.some((q) => q.g >= 1) && a.inv.berries < 5 && a.sat > 0.15) return 'farm';
         if (!a.fac && farmOK && Math.floor(tick / 500) % 4 !== 3 && plots.some((q) => tillable(q, a)) && a.sat > 0.2 && a.hyd > 0.3) return 'farm';
         if (!a.fac && (a.carry || (carc.length && w.haul > 0 && a.sat > 0.35 && a.hyd > 0.35))) return 'haul';
@@ -6505,7 +6516,7 @@ class Component extends DCLogic {
         if (!a.fac && farmOK && w.gather > 0 && Math.floor(tick / 500) % 4 !== 3 && plots.some((q) => tillable(q, a))) c.push(['farm', w.gather]);
         if (w.gather > 0 && a.inv.berries < 4 && kbW(a).some((b) => b.food >= 1)) c.push(['gather', w.gather]);
         if (w.haul > 0 && (matCount(a.mats) > 0 || (a.inv.berries >= 3 && store.food < storeCapN))) c.push(['haul', w.haul]);
-        if (!a.fac && (w.build ?? 3) > 0 && BUILDQ.length && (store.mats[BUILDMAT[store.wallMat || 'wattle']] || 0) > BUILDKEEP) c.push(['build', w.build ?? 3]);
+        if (!a.fac && (w.build ?? 3) > 0 && canB && (OBG || a.sat > 0.3 + 0.12 * (iqB - 1))) c.push(['build', w.build ?? 3]);   /* the weighted pick had no hunger check at all; now only the dull build on an empty stomach */
         if (w.craft > 0 && (!a.gear.weapon || !a.gear.armor || !a.gear.clothing)) c.push(['craft', w.craft]);
         if (w.research > 0 && disc === 'emergent' && !a.fac) c.push(['craft', w.research]);
         if (w.tame > 0 && a.inv.berries >= 1 && tameCand(a)) c.push(['tame', w.tame]);
@@ -6890,7 +6901,7 @@ class Component extends DCLogic {
         else { const ripe = plots.some((q) => q.g >= 1); const res = moveTo(a, (x, y) => plots.some((q) => q.x === x && q.y === y && (ripe ? q.g >= 1 : tillable(q, a)))); act = res === 'moved' ? 'move' : 'idle'; }
       } else if (G === 'build' && !a.fac && BUILDQ.length) {
         if (window.__BS) window.__BS.chose = (window.__BS.chose || 0) + 1;
-        const mk = BUILDMAT[store.wallMat || 'wattle'], FMAT = { fb: ['fiber', 'hide', 'fur'], fs: ['wood', 'fiber'], fc: ['wood', 'stone'] }, mkOf = (k) => { const sx = k.split(',')[2]; if (!sx) return mk; let b = FMAT[sx][0]; for (const m of FMAT[sx]) if ((store.mats[m] || 0) > (store.mats[b] || 0)) b = m; return b; }, btk = (k) => (k.split(',').length > 2 ? ((window.AGON_P || {}).craftBedAny && k.endsWith(',fb') ? 2 : 5) : (BUILDTICKS[store.wallMat || 'wattle'] || 6)), keepOf = (k) => ((window.AGON_P || {}).craftBedAny && k.endsWith(',fb') ? 0 : BUILDKEEP);   // furniture (craftFurn keys x,y,f*): a bed is a fibre or hide bedroll, storage is crates or baskets, a table or bench is wood or stone; whichever the colony has most of
+        const mk = BUILDMAT[store.wallMat || 'wattle'], mkOf = (k) => { const sx = k.split(',')[2]; if (!sx) return mk; let b = FMATK[sx][0]; for (const m of FMATK[sx]) if ((store.mats[m] || 0) > (store.mats[b] || 0)) b = m; return b; }, btk = (k) => (k.split(',').length > 2 ? (!(window.AGON_P || {}).bedWalls && k.endsWith(',fb') ? 2 : 5) : (BUILDTICKS[store.wallMat || 'wattle'] || 6)), keepOf = keepOfK;   // furniture (craftFurn keys x,y,f*): a bed is a fibre or hide bedroll, storage is crates or baskets, a table or bench is wood or stone; whichever the colony has most of
         if (!BUILDT) {
           // legacy: a segment appears in the tick a builder stands beside it
           const near = BUILDQ.map((k) => { const [x, y] = k.split(',').map(Number); return { k, x, y, d: cheb(a, { x, y }) }; }).sort((p, q) => p.d - q.d)[0];
