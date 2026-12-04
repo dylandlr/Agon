@@ -668,3 +668,12 @@ move forced exactly as the migration code does it, saved, loaded in a fresh page
 1 new walls standing; fixed build at (19,3), 1 of 1 standing, cooldown kept. speed_check MATCH.
 Starvation check: it kills 63-65% of everyone who dies in every reference (before and after today's changes); 37% of
 everyone who ever lived now, down from 40%. It is the main killer, not an artefact of bigger colonies.
+
+## 36. Colony house Phase 2: crowding opens the next room (inside AGON_P.colonyHouse, opt-in)
+When more people sleep than the open rooms have beds for (counting the plan's beds), and the room in hand is finished,
+the next room opens; knowledge (carpentry + markmaking) still opens it too. First version did nothing: the game loop
+passed applyCamp only {disc, store, tick, ruin}, so the rule counted 0 sleepers; it now passes `sleepers`.
+Test (temperate 21, colonyHouse, 6000 ticks): seed 14 (2 rooms) opens room 1 at 2302, the tick room 0 was finished with
+24 people, instead of 3104 when carpentry + markmaking arrived; both rooms finished. Seeds 13 and 16 drew a single
+hall, which has no next room: a crowded hall would need to add a room to its plan (Phase 3, not built).
+speed_check MATCH (flag off).

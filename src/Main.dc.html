@@ -3190,7 +3190,11 @@ function applyCamp(st) {
     // The rest of the generated plan opens with the knowledge. AGON_P.noeb1 restores the old
     // room chain.
     const openAll = (window.AGON_P || {}).noeb1 || (T.includes('carpentry') && T.includes('markmaking'));
-    while (openAll && stage < NROOM - 1 && roomDone(stage)) stage++; }
+    // colonyHouse Phase 2: a colony that draws its own house also grows it when it is crowded: once more people sleep than the
+    // open rooms have beds for, and the room in hand is finished, the next room is opened (knowledge still opens it too)
+    const crowded = () => { if (!P.colonyHouse) return false; const n = st.sleepers ?? (st.agents || []).filter((q) => q.alive && !q.fac).length; let cap = 0;
+      for (const b of BEDS_ALL) { const m = /^room(\d+)$/.exec(campGrp(b[0], b[1]) || ''); if (m && +m[1] <= stage) cap++; } return n > cap; };
+    while ((openAll || crowded()) && stage < NROOM - 1 && roomDone(stage)) stage++; }
   for (let i = 0; i < NROOM; i++) on['room' + i] = on.shelter && stage >= i;
   on.annex = !!ANX && on.shelter && on.carpentry && on.bedding && stage >= NROOM + 4;
   // ruins: a camp a colony walked away from. What it had finished still stands here,
@@ -5548,7 +5552,7 @@ class Component extends DCLogic {
       if (P) { this.E.replanCamp(P); store.plan = P; const nb = P.beds.length + (P.annex ? P.annex.beds.length : 0);
         lorePend.push({ t: tick, text: 'The colony lays out its house: ' + (P.rooms.length === 1 ? 'one hall' : P.rooms.length + ' rooms') + ', room for ' + nb + ' to sleep', kind: 'info' }); }
     }
-    if (s.disc === 'emergent' && store.techs && store.techs.includes('shelter') && store.shelterT == null) store.shelterT = tick; this.E.applyCamp({ disc: s.disc, store, tick, ruin: this.ruinHere() });
+    if (s.disc === 'emergent' && store.techs && store.techs.includes('shelter') && store.shelterT == null) store.shelterT = tick; this.E.applyCamp({ disc: s.disc, store, tick, ruin: this.ruinHere(), sleepers: agents.filter((q) => q.alive && !q.fac).length });
     // founders' kit (experiment switch AGON_P.startCloth = tick-0 hide cloak for each adult): a naked founder dropped at -30 C dies in a day, which the tests cannot tell apart from a failure of the colonists' own decisions
     if ((window.AGON_P || {}).startCloth && s.tick < 2) { const av = {}; for (const k of A.MAT_ORDER) av[k] = 9; for (const a of agents) if (!a.fac && !a.gear.clothing) { const m = A.pickMats('clothing', 'cloak', av); if (m) a.gear = { ...a.gear, clothing: A.craftStats('clothing', 'cloak', m, A.qualityOf((a.trained || 0) / YEAR, 0.5)) }; } }
     // how much food the camp can keep: 8 per living colonist (16 at least), doubled once they know storage; a winter costs each colonist about 8 units, so a full store is one winter for everyone
