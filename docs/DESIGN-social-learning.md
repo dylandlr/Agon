@@ -738,3 +738,7 @@ entry unlocked by a pattern over them, with a fixed English name. Proposed, in o
     two-step compositions and keep the ones that yield something new as inventions.
  4. Findings: regularities colonists notice (meat keeps longer in cold; seeds thrown out come up; hot stones crack in
     water) recorded as named findings held in heads, taught and written; findings, not event counters, open the routes.
+24 worlds, culture on vs the default: alive 390 -> 350 (t -1.0, 10 worse / 7 better), starvation 338 -> 321, thirst
+21 -> 16, three extinctions (alpine 21, forest 21, tundra 21; none in the default). Within run-to-run noise on the
+total, but the extinctions are a warning: stays opt-in. Not yet known whether the cost is burial time or the changed
+experiment mix (digging competes with other discoveries); to check before any default.
