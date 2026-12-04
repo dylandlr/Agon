@@ -800,3 +800,22 @@ The room extension as a meeting-decided project starts correctly (meeting, agree
 get finished in tests; this only arises with the colony-drawn house (opt-in).
 Reference: tools/brains/ref_rules.json is this default (370); the previous one is ref_rules_preculture.json;
 noCulture + noTrades matches it exactly.
+
+## 42. Culture round 3: digging worked out at need; two burial changes tested (2026-12-04)
+
+Cause of the round-2 losses: dig experiments sat in the tinkering pool and crowded out other discoveries. Digging is now
+out of the pool (AGON_P.digAny restores it). A colonist beside a dead relative or close friend may work out digging with
+bare hands (0.04 x intelligence per check); tool variants are found while digging.
+24 worlds, 6000 ticks, paired against pre-culture (390 alive):
+- digging at need: 380 (t -0.35), none extinct, no errors. Tundra 21 9 -> 16, temperate 21 7 -> 13.
+- jungle 21's gap (24 -> 13) is chance: over six colony seeds culture on averages 14.0 alive, off 11.5; trades alone
+  reproduces the culture-off run exactly.
+Two further changes, each tested alone against the 380 run:
+- graves allowed on forest floor (terrain 2): 378 (t -0.23; forest 3 9 -> 2, wetland 3 1 -> 6, 22 worlds identical). Kept;
+  AGON_P.cultNoForest restores the old rule.
+- watchers of a burial may learn digging: 361 (t -1.94; 6 worse, 1 better). Not default; AGON_P.cultWatch turns it on.
+  Mechanism not traced: more diggers means more burial labour, but the extra random draw alone also changes the run.
+Default = digging at need + forest-floor graves = 378, starvation 341 of 524 deaths. This is tools/brains/ref_rules.json;
+ref_rules_preculture.json still matches noCulture + noTrades exactly.
+Open: neither change altered either jungle world (both runs identical), so burial there stays rare (2 buried of about 19
+dead on jungle 21, colony seed 3) for a reason not yet found. Tundra 21 is 16 against 24 with culture off.
