@@ -5210,7 +5210,7 @@ class Component extends DCLogic {
     const lexOf = (a) => LANG.lex[a.id] || (LANG.lex[a.id] = {});
     const topW = (a, c) => { const v = lexOf(a)[c]; return v && v.length ? v.reduce((m, x) => (x[1] > m[1] ? x : m)) : null; };
     const unitN = {}; for (const k in KIND) unitN[KIND[k].unit] = (unitN[KIND[k].unit] || 0) + 1;
-    const cName = (c) => { const [t, k] = c.split(':'); return t === 'food' ? (KIND[k] ? (unitN[KIND[k].unit] > 1 ? KIND[k].label : KIND[k].unit) : k).toLowerCase() : t === 'beast' ? (this.E.ANK[k] || k).toLowerCase() + 's' : t === 'tech' ? (A.techOf(k) || { label: k }).label.toLowerCase() : k; };
+    const cName = (c) => { const [t, k] = c.split(':'); return t === 'food' ? (KIND[k] ? (unitN[KIND[k].unit] > 1 ? KIND[k].label : KIND[k].unit) : k).toLowerCase() : t === 'beast' ? (this.E.ANK[k] || k).toLowerCase() + 's' : t === 'tech' ? (A.techOf(k) || { label: k }).label.toLowerCase() : t === 'thing' ? (k === 'person' ? 'the hand' : k === 'dead' ? 'the dead' : (A.THINGS[k] || { label: k }).label.toLowerCase()) : t === 'verb' ? 'to ' + (A.VERBS[k] || { label: k }).label.toLowerCase() : t === 'sign' ? A.glyphGloss(k) : t === 'sig' ? A.lore.label(c.slice(4)).toLowerCase() : k; };
     const langExp = (a, c) => { if (!a || !a.alive || (window.AGON_P || {}).noLang) return; const L0 = lexOf(a); if (L0[c]) { L0[c][0][1] = Math.min(9, L0[c][0][1] + 0.05 * ((window.AGON_P || {}).noIqLearn ? 1 : Math.max(0.4, Math.min(2, ((a.g || {}).intel) || 1)))); return; }   /* a word sticks faster in a sharper mind */
       if (lr() < 0.25) { const w = A.coinWord(lr, a.tongue); L0[c] = [[w, 1]]; if (!a.fac && lr() < 0.35) LANGEV.push({ t: tick, text: (a.name || a.id) + " starts calling " + cName(c) + " '" + w + "'", kind: 'info' }); } };
     const langTalk = (a, b) => { if (!a || !b || !a.alive || !b.alive || (window.AGON_P || {}).noLang) return; const La = lexOf(a), cs = Object.keys(La); if (!cs.length) return;
@@ -5221,7 +5221,22 @@ class Component extends DCLogic {
       if (hit && tb[0] === wa[0]) { La[c] = [[wa[0], Math.min(9, wa[1] + 1)]]; Lb[c] = [[wa[0], Math.min(9, hit[1] + 1)]]; }   // understood: both keep only the shared word
       else { const pull = (cross ? 0.25 : 1) * (0.4 + 0.6 * Math.min(1, ((b.relc || {})[a.id] || 0))); if (hit) hit[1] += pull; else { vb.push([wa[0], pull]); vb.sort((x, y) => y[1] - x[1]); if (vb.length > 3) vb.length = 3; } } };
     const langBirth = (kid, mom, dad) => { if ((window.AGON_P || {}).noLang) return; const Lk = lexOf(kid); for (const p of [mom, dad]) { if (!p) continue; const Lp = LANG.lex[p.id] || {}; for (const c in Lp) { if (Lk[c]) continue; const t = Lp[c].reduce((m, x) => (x[1] > m[1] ? x : m)); Lk[c] = [[lr() < 0.08 ? A.driftWord(lr, t[0], kid.tongue) : t[0], 1]]; } } };
-    const langTech = (k) => { const al = agents.filter((q) => q.alive && !q.fac); for (const q of al) if (lr() < 0.3) langExp(q, 'tech:' + k); };
+    // lang2 (Dyl 2026-12-04: discoveries and technology named by the colony; signs that grow into speech; a translate switch).
+    // A colonist has a word for a thing or an action once they need one (langWord coins it if they have none). A technique
+    // (verb, tool, target) is named by compounding the namer's own words for the action and the target, clipped: the name is
+    // theirs and means something in their tongue. A technology takes the name of the technique that completed it, worn down.
+    // All of it spreads and settles through the same talk as every other word. Own random stream; sim state untouched.
+    const langWord = (a, c) => { const L0 = lexOf(a); if (!L0[c] || !L0[c].length) L0[c] = [[A.coinWord(lr, a.tongue), 1]]; return topW(a, c)[0]; };
+    const clipW = (w, n) => w.slice(0, n);
+    const langSig = (a, sg) => { if ((window.AGON_P || {}).noLang || (window.AGON_P || {}).noLang2) return null; const p = sg.split('|'), u = p[1].split(':').pop(), o = p[2].split(':').pop();
+      const wv = langWord(a, 'verb:' + p[0]), wo = langWord(a, 'thing:' + o), wu = u === 'person' ? '' : langWord(a, 'thing:' + u);
+      const w = (clipW(wv, 3) + (wu ? clipW(wu, 2) : '') + wo).slice(0, 10); lexOf(a)['sig:' + sg] = [[w, 2]]; return w; };
+    const langTech = (k) => { const al = agents.filter((q) => q.alive && !q.fac), L = A.lore.LORE[k];
+      if (!(window.AGON_P || {}).noLang2 && L) { for (const q of al) { const sk = Object.keys(lexOf(q)).find((c) => c.startsWith('sig:') && q.know[c.slice(4)] && L.p.some((pat) => pat[0] !== 'ev' && A.lore.hit(c.slice(4), pat)));
+          if (sk) { const base = topW(q, sk)[0], w = base.length > 5 ? A.driftWord(lr, base.slice(0, 7), q.tongue) : base; lexOf(q)['tech:' + k] = [[w, 3]]; LANGEV.push({ t: tick, text: (q.name || q.id) + " gives " + cName('tech:' + k) + " a name: '" + w + "' (from '" + base + "', " + cName(sk) + ')', kind: 'info' }); return; } } }
+      for (const q of al) if (lr() < 0.3) langExp(q, 'tech:' + k); };
+    // what a colonist says, in their own words, with its meaning for the translate switch: the part in ⟦ ⟧ is shown only when translating
+    const langSay = (a, cs, gloss) => ((window.AGON_P || {}).noLang || (window.AGON_P || {}).noLang2) ? '' : ': "' + cs.map((c) => langWord(a, c)).join(' ') + '" ⟦' + gloss + '⟧';
     // r54/M2 (AGON_P.status, opt-in): standing status. Derived ONLY from deeds already tallied —
     // productive work counts, never assigned. The one effect this round: an idle colonist drifts
     // toward the colony's most accomplished member and loiters nearby (the M2 probe killed the
@@ -5584,7 +5599,8 @@ class Component extends DCLogic {
     // First kind: burying the dead. BURIAL is not a technology: it needs someone who has discovered digging, and a reason
     // (kin or a friend lies dead, or the habit, cus, picked up by doing and by watching). Shared by most adults it becomes a rite.
     const CULT = !!(window.AGON_P || {}).culture, iqOf = (q) => Math.max(0.4, Math.min(2, (q.g || {}).intel || 1));
-    if (CULT && tick % 10 === 0) {
+    const CBURY = CULT && !(window.AGON_P || {}).cultNoBury, DIGFREE = !!(window.AGON_P || {}).cultNoDigX, canDig = (q) => DIGFREE || Object.keys(q.know || {}).some((k) => k.startsWith('dig|'));
+    if (CBURY && tick % 10 === 0) {
       const adults = agents.filter((q) => q.alive && !q.fac && q.build !== 'child'), bodies = agents.filter((b) => !b.alive && !b.fac && b.dtick >= 0 && !b.buried && Math.max(Math.abs(b.x - HEARTH[0]), Math.abs(b.y - HEARTH[1])) <= 25);
       const P = store.projects = (store.projects || []).map((p) => ({ ...p, mem: p.mem.slice() }));
       for (const p of P) { if (p.end || p.kind !== 'bury') continue; p.mem = p.mem.filter((id) => adults.some((q) => q.id === id));
@@ -5595,7 +5611,7 @@ class Component extends DCLogic {
           store.pjN = (store.pjN || 0) + 1; lorePend.push({ t: tick, text: ok >= 1 ? 'The dead are buried: ' + p.mem.length + ' worked at it, called together by ' + p.by : ok >= 0.6 ? p.by + "'s call buried most of the dead (" + p.done + ' of ' + p.need + ', ' + p.mem.length + ' answered)' : p.by + "'s call to bury the dead came to little (" + p.done + ' of ' + p.need + ')', kind: 'info' }); } }
       store.projects = P.filter((p) => !p.end);
       if (!store.projects.some((p) => p.kind === 'bury') && bodies.length >= 3) {
-        const can = adults.filter((q) => Object.keys(q.know || {}).some((k) => k.startsWith('dig|')) && ((q.cus || 0) > 0.3 || bodies.some((b) => b.mother === q.id || b.father === q.id || q.mother === b.id || q.father === b.id || ((q.relc || {})[b.id] || 0) > 1)));
+        const can = adults.filter((q) => canDig(q) && ((q.cus || 0) > 0.3 || bodies.some((b) => b.mother === q.id || b.father === q.id || q.mother === b.id || q.father === b.id || ((q.relc || {})[b.id] || 0) > 1)));
         if (can.length && r() < 0.3) { can.sort((x, y) => ((y.cus || 0) + (y.pjLead ?? 0.5) + 0.5 * y.pers[1]) - ((x.cus || 0) + (x.pjLead ?? 0.5) + 0.5 * x.pers[1]) || (x.id < y.id ? -1 : 1)); const c = can[0];
           store.projects.push({ id: (store.pjN || 0) + '-' + tick, kind: 'bury', by: c.id, mem: [c.id], t0: tick, need: bodies.length, done: 0 });
           lorePend.push({ t: tick, text: c.id + ' calls on the band to bury the dead (' + bodies.length + ' lie unburied)', kind: 'info' }); } }
@@ -5740,14 +5756,14 @@ class Component extends DCLogic {
       if (a.mats.hide > 0) add('waterskin');
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = terAt(a.x + dx, a.y + dy); if (t === 2) add('tree'); else if (t === 3) add('rock'); else if (t === 4) add('water'); }
       if (bushes.some((b) => b.food >= 1 && cheb(a, b) <= 1)) add('bush');
-      if ((window.AGON_P || {}).culture && [0, 1, 10].includes(terAt(a.x, a.y))) add('earth');   // culture: open ground is something to try things on (digging)
+      if ((window.AGON_P || {}).culture && !(window.AGON_P || {}).cultNoDigX && [0, 1, 10].includes(terAt(a.x, a.y))) add('earth');   // culture: open ground is something to try things on (digging)
       const flame = a.torch > 0 || (techs.includes('firecraft') && cheb(a, { x: HEARTH[0], y: HEARTH[1] }) <= 2), cands = A.lore.cands(has, flame);
       if (!cands.length) return;
       const ctx = { id: a.id, tick, know: a.know, colony: store.know, xp: a.xp, front: A.lore.front(techs, store.know, null), need: { food: a.sat < 0.5, cold: (a.temp || 0) < -0.2, hurt: (a.inj || 0) > 0.2 }, intel: (a.g.intel || 1) * iK, curio: a.pers[2], bench: atBench, foc: ((window.AGON_P || {}).foc ?? 'gate') && ((window.AGON_P || {}).foc ?? 'gate') !== 'gate' ? focusOf(a) : null };
       const sg = A.lore.pick(cands, ctx, r), x = a.xp[sg] ? { ...a.xp[sg] } : { n: 0 }; x.n++; a.xp[sg] = x; a.trained += 3; if ((window.AGON_P || {}).xcDbg) { const XC = (window.__XC = window.__XC || {}); const cl = A.lore.cls(sg); (XC[a.id] = XC[a.id] || {})[cl] = ((XC[a.id] || {})[cl] || 0) + 1; }
       if (a.know[sg] || r() >= A.lore.odds(sg, ctx)) return;
       a.know[sg] = tick; a.bub = 'craft'; a.bubT = 3; const first = !store.know[sg]; if (first) { store.know[sg] = { by: a.id, t: tick }; if (TECHPAY) store.insight = (store.insight || 0) + 2; } else if (TECHPAY) store.insight = (store.insight || 0) + 0.5; // independent rediscovery keeps the pool alive once the easy firsts dry up
-      log.push({ t: tick, text: a.id + (first ? ' discovers: ' : ' works out for themself: ') + A.lore.label(sg).toLowerCase(), kind: 'info' });
+      { const nm = langSig(a, sg); log.push({ t: tick, text: a.id + (first ? ' discovers: ' : ' works out for themself: ') + A.lore.label(sg).toLowerCase() + (nm ? ", and calls it '" + nm + "'" : ''), kind: 'info' }); }
       for (const y of A.lore.yields(sg)) { if (y[0] === 'berries') a.inv.berries = Math.min(9, a.inv.berries + 1); else if (A.MATS[y[0]]) a.mats[y[0]] = (a.mats[y[0]] || 0) + 1; }
       for (const q of agents) if (q !== a && q.alive && !q.fac && !q.know[sg] && cheb(a, q) <= 3 && r() < 0.15 * (q.g.intel || 1) * iK) { q.know[sg] = tick; kwAdd(q, sg, a.id); kwAdd(a, sg, q.id); log.push({ t: tick, text: q.id + ' watches ' + a.id + ' and copies it', kind: 'info' }); }
       try { if (window.AGON_ON_DISCOVER) window.AGON_ON_DISCOVER({ agent: a.id, sig: sg, label: A.lore.label(sg), first, tick }); } catch (e) { }
@@ -6756,9 +6772,9 @@ class Component extends DCLogic {
           if (a.sat > crit && a.hyd > crit && a.ene > crit) { focusG = task; a.focT = tick; a.focK = a.carry ? 'kill' : 'pack'; needE = false; needD = false; a.eatM = false; a.drM = false; a.slpM = false; if (!a.focLog || a.focLog < tick - 100) { a.focLog = tick; if (a.carry) a.mind = (a.mind || []).concat({ t: tick, k: 2, text: 'Get this home first. I can eat after.' }).slice(-12); } } }
       }
       let cultG = null;
-      if (CULT && !a.fac && a.build !== 'child' && !focusG && !ordr && !night && a.sat > 0.4 && a.hyd > 0.4 && a.ene > 0.3 && !(a.temp < -0.3)) {
+      if (CBURY && !a.fac && a.build !== 'child' && !focusG && !ordr && !night && a.sat > 0.4 && a.hyd > 0.4 && a.ene > 0.3 && !(a.temp < -0.3)) {
         const pj = (store.projects || []).find((p) => p.kind === 'bury' && p.mem.includes(a.id));
-        if (Object.keys(a.know).some((k) => k.startsWith('dig|'))) { let best = null, bm = 0;
+        if (canDig(a)) { let best = null, bm = 0;
           for (const b of agents) { if (b.alive || b.fac || b.dtick < 0 || b.buried || cheb(a, b) > 20) continue;
             const kin = b.id === a.mother || b.id === a.father || b.mother === a.id || b.father === a.id;
             const m = (kin ? 0.6 : 0) + 0.25 * Math.max(0, (a.relc || {})[b.id] || 0) + 0.8 * (a.cus || 0) + (pj ? 0.6 : 0) + (a.corpse === b.id ? 1 : 0) + ((b.dec || 0) > 0.3 && inCamp(b.x, b.y) ? 0.15 : 0) - 0.02 * cheb(a, b);
@@ -6767,8 +6783,8 @@ class Component extends DCLogic {
         // recruiting: a member asks someone nearby; a yes also means being shown how to dig
         if (pj && tick % 5 === 0) { const q = agents.find((z) => z !== a && z.alive && !z.fac && z.build !== 'child' && cheb(a, z) <= 3 && !pj.mem.includes(z.id) && !((z.pjAsk || {})[pj.id] > tick - 200));
           if (q) { (q.pjAsk = { ...(q.pjAsk || {}) })[pj.id] = tick; const pYes = Math.max(0.05, Math.min(0.95, 0.1 + 0.15 * ((q.relc || {})[a.id] || 0) + 0.5 * (q.pjV ?? 0.5) + 0.2 * q.pers[1] + 0.2 * (q.cus || 0)));
-            if (r() < pYes) { pj.mem.push(q.id); const dk = Object.keys(a.know).find((k) => k.startsWith('dig|')); if (dk && !q.know[dk]) q.know[dk] = tick; a.bub = 'social'; a.bubT = 2; log.push({ t: tick, text: a.id + ' asks ' + q.id + ' to help bury the dead; ' + q.id + ' joins', kind: 'info' }); }
-            else log.push({ t: tick, text: a.id + ' asks ' + q.id + ' to help bury the dead; ' + q.id + ' will not', kind: 'info' }); } }
+            if (r() < pYes) { pj.mem.push(q.id); const dk = Object.keys(a.know).find((k) => k.startsWith('dig|')); if (dk && !q.know[dk]) q.know[dk] = tick; a.bub = 'social'; a.bubT = 2; log.push({ t: tick, text: a.id + ' asks ' + q.id + ' to help bury the dead' + langSay(a, ['verb:dig', 'thing:dead'], 'dig, the dead') + '; ' + q.id + ' joins', kind: 'info' }); }
+            else log.push({ t: tick, text: a.id + ' asks ' + q.id + ' to help bury the dead' + langSay(a, ['verb:dig', 'thing:dead'], 'dig, the dead') + '; ' + q.id + ' will not', kind: 'info' }); } }
       }
       if (a.corpse && cultG !== 'bury' && focusG !== 'bury') a.corpse = null;
       const homeOK = !a.fac && this.E.CAMPON.shelter && FLOORS.size > 0, rulesBusy = !!a.slpM || ((CAVES.length > 0 || homeOK) && (wthNow === 'storm' || (wthNow === 'cold snap' && a.temp < -0.3)));
@@ -7233,7 +7249,7 @@ class Component extends DCLogic {
               const wit = ((g0.intel || 1) + (g1.intel || 1) + (g0.memory || 1) + (g1.memory || 1)) / 4;
               if (r() < 0.055 * wit) {
                 const gN = wants[Math.floor(r() * wants.length)];
-                lex[gN] = tick; lexHit = true;
+                lex[gN] = tick; lexHit = true; if (!(window.AGON_P || {}).noLang2 && !(window.AGON_P || {}).noLang) { const w0 = langWord(a, 'sign:' + gN); lexOf(q)['sign:' + gN] = [[w0, 1]]; }
                 lorePend.push({ t: tick, text: a.id + ' and ' + q.id + ' settle on a sign for ' + A.glyphGloss(gN) + (gN === 'arrow' ? ': from now on two signs can be set in order, and one thing can be said to lead to another' : '') + '.', kind: 'info' });
               }
             }
@@ -7582,6 +7598,7 @@ class Component extends DCLogic {
   }
 
   renderVals() {
+    const TRN = +this.optGet('trn', this.optGet('words', false) ? 2 : 0) || 0;   // translate switch: 0 signs, 1 their own words, 2 translated
     if (!this._rz) { this._rz = () => { clearTimeout(this._rzt); this._rzt = setTimeout(() => { vpCalc(); this.setState({ vpk: VP.w + 'x' + VP.h + 'x' + VP.u.toFixed(3) }); }, 60); }; window.addEventListener('resize', this._rz); }
     vpCalc();
     const { BIOMEK: BIOMEK_, inCamp, windF, TILES, CAVE_AT, CAVE_IN, caveUri, NOTILE, bushBox, WPX, HPX, W, H, ASZ, svgBg, msgKeyOf, statusesOf, injuriesOf, fxOf, fightTag, BEDS, bedParts, DOORS, doorParts, doorOpen, pawnBox, animalBox, HEARTH, MTN, hull, svgUri, DLH, OBJS, CANOPY_LH, PLH, ALH, LHT, occLayers, AMB, findTarget, terAt, SHELVES, TABLE, rs, BANDC, elevM, TERN, MINI_URI, hitTest, SCENERY, RIVAL_PROPS, EMBERS, SHADOWS, shapeSt } = this.E;
@@ -7738,7 +7755,7 @@ class Component extends DCLogic {
       const cmk = !a.alive ? '' : a.prmT === s.tick && a.prm ? (a.prm === 'step' ? '' : a.prm) : (a.stunT || 0) >= s.tick ? 'stun' : (a.holdT || 0) >= s.tick ? 'held' : (a.guardT || 0) >= s.tick ? 'guard' : '', cmF = a.prmF && a.prmT >= s.tick - 3 ? a.prmF : (a.face || [0, 1]);
       const SHT = { S: [24, 15.5], N: [24, 15.5], E: [24.8, 12], SE: [24.1, 14], NE: [24.1, 14] }[look] || [24, 15.5], shk = 0.9167 * (a.alive ? (a.sz || 1) : 1), shRx = (a.alive ? SHT[1] : vr > 1 ? 14.5 : 17.5) * shk, shRy = (a.alive ? 5 : vr > 1 ? 6.2 : 5) * shk;   // contact shadow widened past the silhouette: at the old 12.5x3.6 the sprite occluded ~85% of it and pawns read as floating
       const on = i === s.sel || (s.msel || []).includes(i);
-      const mk = msgKeyOf(a), LEXN = s.lex || null, wordsOn = this.optGet('words', false);
+      const mk = msgKeyOf(a), LEXN = s.lex || null, trn = +this.optGet('trn', this.optGet('words', false) ? 2 : 0) || 0, wordsOn = trn > 0;
       const dmgOn = !!a.dmgV && a.dmgV >= 0.005 && s.tick - a.dmgT < 6;
       const namesOn = this.optGet('names', true), label = namesOn ? (a.name || a.id) : a.id;
       // what they just started doing, named in a word and left to rise and fade. Only on a change,
@@ -7746,7 +7763,7 @@ class Component extends DCLogic {
       const actsOn = this.optGet('acts', false), actAge = s.tick - (a.actT0 || 0);
       const dw = a.alive && a.fac ? DEFW[a.id] : null, dwAge = dw ? s.tick - dw.t : 0;
       const actOn = !dw && actsOn && !!a.actShow && actAge < 10;
-      const syms = mk && !wordsOn ? A.msgSyms(mk, a.fac ? null : LEXN) : [], bubW = mk && wordsOn ? A.msgText(mk) : '';
+      const syms = mk && !wordsOn ? A.msgSyms(mk, a.fac ? null : LEXN) : [], bubW = !mk || !wordsOn ? '' : trn === 2 || a.fac ? A.msgText(mk) : A.msgSyms(mk, LEXN).map((g) => { if (g.name === 'question') return '?'; const v = ((s.lang || { lex: {} }).lex[a.id] || {})['sign:' + g.name], cw = ((s.lang || {}).col || {})['sign:' + g.name]; return v && v.length ? v.reduce((m, x) => (x[1] > m[1] ? x : m))[0] : cw || '…'; }).join(' ');
       const deadM = mk === 'dead', bubShow = (syms.length > 0 || !!bubW) && (!deadM || (s.tick - a.dtick) < DEATH_POP), skullG = deadM && !bubShow ? A.msgSyms('dead') : [];
       return {
         look, ge: a.ge ? a.ge.join(',') : '', sxs: a.sex || 'M', phy: phyOf(a), g: a.g, shadow: a.alive, build: a.build || 'average', scale: a.sz || 1, grow: Math.round(growOf(a) * 100) / 100, old: Math.round(oldOf(a) * 100) / 100, decay: !a.alive && a.dtick >= 0 ? Math.min(1, Math.max(0, a.dec || 0)) : 0, ap0: a.ap[0], ap1: a.ap[1], ap2: a.ap[2], closed: a.act === 'sleep' || !a.alive, gait: a.alive ? (cmk && A.CMX[cmk] && A.CMX[cmk].run ? 'run' : cmk && !A.CMX[cmk] ? 'walk' /* combat footwork ('step') has no pose of its own: walk the legs instead of gliding */ : cmk ? '' : ({ move: 'walk', run: 'run', carry: 'carry', strike: 'strike' }[mn] || '')) : '', cm: cmk || '', lmp: a.alive ? Math.round(Math.max(0, Math.min(1, 1 - (a.mov === undefined ? 1 : a.mov))) * 20) / 20 : 0, lmpS: (a.wn || []).reduce((n, w) => n + (w.p === 'legL' ? -w.d : w.p === 'legR' ? w.d : 0), 0) < 0 ? -1 : 1, cmN: s.tick % 2, lx: cmF[0], ly: cmF[1], cmD: Math.round(ms * 0.9), gaitMs: Math.round(ms * (a.alive ? Math.max(0.7, Math.min(1.6, (1.12 - 0.22 * ((a.g.speed || 1) - 1)) * (0.88 + 0.14 * (a.sz || 1)) * (1 + 0.3 * oldOf(a)) * (1 + 0.35 * Math.max(0, 0.4 - (a.ene ?? 1))) * (1 + (vr - 1.5) * 0.045))) : 1)), expr: A.expressionFor(a), stats: statusesOf(a).slice(0, 3), fx: fxOf(a, s.tick), id: a.id, label: 'Select ' + a.id,
@@ -8238,7 +8255,7 @@ class Component extends DCLogic {
       warStart: () => { this.setWorld('medium', 1.7, 'temperate', 3, 2); this.setState({ rel: { score: -35, clashes: 0, trades: 0, kills: 0, hits: 0, last: 'Border tension: two neighbours, relations already strained.' }, speed: 4, playing: true }); },
       moves: Object.keys(A.MOVES).map((k) => { const m = A.MOVES[k], q = m.req || {}, st = A.moveStats(k), need = A.moveOK(k, { tpl: (q.weapon || [null])[0], armor: (q.armor || [null])[0], techs: techsK, stone: q.stone ? 1 : 0 }), reqTxt = [q.weapon ? q.weapon.join('/') : 'any weapon or fists', q.armor ? q.armor.join('/') : '', q.tech ? 'tech: ' + q.tech : ''].filter(Boolean).join(' · ');
         return { label: m.label, seq: m.seq.map((p) => A.PRIM[p].label).join(' > '), req: reqTxt, stats: st.ticks + ' ticks · dmg x' + st.dmg + ' · acc ' + Math.round(st.acc * 100) + '% · reach +' + st.reach + (st.fx.length ? ' · ' + st.fx.join(', ') : ''), style: 'border-left: 3px solid ' + (need ? '#e0504a' : 'var(--border)') + '; background: var(--surface); border-radius: 4px; padding: 3px 8px; opacity: ' + (need ? 1 : 0.55) }; }),
-      rows: A.TECH.map((t) => { const has = techsK.includes(t.key), av = !has && t.req.every((r) => techsK.includes(r)); return { label: t.label, tier: t.tier, state: has ? 'known' : av ? (s.disc === 'emergent' && A.lore.LORE[t.key] ? 'in reach: ' + prog(t).have + '/' + prog(t).min + ' techniques found' : 'available (cost ' + t.cost + ')') : 'needs ' + t.req.filter((r) => !techsK.includes(r)).map((r) => A.techOf(r).label.toLowerCase()).join(', '), text: t.text, gives: [t.schem.length ? t.schem.map((k) => A.TPL[k.split('.')[0]][k.split('.')[1]].label.toLowerCase()).join(', ') : '', t.machines.length ? 'machines: ' + t.machines.map((k) => A.MACHINES.find((m) => m.key === k).label.toLowerCase()).join(', ') : '', t.fx.carry ? 'carry +' + t.fx.carry : '', t.fx.skill ? 'craft skill +' + t.fx.skill + ' yr' : '', t.moves ? 'combat primitives: ' + t.moves.map((k) => A.PRIM[k].label.toLowerCase()).join(', ') : ''].filter(Boolean).join(' · '), style: 'border-left: 3px solid ' + (has ? TIERC[t.tier] : 'var(--border)') + '; background: var(--surface); border-radius: 4px; padding: 4px 8px; opacity: ' + (has ? 1 : av ? 0.9 : 0.5) }; }).concat(s.disc === 'emergent' ? Object.keys(stX.know || {}).sort((x, y) => stX.know[y].t - stX.know[x].t).slice(0, 14).map((sg) => { const n = s.agents.filter((q) => q.alive && !q.fac && q.know && q.know[sg]).length; return { label: A.lore.label(sg), tier: 0, state: n ? 'known by ' + n + ' · first ' + stX.know[sg].by : 'forgotten · first ' + stX.know[sg].by, text: '', gives: '', style: 'border-left: 3px solid ' + (n ? '#7cacdf' : '#7a5a4a') + '; background: var(--surface); border-radius: 4px; padding: 3px 8px; opacity: ' + (n ? 0.95 : 0.45) }; }) : []).concat(Object.entries(stX.norms || {}).flatMap(([h, o]) => Object.entries(o).map(([k, n]) => ({ label: 'Custom: ' + (h === 'camp' ? 'your camp' : 'band ' + h) + ' fears ' + A.mind.label(k), tier: 0, state: Math.round(n.share * 100) + '% agree' + (n.ob && n.ob.fol !== null && n.ob.dev !== null ? ' · cold-harm followers ' + n.ob.fol.toFixed(1) + ' vs others ' + n.ob.dev.toFixed(1) : ''), text: '', gives: '', style: 'border-left: 3px solid #c9a35a; background: var(--surface); border-radius: 4px; padding: 3px 8px' })))).concat(Object.entries(A.mind.divergeBands(s.agents)).map(([h, d]) => ({ label: 'Culture gap: your camp vs band ' + h, tier: 0, state: d === null ? 'not enough beliefs yet' : Math.round(d * 100) + '% different', text: '', gives: '', style: 'border-left: 3px solid #c9a35a; background: var(--surface); border-radius: 4px; padding: 3px 8px' }))) };
+      rows: A.TECH.map((t) => { const has = techsK.includes(t.key), av = !has && t.req.every((r) => techsK.includes(r)); return { label: (has && ((s.lang || {}).col || {})['tech:' + t.key] ? "'" + s.lang.col['tech:' + t.key] + "' · " : '') + t.label, tier: t.tier, state: has ? 'known' : av ? (s.disc === 'emergent' && A.lore.LORE[t.key] ? 'in reach: ' + prog(t).have + '/' + prog(t).min + ' techniques found' : 'available (cost ' + t.cost + ')') : 'needs ' + t.req.filter((r) => !techsK.includes(r)).map((r) => A.techOf(r).label.toLowerCase()).join(', '), text: t.text, gives: [t.schem.length ? t.schem.map((k) => A.TPL[k.split('.')[0]][k.split('.')[1]].label.toLowerCase()).join(', ') : '', t.machines.length ? 'machines: ' + t.machines.map((k) => A.MACHINES.find((m) => m.key === k).label.toLowerCase()).join(', ') : '', t.fx.carry ? 'carry +' + t.fx.carry : '', t.fx.skill ? 'craft skill +' + t.fx.skill + ' yr' : '', t.moves ? 'combat primitives: ' + t.moves.map((k) => A.PRIM[k].label.toLowerCase()).join(', ') : ''].filter(Boolean).join(' · '), style: 'border-left: 3px solid ' + (has ? TIERC[t.tier] : 'var(--border)') + '; background: var(--surface); border-radius: 4px; padding: 4px 8px; opacity: ' + (has ? 1 : av ? 0.9 : 0.5) }; }).concat(s.disc === 'emergent' ? Object.keys(stX.know || {}).sort((x, y) => stX.know[y].t - stX.know[x].t).slice(0, 14).map((sg) => { const n = s.agents.filter((q) => q.alive && !q.fac && q.know && q.know[sg]).length; return { label: A.lore.label(sg), tier: 0, state: n ? 'known by ' + n + ' · first ' + stX.know[sg].by : 'forgotten · first ' + stX.know[sg].by, text: '', gives: '', style: 'border-left: 3px solid ' + (n ? '#7cacdf' : '#7a5a4a') + '; background: var(--surface); border-radius: 4px; padding: 3px 8px; opacity: ' + (n ? 0.95 : 0.45) }; }) : []).concat(Object.entries(stX.norms || {}).flatMap(([h, o]) => Object.entries(o).map(([k, n]) => ({ label: 'Custom: ' + (h === 'camp' ? 'your camp' : 'band ' + h) + ' fears ' + A.mind.label(k), tier: 0, state: Math.round(n.share * 100) + '% agree' + (n.ob && n.ob.fol !== null && n.ob.dev !== null ? ' · cold-harm followers ' + n.ob.fol.toFixed(1) + ' vs others ' + n.ob.dev.toFixed(1) : ''), text: '', gives: '', style: 'border-left: 3px solid #c9a35a; background: var(--surface); border-radius: 4px; padding: 3px 8px' })))).concat(Object.entries(A.mind.divergeBands(s.agents)).map(([h, d]) => ({ label: 'Culture gap: your camp vs band ' + h, tier: 0, state: d === null ? 'not enough beliefs yet' : Math.round(d * 100) + '% different', text: '', gives: '', style: 'border-left: 3px solid #c9a35a; background: var(--surface); border-radius: 4px; padding: 3px 8px' }))) };
     // ---- RimWorld-style HUD: resource strip, alerts, bottom tab bar (colony / stock / goals / events), all derived from state
     const hudCol = s.agents.map((a, i) => ({ a, i })).filter((q) => q.a.alive && !q.a.fac);
     const hudAlerts = [];
@@ -8703,14 +8720,14 @@ class Component extends DCLogic {
       actsTitle: this.optGet('acts', false) ? 'Stop naming what they start doing' : 'Name what they start doing, over their head',
       actsStyle: segBtn(this.optGet('acts', false)),
       toggleActs: () => { this.prefSet('acts', !this.optGet('acts', false)); this.setState({ uiN: (this.state.uiN || 0) + 1 }); },
-      words: this.optGet('words', false),
-      wordsLabel: this.optGet('words', false) ? 'Words' : 'Signs',
-      wordsTitle: this.optGet('words', false) ? 'Show what they sign, as marks' : 'Read their signs as words',
-      wordsStyle: segBtn(this.optGet('words', false)),
-      toggleWords: () => { this.prefSet('words', !this.optGet('words', false)); this.setState({ uiN: (this.state.uiN || 0) + 1 }); },
+      words: TRN > 0,
+      wordsLabel: ['Signs', 'Their words', 'Translated'][TRN],
+      wordsTitle: ['They speak in signs. Click to hear their own words', 'Their own words, untranslated. Click to translate', 'Translated into plain words. Click for signs'][TRN],
+      wordsStyle: segBtn(TRN > 0),
+      toggleWords: () => { this.prefSet('trn', (TRN + 1) % 3); this.setState({ uiN: (this.state.uiN || 0) + 1 }); },
       toggleMute: () => { const on = !this.optGet('aOn', true); this.prefSet('aOn', on); if (on && this._auStart) this._auStart(); this.audioApply(); },
       s1: s.speed === 1, s2: s.speed === 2, s4: s.speed === 4, sp1Style: segBtn(s.speed === 1), sp2Style: segBtn(s.speed === 2), sp4Style: segBtn(s.speed === 4),
-      log: s.log.slice().reverse().map((e) => ({ t: String(e.t).padStart(4, '0'), text: e.text, style: kc[e.kind] })),
+      log: s.log.slice().reverse().map((e) => ({ t: String(e.t).padStart(4, '0'), text: TRN === 2 ? String(e.text).replace(/ ?⟦([^⟧]*)⟧/g, ' ($1)') : String(e.text).replace(/ ?⟦[^⟧]*⟧/g, ''), style: kc[e.kind] })),
       // Chronicle (UI Phase 2): the full event ring, deduped by (t, text) so rewind+replay
       // doesn't double entries, trimmed to the current tick, newest first, filterable.
       chron: (() => { const seen = new Set(), rows = [];

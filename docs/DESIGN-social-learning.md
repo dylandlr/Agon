@@ -742,3 +742,20 @@ entry unlocked by a pattern over them, with a fixed English name. Proposed, in o
 21 -> 16, three extinctions (alpine 21, forest 21, tundra 21; none in the default). Within run-to-run noise on the
 total, but the extinctions are a warning: stays opt-in. Not yet known whether the cost is burial time or the changed
 experiment mix (digging competes with other discoveries); to check before any default.
+
+## 39. Language 2: named discoveries, spoken signs, a translate switch (default; AGON_P.noLang2 opts out)
+Dyl 2026-12-04: discoveries and technology named by the colony, similar to but not the same as ours; symbols that can
+grow into real language; a translate button to see what they mean and say.
+- Words for things, actions and signs: a colonist has a word for a thing or an action once they need one (langWord).
+- A technique (verb, tool, target) is named by its discoverer by compounding their own words: 3 letters of the action,
+  2 of the tool, the target ("dig bare hands on bare ground, and calls it 'kretun'"). Others who work it out name it
+  themselves; talk settles which name the colony keeps.
+- A technology takes the name of a technique that satisfies its pattern, worn down ("Qauvaur gives cooking a name:
+  'rattrxa' (from 'ruttrxaikh', cook fire on berries)"). The tech panel shows the colony's word before the plain label.
+- Signs get spoken words: the two who settle a sign share a word for it; words spread by the same naming game.
+- Translate switch (was Signs/Words): Signs -> Their words -> Translated. Bubbles in their words read e.g.
+  "no fiofriass pikeik" = closed-eye leads-to camp = "Tired, wants a bed". Log lines can carry speech with its meaning in
+  double brackets, shown only when translating (first use: the ask to help bury the dead).
+All of it uses the language random stream and s.lang, outside agents and store: speed_check MATCH.
+Next: speech for more talk (telling where food is, warnings, teaching), word order as grammar beyond the arrow, sound
+change over generations, and a lexicon panel listing the colony's words with their meanings.
