@@ -5302,7 +5302,7 @@ class Component extends DCLogic {
             const host = agents.find((b) => b.alive && b.fac && b.home);
             if (host) {
               q.fac = host.fac; q.home = host.home.slice(); q.bed = -1; q.tg = null; q.intent = null;
-              defEv.push({ t: tick, text: q.id + ' can no longer bear the colony and defects to ' + (RIVALS[host.fac - 1] ? RIVALS[host.fac - 1].name : 'the rivals'), kind: 'bad' });
+              defEv.push({ t: tick, text: q.id + ' can no longer bear the colony and defects to ' + (RIVALS[host.fac - 1] ? (RIVALS[host.fac - 1] || { name: 'band ' + host.fac }).name : 'the rivals'), kind: 'bad' });
             }
           }
         }
@@ -6299,7 +6299,7 @@ class Component extends DCLogic {
       if (side(a) !== side(t)) { rel.score -= TU.hitPen; rel.hits = (rel.hits || 0) + 1; }
       if (wp) { const nd = +(wp.dur - 0.15).toFixed(2); a.gear.weapon = nd <= 0 ? null : { ...wp, dur: nd }; }
       if (ar) { const nd = +(ar.dur - 0.3).toFixed(2); t.gear.armor = nd <= 0 ? null : { ...ar, dur: nd }; }
-      if (t.alive && fatalCause(t)) { t.killedBy = a.id; const mvl = a.mv ? A.MOVES[a.mv.k].label : P.label; if (side(a) !== side(t)) { rel.kills = (rel.kills || 0) + 1; rel.score -= TU.killPen; rel.last = 'Death: ' + a.id + ' killed ' + t.id; } chron('kill', a.id + ' kills ' + t.id + ' with a ' + mvl.toLowerCase() + (side(a) !== side(t) ? ' (' + (a.fac ? RIVALS[a.fac - 1].name : 'home colony') + ' vs ' + (t.fac ? RIVALS[t.fac - 1].name : 'home colony') + ')' : ' in a colony quarrel'), a, 'bad'); }
+      if (t.alive && fatalCause(t)) { t.killedBy = a.id; const mvl = a.mv ? A.MOVES[a.mv.k].label : P.label; if (side(a) !== side(t)) { rel.kills = (rel.kills || 0) + 1; rel.score -= TU.killPen; rel.last = 'Death: ' + a.id + ' killed ' + t.id; } chron('kill', a.id + ' kills ' + t.id + ' with a ' + mvl.toLowerCase() + (side(a) !== side(t) ? ' (' + (a.fac ? (RIVALS[a.fac - 1] || { name: 'band ' + a.fac }).name : 'home colony') + ' vs ' + (t.fac ? (RIVALS[t.fac - 1] || { name: 'band ' + t.fac }).name : 'home colony') + ')' : ' in a colony quarrel'), a, 'bad'); }
       return true;
     };
     // executes one primitive of the current move for the attacker; returns the action label
@@ -6402,7 +6402,7 @@ class Component extends DCLogic {
         let best = 'ignore', bv = -99;
         for (const k of Object.keys(U)) { const v = U[k] + (r() - 0.5) * 0.2; if (v > bv) { bv = v; best = k; } }
         if (best === 'ignore') { a.coolT = tick + 6; return; }
-        const nm = (x) => x.id + (x.fac ? (x.fac >= 100 ? ' (living alone)' : ' of ' + (RIVALS[x.fac - 1] ? RIVALS[x.fac - 1].name : 'the rivals')) : '');
+        const nm = (x) => x.id + (x.fac ? (x.fac >= 100 ? ' (living alone)' : ' of ' + (RIVALS[x.fac - 1] ? (RIVALS[x.fac - 1] || { name: 'band ' + x.fac }).name : 'the rivals')) : '');
         if (best === 'attack') {
           const why = impulse ? (a.sat < 0.3 ? 'starving and desperate' : (a.san === undefined ? 1 : a.san) < 0.3 ? 'unhinged' : intr ? 'temper over the trespass' : 'a flash of temper') : intr ? 'defending home ground' : dom > 0.4 ? 'sees an easy target' : a.foeId === near.id ? 'settling a score' : agr > 0.6 ? 'itching for a fight' : 'sizes up a rival';
           setIntent(a, 'attack', near, why, impulse ? 'impulse' : 'decision', 30);
