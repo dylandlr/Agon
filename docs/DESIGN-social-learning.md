@@ -819,3 +819,24 @@ Default = digging at need + forest-floor graves = 378, starvation 341 of 524 dea
 ref_rules_preculture.json still matches noCulture + noTrades exactly.
 Open: neither change altered either jungle world (both runs identical), so burial there stays rare (2 buried of about 19
 dead on jungle 21, colony seed 3) for a reason not yet found. Tundra 21 is 16 against 24 with culture off.
+
+## 43. Why jungle does not bury: hunger, and children's kills rotting (2026-12-04)
+
+Traced jungle 3 and 21. Burial is rare there because the colony is too hungry: on two worlds nobody near a dead relative
+or friend was ever fed enough (sat and hyd > 0.4) to work out digging; on the third 16 died within 350 ticks and the
+2-3 survivors buried one. The fed gate is doing its job; not changed.
+The hunger had a cause. Jungle hunters killed 128-155 meat per 1000 ticks and almost none reached the store. A child who
+makes a kill shoulders the carcass (huntHome has no age check) but focus excluded children, so they wandered off to
+eat, drink and sleep until it went off. Jungle 3: 1172 of 1173 carrying ticks were children, none focused; 259 meat
+went off on the way, 88 stored. (Nobody born in the colony grows up inside a 6000-tick run, so the young do much of
+the big-game carrying.)
+Fix (default; AGON_P.noChildCarry opts out): a child carrying a kill is covered by focus like an adult.
+Jungle 3: carried kills butchered 4 of 17 -> 13 of 16; meat stored 66 -> 251.
+24 worlds: 378 -> 413 alive (t +1.76; 11 better, 6 worse), starvation deaths 341 -> 322, no errors. Against pre-culture
+390: t +0.70. Best total so far.
+One extinction: forest 3 (2 -> 0). It was 10 before culture, 9, then 2. Forest 3 has little game (66 meat killed in the
+whole run, 3 butchered) and loses 22 -> 10 in the first 2000 ticks on every build, so the fix has almost nothing to act
+on there. Six colony seeds: 3.2 alive with the fix, 4.5 without (0 to 3 lower each); small, direction not explained.
+Savanna 3 also fell (17 -> 9), untraced. Jungle 21 unchanged at 13.
+Reference: tools/brains/ref_rules.json is this default (413). noCulture + noTrades no longer matches
+ref_rules_preculture.json unless noChildCarry is also set.

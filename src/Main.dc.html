@@ -6818,7 +6818,7 @@ class Component extends DCLogic {
       if (MIDDEN && !a.fac && a.build !== 'child' && tick % 3 === 0) for (const b of bushes) { if (!b.mid || tick - b.mid < 50 || tick - b.mid > 3000 || cheb(a, b) > 1) continue; const bk = b.x + ',' + b.y; if ((a.spSeen || []).includes(bk)) continue;
         a.spSeen = (a.spSeen || []).concat(bk).slice(-20); a.work.sprout = (a.work.sprout || 0) + 1; if (a.work.sprout === 1) log.push({ t: tick, text: a.id + ' notices ' + KIND[b.k || 'berry'].unit.toLowerCase() + ' coming up where scraps were thrown', kind: 'info' }); }
       let focusG = null;
-      if (!(window.AGON_P || {}).noFocus && !a.fac && a.build !== 'child' && !ordr) {
+      if (!(window.AGON_P || {}).noFocus && !a.fac && (a.build !== 'child' || (a.carry && !(window.AGON_P || {}).noChildCarry)) && !ordr) {   // a child who has shouldered a kill sees it home too: before, theirs rotted on the way (jungle 3: 259 meat lost, 88 stored)
         // a burial once begun is a task too (culture): committed for up to 80 ticks, then free for 80
         const cs0 = ((window.AGON_P || {}).cultSat ?? 0.4) - 0.1, fedC = a.sat > cs0 && a.hyd > cs0;   // a commitment to the dead or a meeting holds only while reasonably fed
         const bury = !(window.AGON_P || {}).noCulture && fedC && a.buryC > tick && a.buryId && agents.some((b) => b.id === a.buryId && !b.alive && !b.buried);
