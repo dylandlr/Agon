@@ -6820,8 +6820,9 @@ class Component extends DCLogic {
       let focusG = null;
       if (!(window.AGON_P || {}).noFocus && !a.fac && a.build !== 'child' && !ordr) {
         // a burial once begun is a task too (culture): committed for up to 80 ticks, then free for 80
-        const bury = !(window.AGON_P || {}).noCulture && a.buryC > tick && a.buryId && agents.some((b) => b.id === a.buryId && !b.alive && !b.buried);
-        const meetF = !(window.AGON_P || {}).noCulture && (store.projects || []).some((p) => p.kind === 'meet' && p.mem.includes(a.id));   // someone who answered the call to the fire goes
+        const cs0 = ((window.AGON_P || {}).cultSat ?? 0.4) - 0.1, fedC = a.sat > cs0 && a.hyd > cs0;   // a commitment to the dead or a meeting holds only while reasonably fed
+        const bury = !(window.AGON_P || {}).noCulture && fedC && a.buryC > tick && a.buryId && agents.some((b) => b.id === a.buryId && !b.alive && !b.buried);
+        const meetF = !(window.AGON_P || {}).noCulture && fedC && (store.projects || []).some((p) => p.kind === 'meet' && p.mem.includes(a.id));   // someone who answered the call to the fire goes
         const task = a.carry ? 'haul' : meetF ? 'meet' : bury ? 'bury' : (a.inv.berries >= 3 && store.food < storeCapN && a.fcT > tick ? 'haul' : null);
         // focus is resistance to distraction, not neglect: a need that can be met without leaving the task is still met (food in the
         // pack is eaten; at water a drink is taken), a tired colonist still sleeps at night, and cold that already hurts ends it.
@@ -6830,8 +6831,9 @@ class Component extends DCLogic {
           if (a.sat > crit && a.hyd > crit && a.ene > crit) { focusG = task; a.focT = tick; a.focK = a.carry ? 'kill' : 'pack'; needE = false; needD = false; a.eatM = false; a.drM = false; a.slpM = false; if (!a.focLog || a.focLog < tick - 100) { a.focLog = tick; if (a.carry) a.mind = (a.mind || []).concat({ t: tick, k: 2, text: 'Get this home first. I can eat after.' }).slice(-12); } } }
       }
       let cultG = null;
-      if (CBURY && !a.fac && a.build !== 'child' && !focusG && !ordr && a.sat > 0.25 && a.hyd > 0.25 && !(a.temp < -0.4)) { const mt = (store.projects || []).find((p) => p.kind === 'meet' && p.mem.includes(a.id)); if (mt) cultG = 'meet'; }
-      if (CBURY && !a.fac && a.build !== 'child' && !focusG && !ordr && !night && a.sat > 0.4 && a.hyd > 0.4 && a.ene > 0.3 && !(a.temp < -0.3)) {
+      if (CBURY && !a.fac && a.build !== 'child' && !focusG && !ordr && a.sat > Math.max(0.25, ((window.AGON_P || {}).cultSat ?? 0.4) - 0.15) && a.hyd > Math.max(0.25, ((window.AGON_P || {}).cultSat ?? 0.4) - 0.15) && !(a.temp < -0.4)) { const mt = (store.projects || []).find((p) => p.kind === 'meet' && p.mem.includes(a.id)); if (mt) cultG = 'meet'; }
+      const cSat = (window.AGON_P || {}).cultSat ?? 0.4;   // how well fed and watered someone must be to give time to the dead or a meeting
+      if (CBURY && !a.fac && a.build !== 'child' && !focusG && !ordr && !night && a.sat > cSat && a.hyd > cSat && a.ene > 0.3 && !(a.temp < -0.3)) {
         const pj = (store.projects || []).find((p) => p.kind === 'bury' && p.mem.includes(a.id));
         if (canDig(a) && cultG !== 'meet') { let best = null, bm = 0;
           for (const b of agents) { if (b.alive || b.fac || b.dtick < 0 || b.buried || cheb(a, b) > 20) continue;
