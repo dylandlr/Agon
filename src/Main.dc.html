@@ -671,6 +671,15 @@ body.agon-paused *{animation-play-state:paused !important}
           </div>
         </sc-for>
       </div>
+      <div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px"><div style="font-size: 12px; line-height: 16px; font-weight: 700">The band's words</div><div style="font-size: 11px; color: var(--ink-muted)">{{sel.colNote}}</div></div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto">
+        <sc-for list="{{sel.colWords}}" as="wd" hint-placeholder-count="6">
+          <div style="background: var(--surface); border-radius: 4px; padding: 5px 8px; min-width: 0">
+            <div style="font-size: 11px; line-height: 14px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{wd.thing}}</div>
+            <div style="font-size: 13px; line-height: 17px; font-style: italic; color: #ffd23f">{{wd.word}}</div>
+          </div>
+        </sc-for>
+      </div>
     </div>
     <div style="border-top: 1px solid var(--border); padding-top: 12px; display: flex; flex-direction: column; gap: 8px">
       <div style="font-size: 12px; line-height: 16px; font-weight: 700">Carrying</div>
@@ -5235,6 +5244,8 @@ class Component extends DCLogic {
       if (!(window.AGON_P || {}).noLang2 && L) { for (const q of al) { const sk = Object.keys(lexOf(q)).find((c) => c.startsWith('sig:') && q.know[c.slice(4)] && L.p.some((pat) => pat[0] !== 'ev' && A.lore.hit(c.slice(4), pat)));
           if (sk) { const base = topW(q, sk)[0], w = base.length > 5 ? A.driftWord(lr, base.slice(0, 7), q.tongue) : base; lexOf(q)['tech:' + k] = [[w, 3]]; LANGEV.push({ t: tick, text: (q.name || q.id) + " gives " + cName('tech:' + k) + " a name: '" + w + "' (from '" + base + "', " + cName(sk) + ')', kind: 'info' }); return; } } }
       for (const q of al) if (lr() < 0.3) langExp(q, 'tech:' + k); };
+    // showing a technique: the teacher says their name for it and the learner takes the name with the skill
+    const langShow = (a, q, sg) => { if ((window.AGON_P || {}).noLang || (window.AGON_P || {}).noLang2) return ''; const c = 'sig:' + sg, w = lexOf(a)[c] ? topW(a, c)[0] : langSig(a, sg); if (!lexOf(q)[c]) lexOf(q)[c] = [[w, 1]]; return ' ("' + w + '")'; };
     // what a colonist says, in their own words, with its meaning for the translate switch: the part in ⟦ ⟧ is shown only when translating
     const langSay = (a, cs, gloss) => ((window.AGON_P || {}).noLang || (window.AGON_P || {}).noLang2) ? '' : ': "' + cs.map((c) => langWord(a, c)).join(' ') + '" ⟦' + gloss + '⟧';
     // r54/M2 (AGON_P.status, opt-in): standing status. Derived ONLY from deeds already tallied —
@@ -6575,10 +6586,10 @@ class Component extends DCLogic {
             for (const [v, f] of kn) { const tv = kt.get(v) || 0; if (tv >= (ct.get(v) || 0)) { cm.set(v, f); ct.set(v, tv); } }
             for (const [v, f] of cm) { const tv = ct.get(v) || 0; if (!kn.has(v) || tv > (kt.get(v) || 0)) { kn.set(v, f); kt.set(v, tv); } }
           } else { for (const [v, f] of kn) cm.set(v, f); for (const [v, f] of cm) if (!kn.has(v)) kn.set(v, f); } }
-          const nb = agents.find((q) => q !== a && q.alive && !q.fac && cheb(a, q) <= 3); if (nb) { const n = tellKnow(a, nb); if (n > 0 && r() < 0.3) { a.bub = 'social'; a.bubT = 2; log.push({ t: tick, text: a.id + ' tells ' + nb.id + ' where the berries are', kind: 'info' }); } }
+          const nb = agents.find((q) => q !== a && q.alive && !q.fac && cheb(a, q) <= 3); if (nb) { const n = tellKnow(a, nb); if (n > 0 && r() < 0.3) { a.bub = 'social'; a.bubT = 2; log.push({ t: tick, text: a.id + ' tells ' + nb.id + ' where the berries are' + langSay(a, ['thing:bush', 'sign:eat'], 'bush, eating'), kind: 'info' }); } }
         }
       }
-      if (!s.fog && !a.fac && tick % 10 === (parseInt(a.id.slice(1), 10) || 0) % 10) { const nb = agents.find((q) => q !== a && q.alive && !q.fac && cheb(a, q) <= 3); if (nb) { const ta = txOf(a), tb = txOf(nb); let n = 0; for (const v of ta) if (!tb.has(v)) { tb.add(v); n++; } for (const v of tb) if (!ta.has(v)) { ta.add(v); n++; } if (n && r() < 0.5) log.push({ t: tick, text: a.id + ' warns ' + nb.id + ' off a poisonous plant', kind: 'info' }); } }
+      if (!s.fog && !a.fac && tick % 10 === (parseInt(a.id.slice(1), 10) || 0) % 10) { const nb = agents.find((q) => q !== a && q.alive && !q.fac && cheb(a, q) <= 3); if (nb) { const ta = txOf(a), tb = txOf(nb); let n = 0; for (const v of ta) if (!tb.has(v)) { tb.add(v); n++; } for (const v of tb) if (!ta.has(v)) { ta.add(v); n++; } if (n && r() < 0.5) log.push({ t: tick, text: a.id + ' warns ' + nb.id + ' off a poisonous plant' + langSay(a, ['thing:bush', 'sign:sick'], 'bush, sickness'), kind: 'info' }); } }
       // LLM control: a model-chosen goal (valid for a few ticks) replaces the need thresholds below; with no answer yet the rules still run
       const dec = llmOn ? decs[a.id] : null;
       if (dec && dec.fresh) { dec.fresh = false; a.llm = { goal: dec.goal, say: dec.say, thought: dec.thought, ms: dec.ms, t: dec.t }; if (dec.thought) a.mind = (a.mind || []).concat({ t: tick, k: 7, text: dec.thought, ic: A.thoughtIcons(({ eat: 'food', hunt: 'food', drink: 'water', sleep: 'rest', shelter: 'warmth', warm: 'warmth', gather: 'work', craft: 'work', tame: 'social', socialize: 'social', wander: 'wander', rest: 'rest' })[dec.goal] || 'wander', { pred: false, injured: false, infected: false, berries: a.inv.berries, temp: a.temp, near: [], research: dec.goal === 'craft', sleeping: false, bed: a.bed }) }).slice(-8); if (dec.say) { a.bub = 'craft'; a.bubT = 1; } }
@@ -7229,7 +7240,7 @@ class Component extends DCLogic {
       if (disc === 'emergent' && !a.fac && a.alive && (act === 'idle' || act === 'craft' || atFire) && r() < (RARE ? will : ((window.AGON_P || {}).teachP ?? 0.05))) {
         const stu = RARE ? agents.filter((q) => q !== a && q.alive && !q.fac && cheb(a, q) <= 2 && ((a.relc || {})[q.id] || 0) >= 0 && Object.keys(a.know).some((k) => !kwThinks(a, q, k))).sort((x, y) => ((a.relc || {})[y.id] || 0) - ((a.relc || {})[x.id] || 0)).slice(0, 1)
           : agents.filter((q) => q !== a && q.alive && !q.fac && cheb(a, q) <= 2 && Object.keys(a.know).some((k) => !q.know[k]));
-        if (stu.length) { const q = stu[Math.floor(r() * stu.length)], sg = RARE ? A.lore.teach(a.know, Object.fromEntries(Object.keys(a.know).filter((k) => kwThinks(a, q, k)).map((k) => [k, 1])), store.know, r, kwBelief(a)) : A.lore.teach(a.know, q.know, store.know, r); if (sg && RARE) { kwAdd(a, sg, q.id); kwAdd(q, sg, a.id); } if (sg && (!RARE || !q.know[sg]) && r() < ((window.AGON_P || {}).teachK ?? 0.4) * (q.g.intel || 1) * iK) { q.know[sg] = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' shows ' + q.id + ': ' + A.lore.label(sg).toLowerCase(), kind: 'info' }); } }
+        if (stu.length) { const q = stu[Math.floor(r() * stu.length)], sg = RARE ? A.lore.teach(a.know, Object.fromEntries(Object.keys(a.know).filter((k) => kwThinks(a, q, k)).map((k) => [k, 1])), store.know, r, kwBelief(a)) : A.lore.teach(a.know, q.know, store.know, r); if (sg && RARE) { kwAdd(a, sg, q.id); kwAdd(q, sg, a.id); } if (sg && (!RARE || !q.know[sg]) && r() < ((window.AGON_P || {}).teachK ?? 0.4) * (q.g.intel || 1) * iK) { q.know[sg] = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' shows ' + q.id + ': ' + A.lore.label(sg).toLowerCase() + langShow(a, q, sg), kind: 'info' }); } }
       }
       // records: with marks and tallies known, an idle colonist at camp sets down something they know; another reads it back, so knowledge can outlive its holders
       if (disc === 'emergent' && !a.fac && a.alive && techs.includes('markmaking') && (act === 'idle' || act === 'craft') && inCamp(a.x, a.y) && !((window.AGON_P || {}).noRec)) {
@@ -7239,7 +7250,7 @@ class Component extends DCLogic {
       // talking: a neighbour passes on the belief they are surest of (kin and elders are believed more; norms pull deviants in)
       if (mindOn && !(window.AGON_P || {}).noTalk && a.alive && !a.dn && a.bel && act !== 'strike' && r() < (inCamp(a.x, a.y) && night ? 0.2 : 0.07)) {
         const nb = agents.filter((q) => q !== a && q.alive && (((q.fac || 0) === (a.fac || 0)) || (((window.AGON_P || {}).xband || 0) > r() && !(a.cmbDmg > 0) && !(q.cmbDmg > 0) && !(a.intent && a.intent.until > tick))) && cheb(a, q) <= 2);
-        if (nb.length) { const q = nb[Math.floor(r() * nb.length)], hn = (store.norms || {})[a.fac ? 'R' + a.fac : 'camp'] || null, ex = A.mind.exchange(a, q, tick, r, agents, hn); if (ex && (langTalk(a, q), true) && ex.d > 0.12 && !(a.talkLog > tick - 40)) { a.talkLog = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' warns ' + q.id + ' about ' + A.mind.label(ex.k), kind: 'info' }); }
+        if (nb.length) { const q = nb[Math.floor(r() * nb.length)], hn = (store.norms || {})[a.fac ? 'R' + a.fac : 'camp'] || null, ex = A.mind.exchange(a, q, tick, r, agents, hn); if (ex && (langTalk(a, q), true) && ex.d > 0.12 && !(a.talkLog > tick - 40)) { a.talkLog = tick; a.bub = 'talk'; a.bubT = 2; log.push({ t: tick, text: a.id + ' warns ' + q.id + ' about ' + A.mind.label(ex.k) + langSay(a, ['sign:scared', (ex.k.startsWith('pred:') ? 'beast:' : 'thing:') + ex.k.split(':')[1]], 'fright, ' + A.mind.label(ex.k)), kind: 'info' }); }
           // coining a sign: both of them are here, one of them means something the colony has no sign for,
           // and between them they settle on one. Wit and memory make it likelier; it is never certain.
           if (!a.fac && !q.fac) {
@@ -7422,7 +7433,7 @@ class Component extends DCLogic {
           if (TECHPAY) store.insight = (store.insight || 0) + 0.25;
           (tch.relc = tch.relc || {})[lrn.id] = Math.min(3, (tch.relc[lrn.id] || 0) + 0.01);
           (lrn.relc = lrn.relc || {})[tch.id] = Math.min(3, (lrn.relc[tch.id] || 0) + 0.01);
-          if (r() < 0.2) log.push({ t: tick, text: tch.id + ' shows ' + lrn.id + ' the way of ' + A.lore.label(sg2).toLowerCase(), kind: 'info' });
+          if (r() < 0.2) log.push({ t: tick, text: tch.id + ' shows ' + lrn.id + ' the way of ' + A.lore.label(sg2).toLowerCase() + langShow(tch, lrn, sg2), kind: 'info' });
           taught = true; break;                           // one lesson per cadence tick keeps the pace human
         }
       }
@@ -7934,8 +7945,11 @@ class Component extends DCLogic {
     ];
     // spoken words: this colonist's own, strongest first; gold when it is also the colony's word
     const LGs = s.lang || { lex: {}, col: {} }, Lsel = LGs.lex[sel.id] || {}, uN = {}; for (const k in KIND) uN[KIND[k].unit] = (uN[KIND[k].unit] || 0) + 1;
-    const lexName = (c) => { const [t, k] = c.split(':'); return t === 'food' ? (KIND[k] ? (uN[KIND[k].unit] > 1 ? KIND[k].label : KIND[k].unit) : k) : t === 'beast' ? (this.E.ANK[k] || k) : t === 'tech' ? (A.techOf(k) || { label: k }).label : k; };
-    const words = Object.keys(Lsel).map((c) => { const t = Lsel[c].reduce((m, x) => (x[1] > m[1] ? x : m)); const shared = !sel.fac && LGs.col[c] === t[0]; return { thing: lexName(c), word: t[0], n: t[1], color: shared ? '#ffd23f' : 'var(--ink)' }; }).sort((x, y) => y.n - x.n).slice(0, 12);
+    const lexName = (c) => { const [t, k] = c.split(':'); return t === 'food' ? (KIND[k] ? (uN[KIND[k].unit] > 1 ? KIND[k].label : KIND[k].unit) : k) : t === 'beast' ? (this.E.ANK[k] || k) : t === 'tech' ? (A.techOf(k) || { label: k }).label : t === 'thing' ? (k === 'person' ? 'The hand' : k === 'dead' ? 'The dead' : (A.THINGS[k] || { label: k }).label) : t === 'verb' ? 'To ' + (A.VERBS[k] || { label: k }).label.toLowerCase() : t === 'sign' ? A.glyphGloss(k) : t === 'sig' ? A.lore.label(c.slice(4)) : k; };
+    // the colony's lexicon: every word most of the band shares, grouped by what it names
+    const LXG = { sign: 'Signs', verb: 'Actions', thing: 'Things', food: 'Food', beast: 'Animals', sig: 'Techniques', tech: 'Technology' };
+    const colWords = Object.keys(LGs.col || {}).map((c) => ({ thing: lexName(c), word: LGs.col[c], grp: LXG[c.split(':')[0]] || 'Other', o: Object.keys(LXG).indexOf(c.split(':')[0]) })).sort((x, y) => x.o - y.o || (x.thing < y.thing ? -1 : 1)).map((w) => ({ ...w, thing: w.grp + ' · ' + w.thing }));
+    const words = Object.keys(Lsel).map((c) => { const t = Lsel[c].reduce((m, x) => (x[1] > m[1] ? x : m)); const shared = !sel.fac && LGs.col[c] === t[0]; return { thing: lexName(c), word: t[0], n: t[1], color: shared ? '#ffd23f' : 'var(--ink)' }; }).sort((x, y) => y.n - x.n).slice(0, 16);
     const GEARSLOTS = [['weapon', 'Weapon'], ['armor', 'Armor'], ['clothing', 'Clothing']];
     const gearSlots = GEARSLOTS.map(([cat, label]) => {
       const it = sel.gear && sel.gear[cat];
@@ -8755,7 +8769,7 @@ class Component extends DCLogic {
         ges: sel.ge ? sel.ge.join(',') : '', sxs: sel.sex || 'M', phy: phyOf(sel), id: sel.id, wa: sel.alive ? A.wornKey(sel.gear && sel.gear.armor) : '', wc: sel.alive ? A.wornKey(sel.gear && sel.gear.clothing) : '', ww: sel.alive ? A.wornKey(sel.gear && sel.gear.weapon) : '', title: sel.id + (sel.name ? ' · ' + sel.name : ''), minds, noMinds: !minds.length, sleepTxt: (() => { const c = sel.chr !== undefined ? sel.chr : sleepPhase(sel), h = (x) => { const m = Math.round((((22.5 + x * 24 / 50) % 24) + 24) % 24 * 60) / 60; return Math.floor(m) + ':' + String(Math.round((m % 1) * 60)).padStart(2, '0'); }; return (c <= -2.5 ? 'early riser' : c >= 2.5 ? 'night owl' : 'ordinary hours') + ', body clock ' + (c >= 0 ? '+' : '') + (c * 24 / 50).toFixed(1) + ' h' + (sel.alive ? (sel.act === 'sleep' ? ', asleep now' : '') : ''); })(), beliefs: Object.entries(sel.bel || {}).filter(([, b]) => b.v >= 0.05).sort((x, y) => y[1].v - x[1].v).slice(0, 6).map(([k, b]) => ({ txt: A.mind.label(k) + ' ' + Math.round(b.v * 100) + '% (' + b.src + ')' })), customs: Object.entries((s.store || {}).norms || {}).filter(([h]) => h === (sel.fac ? 'R' + sel.fac : 'camp')).flatMap(([h, o]) => Object.entries(o).map(([k, n]) => ({ txt: (h === 'camp' ? 'Camp' : 'Band ' + h) + ' fears ' + A.mind.label(k) + ' (' + Math.round(n.share * 100) + '% agree)' }))), profRows, traitChips, geneVals, physTxt, traitKeys: (sel.traits || []).join(','), mutKeys: (sel.muts || []).join(','), mutChips, noMuts: !mutChips.length, noTraits: !(sel.traits || []).length, genesJson, g: sel.g, build: sel.build || 'average', scale: sel.sz || 1, grow: Math.round(growOf(sel) * 100) / 100, old: Math.round(oldOf(sel) * 100) / 100, decay: decS, ageRows, ageVal: ticksYrs(sel.age), trainedVal: ticksYrs(sel.trained || 0), summedVal: ticksYrs(sel.age + (sel.trained || 0)), ageShort: (sel.age / YEAR).toFixed(1) + ' yrs · ' + pct(life) + ' of lifespan' + (life > 0.6 ? ', declining' : '') + ', ' + A.BUILDS[sel.build || 'average'].label.toLowerCase(), ap0: sel.ap[0], ap1: sel.ap[1], ap2: sel.ap[2],
         ageText: 'Age ' + sel.age + ' ticks (' + (sel.age / 2000).toFixed(1) + ' yrs), ' + pct(life) + ' of lifespan' + (life > 0.6 ? ', strength declining' : ''),
         stats: statusesOf(sel), act: sel.act, scene: ((t, bk, inC) => inC ? bk : ({ 2: 'forest', 3: 'highlands', 4: 'water', 5: 'alpine', 12: 'highlands', 13: 'highlands', 6: 'cave', 7: 'cave', 8: 'volcanic', 9: 'volcanic', 10: 'desert', 11: 'tundra', 14: 'tundra' }[t] || bk))(terAt(sel.x, sel.y), s.biome || 'temperate', inCamp(sel.x, sel.y)), canOrder: sel.alive && !sel.fac, orderTxt, orderBtns, expr: A.expressionFor(sel), mood: A.EXPR[A.expressionFor(sel)].label.toLowerCase(), dead: !sel.alive, cause: sel.cause, hurt: sel.inj > 0.2, rough: sel.bed < 0,
-        hexMode: 'agent', held: sel.held, inv, words, noWords: !words.length, wordsNote: words.length ? Object.keys(Lsel).length + ' known · gold = the colony\'s word' : '', gearSlots, msgText: msgKeyOf(sel) ? A.MSG[msgKeyOf(sel)].text : '', needVals: [sel.sat, sel.hyd, sel.ene, sel.hea, warmN, ((sel.san === undefined ? 0.9 : sel.san) + 1 - sel.stress) / 2], pers: sel.pers, infected: !!sel.infection, cold: sel.temp < -0.4,
+        hexMode: 'agent', held: sel.held, inv, words, colWords, colNote: colWords.length ? colWords.length + ' words the band shares' : 'none shared yet', noWords: !words.length, wordsNote: words.length ? Object.keys(Lsel).length + ' known · gold = the colony\'s word' : '', gearSlots, msgText: msgKeyOf(sel) ? A.MSG[msgKeyOf(sel)].text : '', needVals: [sel.sat, sel.hyd, sel.ene, sel.hea, warmN, ((sel.san === undefined ? 0.9 : sel.san) + 1 - sel.stress) / 2], pers: sel.pers, infected: !!sel.infection, cold: sel.temp < -0.4,
         needs: [['sat', 'Satiety', sel.sat], ['hyd', 'Hydration', sel.hyd], ['ene', 'Energy', sel.ene], ['hea', 'Health', sel.hea], [sel.temp < 0 ? 'cold' : 'hot', 'Warmth', warmN], ['stress', 'Stress', sel.stress], ['inj', 'Injury', sel.inj], ['san', 'Sanity', sel.san === undefined ? 0.9 : sel.san], ['hap', 'Happiness', sel.hap === undefined ? 0.6 : sel.hap]].map(([k, label, v]) => ({ label, value: pct(v), bar: bar(v, A.NEEDCOL[k].color), sw: 'width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; background: ' + A.NEEDCOL[k].color + '; border: 1px solid #1c110b' })),
         genes: [['Strength', sel.g.strength], ['Speed', sel.g.speed], ['Metabolism', sel.g.metabolism], ['Lifespan', sel.g.lifespan], ['Resistance', sel.g.resist], ['Insulation', sel.g.insulation]].map(([label, v]) => ({ label, value: '×' + v.toFixed(2) })),
       },
