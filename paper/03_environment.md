@@ -8,7 +8,7 @@ has terrain, seasons, weather, regrowing plants, prey and predators, and bodies 
 energy, health, temperature, injury, disease and stress. Agents see an 11 × 11 patch around
 themselves (5 × 5 at night, except by firelight), never the whole map, and choose among 84 discrete actions: move,
 gather, eat, drink, strike, give, touch, signal, rest and a few built-in skills such as foraging and
-fleeing. Every behaviour of interest is made possible by the world's physics and none is rewarded
+fleeing. Every behavior of interest is made possible by the world's physics and none is rewarded
 directly.
 
 ## 3.2 The minimal configuration
@@ -22,7 +22,7 @@ every agent has died. There is no reproduction, so the same 8 individuals live e
 
 We kept everything that can make another agent useful or dangerous: food, water and cold; disease;
 falls and injury; small prey; large prey that only fall to two or more hunters striking in the same
-tick; predators that will not attack an agent with a neighbour; huddling for warmth; fire; messages
+tick; predators that will not attack an agent with a neighbor; huddling for warmth; fire; messages
 that cost energy; touch; gifts (dropping food for another); and striking other agents, which does
 damage. We turned off sleep, minerals, extra animal species, bees and termites, animal byproducts
 and the later ecology layers, which add choices but not significant social structure.

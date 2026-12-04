@@ -21,7 +21,7 @@ and fought there, and violence rose to 52–60% of deaths.
 **Toggling friendly fire.** Keeping everything else the same, we then made strikes on other agents
 harmless. Survival jumped about sixfold, to 2,219 and 2,331 living ticks per death, well above the
 lone agent: once agents cannot hurt each other, living in a group pays, through huddling for warmth
-and predators that avoid agents with neighbours. Conflict, not the learner or the world, was the
+and predators that avoid agents with neighbors. Conflict, not the learner or the world, was the
 limit. Friendly fire off changes the world rather than the agents, so it is not a solution, but it
 gives a ceiling for what peace is worth here, about 2,275. The rest of this section asks how much of
 that gap a reward can close while strikes still do damage.
@@ -82,12 +82,12 @@ the training-length check below is consistent with it.
 
 ## 5.5 Cooperation
 
-The cooperative behaviours the world records rise with any α > 0, but mostly together with peace
+The cooperative behaviors the world records rise with any α > 0, but mostly together with peace
 rather than in proportion to α (Table A). Time in company rises from 47% at α = 0 to 93–98%; winter
-huddling from none to 72–90%; predators deterred by a neighbour from 0.36 to 1.05–1.28 per 1,000
+huddling from none to 72–90%; predators deterred by a neighbor from 0.36 to 1.05–1.28 per 1,000
 agent-ticks (random play: 0.80). All three jump at α = 0.25 and change little after. Gifts vary more
 between seeds than between α values. Two cautions apply. First, selfish agents with friendly fire
-off also huddle (87–88%) and give gifts, so these behaviours follow from agents living together
+off also huddle (87–88%) and give gifts, so these behaviors follow from agents living together
 without killing each other, not specifically from group reward. Second, the hardest cooperative act
 the world offers, hunting large prey that needs two hunters striking together, never appears at
 any α > 0, and is rare even at α = 0 (about 3 large prey per evaluation). The

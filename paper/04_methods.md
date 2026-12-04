@@ -59,7 +59,7 @@ death**: all ticks lived by all agents divided by the number of deaths. Unlike m
 counts survivors' time and does not reward a policy for having few, early deaths. We also report the
 share of worlds with a survivor at year end, the global reward per world-day, strikes on other agents
 per 1,000 agent-ticks, causes of death, and the cooperation counts the world records: predators
-deterred by a neighbour, winter huddling, time in company, gifts and large prey killed. Greedy play
+deterred by a neighbor, winter huddling, time in company, gifts and large prey killed. Greedy play
 (always the most likely action) was far worse than sampling in every condition, so we report sampled
 play throughout.
 

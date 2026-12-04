@@ -200,3 +200,12 @@ I think that is just fine as long as we are clear about the differences and why 
       Discussion as a hypothesis. Both fit.
 - [ ] §5 length: Table A in full in the appendix with a short version in §5; figures at half
       width, two to a row.
+
+## Preflight checks (whole draft)
+- [ ] References: every entry cited in the text and every citation listed. Ndousse et al. (2021)
+      and Du et al. (2023) are uncited so far; cite them (§6 or §8) or drop them.
+- [ ] American spelling throughout (behavior, neighbor, program). Exception: titles as published,
+      e.g. Lu et al. (2022), "Discovered policy optimisation".
+- [ ] Numbers in the text match `paper/tables.md` and the figures.
+- [ ] Section cross-references (Section 5.x) still point to the right place after trimming.
+- [ ] Trimming pass: target is flexible (12 not a hard cap; 15–20 likely with Dylan's §6).
