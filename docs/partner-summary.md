@@ -1,6 +1,6 @@
 # Agon and Agon: Eos, a summary for a new collaborator
 
-**Project files:** https://github.com/dylandlr/agon/tree/ecology (the `ecology` branch holds the simulator; start with `README.md`, then `VALIDATION.md`)
+**Project files:** https://github.com/dylandlr/agon/tree/needs-arena (the `needs-arena` branch holds the current code; start with `README.md`, then `VALIDATION.md`)
 
 ## What Agon is
 
@@ -45,7 +45,7 @@ Agon: Eos is the simulator and training code that carries out the project. The P
 ## How to run it
 
 ```bash
-git clone -b ecology https://github.com/dylandlr/agon
+git clone -b needs-arena https://github.com/dylandlr/agon
 cd agon
 bash setup_local.sh                      # Windows without WSL: setup_local.ps1
 python scripts/run_local.py --quick      # about 10 minutes on a CPU
