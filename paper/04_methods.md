@@ -30,6 +30,27 @@ restart, this is the same as one 20M run. Every condition was run with 3 seeds. 
 parameter and how its value was chosen; most are the simulator's defaults, and we changed one only
 when a diagnostic or the hardware gave us a reason.
 
+**Why 10M.** Our first baselines plateaued early: the independent learners by about 4M agent-steps,
+and a single agent alone got most of its gain by 3M. Extending the first shared-policy run from 10M
+to 20M changed nothing. Ten million agent-steps also fit the compute we had, about 1 h 15 min per run,
+so a night could hold a full set of seeds. We then checked the choice directly: two α values were
+extended to 20M (below). That check showed that 10M had not fully converged for every α, but it had
+learned enough for the comparison: from 10M to 20M, the ordering of the two α values and the near
+absence of violence stayed the same, while the gap between them narrowed (Section 5.6).
+
+**The final design.** Every claim in Section 5 rests on the following runs, all with the same
+code, world, learner and settings, differing only in α and the seed:
+
+- **The α sweep:** α ∈ {0, 0.25, 0.5, 0.75, 1}, seeds 0, 1 and 2 for each, 10M agent-steps per run:
+  15 runs. The α = 0 run with seed 1 is the second shared-policy baseline, and the α = 1 runs with
+  seeds 0 and 1 are those of our first group-reward experiment; both were made with the same code
+  and settings as the rest of the sweep, so we reuse them rather than retrain them.
+- **The training-length check:** the six α = 0.5 and α = 1 runs, each resumed from 10M to 20M.
+- **References:** friendly fire off (α = 0, 2 seeds, 10M), one learner alone (1 seed, 10M) and the
+  independent learners of our first baseline (3 seeds, 20M), plus the random and scripted policies.
+
+In all, the sweep and the check took about 210M agent-steps, roughly 26 GPU-hours.
+
 ## 4.3 Evaluation
 
 All results come from **32 held-out worlds** (seed 12345) that no policy saw in training, one year
@@ -41,6 +62,13 @@ per 1,000 agent-ticks, causes of death, and the cooperation counts the world rec
 deterred by a neighbour, winter huddling, time in company, gifts and large prey killed. Greedy play
 (always the most likely action) was far worse than sampling in every condition, so we report sampled
 play throughout.
+
+**Inter-agent violence.** An agent can strike any agent in an adjacent cell. A strike that lands
+does damage (none with friendly fire off), and an agent whose death follows from that damage
+counts as a **death by violence**, one of the world's recorded causes of death alongside thirst,
+starvation, cold, disease, predation, falls and injury. We measure violence two ways: how often
+agents strike each other (strikes that land on another agent, per 1,000 agent-ticks) and what
+share of all deaths are by violence. The first measures conflict, the second its cost.
 
 ## 4.4 Reference policies
 
@@ -56,7 +84,10 @@ play throughout.
 
 With three seeds per condition, a significance test would mean little, so we show every seed and
 use one simple, conservative rule: **two conditions differ only if their seed means differ by more
-than the larger of their two seed ranges.** For each batch of runs we wrote this rule, and the
-questions the batch would answer, into the experiment's log and committed it before seeing any of
-its results. Where a later batch could have overturned an earlier claim, we said in advance that the
-claim would be dropped.
+than the larger of their two seed ranges.** The range (highest seed minus lowest) is how far a
+result moves by chance when only the seed changes, so a difference must be larger than that to
+count. For example, α = 0.5 and α = 0.75 differ by 281 in mean survival, but α = 0.75's seeds alone
+span 468, so we do not separate them. This is not a significance test, and we do not call its
+results significant. For each batch of runs we wrote this rule, and the questions the batch would
+answer, into the experiment's log and committed it before seeing any of its results. Where a later
+batch could have overturned an earlier claim, we said in advance that the claim would be dropped.
