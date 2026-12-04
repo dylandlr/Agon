@@ -657,3 +657,14 @@ colonist tired at night (ene < 0.45) sleeps, and cold that hurts (temp < -0.3) e
 + fixed focus 390 (t +0.8 vs 357; 12 better / 9 worse), starvation 338, thirst 21, no extinctions. Focus made default
 (noFocus opts out). Full opt-out (nocraft, oldBuildGate, noIqLearn, noHuntHome, noMidden, noFocus) reproduces the
 original reference exactly.
+
+## 35. Save fix: a camp move survives a save
+Confirmed bug: a colony that broke camp (reanchorCamp on migration) was loaded back at its original site, because the
+anchor was never in the game state; a save keeps the world seed and the store, and loading rebuilds the map from the
+seed. Walls built at the new site are kept by tile key, so they no longer matched the camp and were lost; the
+migration cooldown (_migT) was lost too. Now the move is recorded in the state (campAt, migT; top level, outside the
+hashed store, so reference runs are unchanged) and restored on load; a new world clears both. Test (temperate 21,
+move forced exactly as the migration code does it, saved, loaded in a fresh page): old build back at (44,0) with 0 of
+1 new walls standing; fixed build at (19,3), 1 of 1 standing, cooldown kept. speed_check MATCH.
+Starvation check: it kills 63-65% of everyone who dies in every reference (before and after today's changes); 37% of
+everyone who ever lived now, down from 40%. It is the main killer, not an artefact of bigger colonies.
