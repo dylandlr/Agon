@@ -677,3 +677,20 @@ Test (temperate 21, colonyHouse, 6000 ticks): seed 14 (2 rooms) opens room 1 at 
 24 people, instead of 3104 when carpentry + markmaking arrived; both rooms finished. Seeds 13 and 16 drew a single
 hall, which has no next room: a crowded hall would need to add a room to its plan (Phase 3, not built).
 speed_check MATCH (flag off).
+
+## 37. Colony house Phase 3: a crowded colony adds a room (inside AGON_P.colonyHouse, opt-in)
+When every room is finished and more people sleep than the plan has beds for (checked every 50 ticks, at least 1500
+ticks apart, at most three times), the colony extends its drawn plan: a new room on the right end of the house if the
+ground allows, else the left, 3-5 tiles wide and the house's full height. The old end wall becomes the divider with a
+door; beds line both long walls; windows on the new outer walls. The room is appended to the room list (room order is
+build order) with a column range that leaves the shared wall to the old room; replanCamp rebuilds everything; the
+Phase 2 crowding rule then opens it for building.
+Ground: open ground of any kind (soil, grass, hills, sand, snow) beyond the levelled camp area, never forest, water,
+mountain, cliff, ravine, ice or lava, boulders, plots, rival walls or the map edge. Bushes in the footprint are cleared
+("clearing 3 bushes to make space"). First tries failed on the levelled-area rule (a hall fills almost all of it), then
+on hills, then on scrap-heap bushes; each was relaxed for a reason above.
+Survey (6 worlds x 4 colony seeds, plans drawn by tick 2500): an extension fits 11 of 17 (savanna and grassland nearly
+always; jungle never, forest on both sides; some sites boxed in by water and a boulder). Clearing forest would open the
+rest. Run (grassland 3, seed 14, a hall): extended at tick 7400 with 24 people and 10 beds; plan beds 10 -> 14; the
+new room opened at once and was going up by 12000 (walls run on, divider door cut, bushes cleared). No errors; flag off
+speed_check MATCH. Diagnostic: window.__GHW (test pages only) records why each attempt failed.
