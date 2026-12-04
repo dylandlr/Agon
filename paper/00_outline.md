@@ -84,7 +84,7 @@ Condensed from the survey; **numbers corrected to the pooled values.**
   averaging weights and Adam moments after every update (= federated averaging; measured spread
   ≤ 0.00024). Not MAPPO: no centralized critic.
 - 4.2 Training settings: 10M agent-steps per run, 3 seeds; constant learning rate; the 20M runs
-  are 10M checkpoints resumed (identical to one 20M run).
+  are the 10M checkpoints resumed for another 10M (equivalent to one 20M run: no schedule to restart).
 - 4.3 Evaluation: 32 held-out worlds (seed 12345), stochastic play; **pooled living ticks per
   death** (definition and why: it counts every death, unlike mean age).
 - 4.4 Baselines: random, scripted forager, one agent alone (solo), harmless strikes (04).
@@ -103,8 +103,10 @@ Condensed from the survey; **numbers corrected to the pooled values.**
   credit-assignment reading.
 - 5.5 Cooperation measures: deterrence and huddling jump at α = 0.25; gifts noisy; no large-prey
   hunts at any α. Be honest that "cooperation" is mostly huddling and deterrence.
-- 5.6 Training length: Fig 3; the 20M pairs (α = 0.5 flat; α = 1 rises 773 → 1,326 but stays
-  below α = 0.5). Table C, with **seed 1 added once tonight's run is verified**.
+- 5.4 also gets Fig 4 (causes of death by α).
+- 5.6 Training length: Fig 3; three 20M pairs: α = 1 rises 956 → 1,270 (thirst 42% → 19%), α = 0.5
+  rises 1,735 → 1,955; no α = 1 run reaches α = 0.5's 20M range, so the dip is partly slower learning
+  and partly lasting. Table C.
 
 ## 6 Exploratory work (Dylan)
 - 6.1 Full-world progress: validation checks (9/9), mating learned, first births in the

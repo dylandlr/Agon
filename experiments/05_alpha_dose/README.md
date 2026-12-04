@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| **Status** | Done (2026-12-03): alpha 0.25, 0.5, 0.75 × 3 seeds, `alpha100_s2`, `alpha000_s0`, and `alpha100_s0_20m` |
+| **Status** | Done (2026-12-04), experiments frozen for the paper: alpha 0–1 × 3 seeds at 10M, and alpha 0.5 and 1 × 3 seeds at 20M |
 | **Branch** | `minimal-baseline` |
 | **Code version** | `32b65fbbdc97` |
 | **Builds on** | [02](../02_shared_baseline/README.md) (shared policy, alpha = 0) and [04](../04_conflict_and_group_reward/README.md) (alpha = 1): same world and learner; strikes do damage |
@@ -227,4 +227,66 @@ curves had flattened by 10M, but whether 0.5 also gains from 20M is untested.
   any alpha > 0.
 
 Caveats: three seeds (two for alpha = 0 at 10M), 32 worlds, one world configuration, approximate
-sharing; one 20M run only.
+sharing; one 20M run only. *(Superseded in part by night 3, below.)*
+
+### Night 3: third alpha = 0 seed and three 20M pairs (2026-12-03 → 04)
+
+Runs: `alpha100_s1_20m` (`runs/afternoon4.sh`, 17:24–18:47), `alpha050_s1_20m` (`afternoon5.sh` and
+`resume.sh`: paused twice at a checkpoint, at updates 1450 and 2250, and resumed from it; done 01:56),
+then `runs/overnight3.sh`: `alpha000_s2` (02:04–03:16), `alpha100_s2_20m` (–04:28), `alpha050_s2_20m`
+(–05:41), evaluation done 05:51. Everything finished before the noon freeze; no run was skipped.
+
+Verified from outputs: every run ended with `saved:`; the 20M runs at update 2441 (245 rows) and
+`alpha000_s2` at 1220 (122 rows); updates step by 10 with no duplicates (including across the two
+resumes of `alpha050_s1_20m`); checkpoints finite with the agents' weights identical; `param_spread`
+at most 0.00023; arguments differ from the source run only in run name, length and resume (and in seed
+for `alpha000_s2` against `alpha000_s0`). The source 10M checkpoints are unchanged (04's `alpha1_s1`
+Oct 28; `alpha050_s1` Dec 2; `alpha050_s2`, `alpha100_s2` Dec 3). The pre-evaluation snapshots equal
+the committed files; the seed 1 and night 3 entries were appended with no overlaps.
+
+**Alpha = 0 now has three 10M runs:** 288 / 319 / 324 living ticks per death (`alpha000_s0`, 02's
+`s1`, `alpha000_s2`), mean **310**, range 36. Seed means: strikes 17.5 per 1,000, violence 57% of
+deaths, thirst 16%. Every pairwise call above stands: the smallest gap to alpha = 0 is 646 (alpha = 1)
+against a larger range of 482. Updated seed means for alpha = 0 (replacing the two-run values above):
+global reward −0.66, worlds with a survivor 20%, deterred 0.36, critic explained variance 0.25.
+
+**10M → 20M, three matched pairs** (held-out, stochastic play; see `paper/tables.md`, Table C):
+
+| Run | Living ticks per death | Worlds with a survivor | Deaths by thirst | Deaths by violence |
+| --- | --- | --- | --- | --- |
+| alpha = 1, seeds 0 / 1 / 2 | 773 → 1,326 / 1,255 → 1,547 / 839 → 938 | 16→41% / 41→38% / 16→16% | 57→18% / 25→13% / 42→27% | ≤ 1% |
+| alpha = 1, mean | **956 → 1,270** (20M range 938–1,547) | 24% → 31% | 42% → 19% | 1% → 0% |
+| alpha = 0.5, seeds 0 / 1 / 2 | 1,731 → 1,740 / 1,544 → 1,969 / 1,930 → 2,157 | 53→53% / 41→56% / 62→56% | 10→8% / 3→17% / 12→5% | 5→2% / 4→3% / 6→3% |
+| alpha = 0.5, mean | **1,735 → 1,955** (20M range 1,740–2,157) | 52% → 55% | 8% → 10% | 5% → 3% |
+
+By the criteria written before night 3:
+- **Alpha = 1 does not catch up.** None of its 20M runs (938, 1,326, 1,547) falls inside alpha = 0.5's
+  20M range (1,740–2,157). By the seed-gap rule, 0.5 is still above 1 at 20M (gap 685 against a larger
+  range of 609).
+- Both gained from the extra 10M: alpha = 1 by 33% on average (most of it seed 0), alpha = 0.5 by 13%
+  (seed 0 flat, seeds 1 and 2 up). The earlier note that 0.5 "had flattened by 10M" held for seed 0
+  only.
+- At alpha = 1, thirst deaths fell from 42% to 19% with training but stayed above alpha = 0.5's.
+- Training curves (`paper/figures/fig3_training.png`): alpha = 0.5 is flat from about 5M to 18M, then
+  rises again in the last 2M; alpha = 1 rises until about 15M and then levels off below it.
+
+Greedy play remains far worse than sampling (mean age at death 197 for `alpha000_s2`, 386–682 for the
+20M runs).
+
+### Reading (final, three seeds and three 20M pairs)
+
+- **Violence falls steeply with alpha,** mostly by 0.25, and is essentially gone by 0.75 (strikes
+  17.5 → 3.3 → 1.0 → 0.3 → 0.3 per 1,000; violence 57% → 17% → 5% → under 1% of deaths).
+- **Any group reward raises survival a lot:** every alpha > 0 run beats every alpha = 0 run, by 2.4×
+  or more.
+- **Survival peaks at intermediate alpha:** 0.5 is above 0.25 and 1 by the seed-gap rule at 10M, and
+  above 1 at 20M; 0.5 and 0.75 cannot be separated. **The drop at alpha = 1 is partly slower learning
+  and partly a lasting cost:** doubling training narrowed it (779 → 685) but did not close it.
+- **The cost at alpha = 1 shows up as thirst,** individual upkeep, while violence is already absent:
+  consistent with a credit-assignment reading (an agent's own reward weighs 0.125 at alpha = 1), not
+  tested directly.
+- **Cooperation:** deterrence, huddling and time in company jump at 0.25 and stay high; gifts vary
+  more between seeds than between alphas; no cooperative hunting at any alpha > 0.
+
+Caveats: three seeds, 32 held-out worlds, one world configuration, approximate sharing, no
+centralized critic; the 20M comparison covers only alpha 0.5 and 1.

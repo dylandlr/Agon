@@ -25,13 +25,22 @@ FIG = OUT / "figures"
 
 # Runs per condition (10M agent-steps unless noted)
 ALPHA_RUNS = {
-    0.0: [("05", "alpha000_s0"), ("02", "s1")],
+    0.0: [("05", "alpha000_s0"), ("02", "s1"), ("05", "alpha000_s2")],
     0.25: [("05", "alpha025_s0"), ("05", "alpha025_s1"), ("05", "alpha025_s2")],
     0.5: [("05", "alpha050_s0"), ("05", "alpha050_s1"), ("05", "alpha050_s2")],
     0.75: [("05", "alpha075_s0"), ("05", "alpha075_s1"), ("05", "alpha075_s2")],
     1.0: [("04", "alpha1_s0"), ("04", "alpha1_s1"), ("05", "alpha100_s2")],
 }
-LONG_RUNS = {1.0: [("05", "alpha100_s0_20m")], 0.5: [("05", "alpha050_s0_20m")]}  # 20M
+# 20M runs: each is its 10M run (BASE) resumed for another 10M
+LONG_RUNS = {1.0: [("05", f"alpha100_s{s}_20m") for s in range(3)],
+             0.5: [("05", f"alpha050_s{s}_20m") for s in range(3)]}
+BASE = {"alpha100_s0_20m": ("04", "alpha1_s0"), "alpha100_s1_20m": ("04", "alpha1_s1"),
+        "alpha100_s2_20m": ("05", "alpha100_s2"), "alpha050_s0_20m": ("05", "alpha050_s0"),
+        "alpha050_s1_20m": ("05", "alpha050_s1"), "alpha050_s2_20m": ("05", "alpha050_s2")}
+# Causes of death: the five most common in their own slots, the rest pooled as "other"
+CAUSES = ["violence", "thirst", "starvation", "cold", "disease"]
+CAT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"]  # reference categorical slots 1-5
+OTHER = "#b3b3b3"
 DIRS = {"01": "01_minimal_baseline", "02": "02_shared_baseline", "04": "04_conflict_and_group_reward",
         "05": "05_alpha_dose"}
 
@@ -80,6 +89,7 @@ def measures(exp: str, run: str) -> dict:
         "huddle": x["winter_huddle_share"],
         "large_prey": x["large_prey_kills"],
         "critic_ev": a["critic"]["explained_variance"],
+        "causes": {c: deaths.get(c, 0) / n for c in CAUSES},
     }
 
 
@@ -104,11 +114,11 @@ def fig_survival(M, refs):
     ax.plot(xs, means, color=BLUE[0.5], lw=2, zorder=2)
     for a in xs:
         vals = [m["living"] for m in M[a]]
-        ax.scatter([a] * len(vals), vals, s=36, color=BLUE[a], edgecolor="white", linewidth=1.5, zorder=3)
+        ax.scatter([a + 0.012 * (i - (len(vals) - 1) / 2) for i in range(len(vals))], vals, s=36, color=BLUE[a], edgecolor="white", linewidth=1.5, zorder=3)
     for a, runs in LONG_RUNS.items():
         for e, r in runs:
             if exists(e, r):
-                ax.scatter([a + 0.025], [measures(e, r)["living"]], s=40, facecolor="white",
+                ax.scatter([a + 0.045], [measures(e, r)["living"]], s=40, facecolor="white",
                            edgecolor=BLUE[a], linewidth=2, zorder=4)
     for name, v in refs.items():
         ax.axhline(v, color=INK2, lw=1, ls=(0, (4, 3)), zorder=1)
@@ -118,7 +128,7 @@ def fig_survival(M, refs):
     ax.set_xlabel("α  (weight on the group mean reward)")
     ax.set_ylabel("Living ticks per death")
     ax.set_ylim(0, 2600)
-    ax.set_title("Survival on held-out worlds by α (dots: seeds at 10M; line: mean;\nhollow: 20M)",
+    ax.set_title("Survival on held-out worlds by α (dots: seeds at 10M; line: 10M mean;\nhollow: the same seeds at 20M)",
                  fontsize=10, color=INK, loc="left")
     fig.savefig(FIG / "fig1_survival_by_alpha.png")
     plt.close(fig)
@@ -168,14 +178,14 @@ def fig_training():
     ax.set_title("Training, mean over seeds", fontsize=10, color=INK, loc="left")
     ax = axes[1]
     for a, runs in LONG_RUNS.items():
-        for e, r in runs:
-            p = EXP / DIRS[e] / "results" / r / "history.json"
-            if not p.exists():
-                continue
-            h = history(e, r)
-            x = [row["agent_steps"] / 1e6 for row in h]
-            y = smooth([row["mean_age_at_death"] for row in h], k=10)
-            ax.plot(x, y, color=BLUE[a], lw=2, label=f"α = {a:g}, seed 0")
+        hs = [history(e, r) for e, r in runs]
+        for h in hs:
+            ax.plot([row["agent_steps"] / 1e6 for row in h], smooth([row["mean_age_at_death"] for row in h], k=10),
+                    color=BLUE[a], lw=0.8, alpha=0.45)
+        n = min(len(h) for h in hs)
+        x = [hs[0][i]["agent_steps"] / 1e6 for i in range(n)]
+        y = smooth([st.mean(h[i]["mean_age_at_death"] for h in hs) for i in range(n)], k=10)
+        ax.plot(x, y, color=BLUE[a], lw=2, label=f"α = {a:g} (mean of {len(hs)} seeds; thin: each seed)")
     ax.legend(frameon=False, fontsize=8, loc="lower right")
     ax.axvline(10, color=INK2, lw=1, ls=(0, (4, 3)))
     ax.set_xlim(0, 20.5)
@@ -183,6 +193,33 @@ def fig_training():
     ax.set_title("Extended to 20M", fontsize=10, color=INK, loc="left")
     fig.tight_layout()
     fig.savefig(FIG / "fig3_training.png")
+    plt.close(fig)
+
+
+def fig_causes(M):
+    fig, ax = plt.subplots(figsize=(6.4, 3.6))
+    xs = sorted(M)
+    pos = range(len(xs))
+    bottom = [0.0] * len(xs)
+    shares = {c: [100 * st.mean(m["causes"][c] for m in M[a]) for a in xs] for c in CAUSES}
+    shares["other"] = [100 - sum(shares[c][i] for c in CAUSES) for i in pos]
+    for c, col in list(zip(CAUSES, CAT)) + [("other", OTHER)]:
+        ax.bar(pos, shares[c], 0.62, bottom=bottom, color=col, edgecolor="white", linewidth=2,
+               label=c if c != "other" else "other (injury, fall, predation, …)")
+        for i in pos:
+            if shares[c][i] >= 8:
+                ax.text(i, bottom[i] + shares[c][i] / 2, f"{shares[c][i]:.0f}%", ha="center", va="center",
+                        fontsize=8, color=INK)
+        bottom = [b + s for b, s in zip(bottom, shares[c])]
+    ax.set_xticks(list(pos), [f"{a:g}" for a in xs])
+    ax.set_xlabel("α")
+    ax.set_ylabel("Share of deaths (%)")
+    ax.set_ylim(0, 100)
+    ax.grid(axis="x", visible=False)
+    ax.legend(frameon=False, fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1))
+    ax.set_title("Causes of death on held-out worlds by α (mean over 3 seeds, 10M)",
+                 fontsize=10, color=INK, loc="left")
+    fig.savefig(FIG / "fig4_causes_by_alpha.png")
     plt.close(fig)
 
 
@@ -231,14 +268,24 @@ def tables(M, refs):
                    f"{j('violence', pct)} | {j('global', lambda v: f'{v:.2f}')} |")
     out += ["", "References (living ticks per death): " +
             "; ".join(f"{k} {v:,.0f}" for k, v in refs.items()) + ".", "",
-            "## Table C: 20M runs", "", "| Run | 10M | 20M | Thirst deaths 10M → 20M |", "| --- | --- | --- | --- |"]
-    base = {"alpha100_s0_20m": ("04", "alpha1_s0"), "alpha050_s0_20m": ("05", "alpha050_s0")}
+            "## Table C: 10M → 20M (each 20M run is its 10M run trained for another 10M)", "",
+            "| Run | Living ticks per death | Worlds with a survivor | Deaths by thirst | Deaths by violence | Strikes per 1,000 |",
+            "| --- | --- | --- | --- | --- | --- |"]
+    arrow = lambda m10, m20, k, f: f"{f(m10[k])} → {f(m20[k])}"
     for a, runs in LONG_RUNS.items():
-        for e, r in runs:
-            if exists(e, r):
-                m20, m10 = measures(e, r), measures(*base[r])
-                out.append(f"| α = {a:g}, seed 0 | {m10['living']:,.0f} | {m20['living']:,.0f} | "
-                           f"{pct(m10['thirst'])} → {pct(m20['thirst'])} |")
+        pairs = [(measures(*BASE[r]), measures(e, r)) for e, r in runs if exists(e, r)]
+        for (e, r), (m10, m20) in zip(runs, pairs):
+            out.append(f"| α = {a:g}, seed {r.split('_s')[1][0]} | " + " | ".join(
+                arrow(m10, m20, k, f) for k, f in [("living", lambda v: f"{v:,.0f}"), ("worlds", pct),
+                                                   ("thirst", pct), ("violence", pct),
+                                                   ("strikes", lambda v: f"{v:.2f}")]) + " |")
+        avg = lambda i, k: st.mean(p[i][k] for p in pairs)
+        lo, hi = min(p[1]["living"] for p in pairs), max(p[1]["living"] for p in pairs)
+        out.append(f"| **α = {a:g}, mean** | **{avg(0, 'living'):,.0f} → {avg(1, 'living'):,.0f}** "
+                   f"(20M range {lo:,.0f}–{hi:,.0f}) | {pct(avg(0, 'worlds'))} → {pct(avg(1, 'worlds'))} | "
+                   f"{pct(avg(0, 'thirst'))} → {pct(avg(1, 'thirst'))} | "
+                   f"{pct(avg(0, 'violence'))} → {pct(avg(1, 'violence'))} | "
+                   f"{avg(0, 'strikes'):.2f} → {avg(1, 'strikes'):.2f} |")
     (OUT / "tables.md").write_text("\n".join(out) + "\n")
 
 
@@ -249,6 +296,7 @@ def main():
     fig_survival(M, refs)
     fig_violence(M)
     fig_training()
+    fig_causes(M)
     tables(M, refs)
     print("wrote", *sorted(p.name for p in FIG.glob("*.png")), "tables.md")
 
