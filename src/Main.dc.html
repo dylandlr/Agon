@@ -6528,7 +6528,7 @@ class Component extends DCLogic {
         if (!a.fac && farmOK && plots.some((q) => q.g >= 1) && a.inv.berries < 5 && a.sat > 0.15) return 'farm';
         if (!a.fac && farmOK && Math.floor(tick / 500) % 4 !== 3 && plots.some((q) => tillable(q, a)) && a.sat > 0.2 && a.hyd > 0.3) return 'farm';
         if (!a.fac && (a.carry || (carc.length && w.haul > 0 && a.sat > 0.35 && a.hyd > 0.35))) return 'haul';
-        if ((window.AGON_P || {}).focus && a.inv.berries >= 3 && store.food < storeCapN && !a.fac) a.fcT = tick + 40;   // focus: once a full pack is noticed, taking it in is a task
+        if (!(window.AGON_P || {}).noFocus && a.inv.berries >= 3 && store.food < storeCapN && !a.fac) a.fcT = tick + 40;   // focus: once a full pack is noticed, taking it in is a task
         // food security: when the colony holds less than ~5 meals a head (8 in autumn, laying in for winter) (shelf plus what everyone carries), gathering and hauling berries to the table come first for everyone, ahead of crafting, taming and wandering
         { const alive = agents.filter((q) => q.alive && !q.fac).length || 1, held = store.food + agents.reduce((n, q) => n + (q.alive && !q.fac ? q.inv.berries : 0), 0);
           if (!a.fac && held / alive < (FPLAN ? fpTarget(a) : Math.floor(tick / 500) % 4 === 2 ? ((window.AGON_P || {}).secAut ?? 8) : ((window.AGON_P || {}).secGrow ?? 5)) && kbW(a).some((b) => b.food >= 1)) { if (a.inv.berries >= (savePk ? 2 : 3) && store.food < storeCapN) return 'haul'; if (a.inv.berries < 5) return 'gather'; }
@@ -6667,10 +6667,10 @@ class Component extends DCLogic {
       // butchering at the table: the carried carcass becomes meat in the store (and hides, bone, sinew on the shelves)
       const butcher = (a) => { const cc = a.carry, Y = YIELD[cc.k] || {}, mu = Math.max(0, Math.round(cc.meat * (1 - Math.min(1, cc.sp || 0)))); store.food += mu; (window.__FF && (window.__FF.butchered = (window.__FF.butchered || 0) + (mu))); (window.__FF && (window.__FF.butchLost = (window.__FF.butchLost || 0) + (cc.meat - mu))); if (mu > 0) store.lk = 'meat'; a.rw = (a.rw || 0) + 0.15 * mu; for (const mk of Object.keys(Y)) store.mats[mk] = (store.mats[mk] || 0) + Y[mk]; a.work.haul += 2; a.carry = null; log.push({ t: tick, text: a.id + ' butchers the ' + ANK[cc.k].toLowerCase() + ' at camp: ' + mu + ' meat' + (mu < cc.meat ? ' (' + (cc.meat - mu) + ' already off)' : '') + (Object.keys(Y).length ? ', ' + Object.keys(Y).join(' and ') : ''), kind: 'info' }); };
       // huntHome / focus: whoever reaches the table with a carcass sets it down there, whatever else they are about to do
-      if ((!(window.AGON_P || {}).noHuntHome || (window.AGON_P || {}).focus) && a.carry && !a.fac && TABLE.some(([tx, ty]) => cheb(a, { x: tx, y: ty }) <= 1)) butcher(a);
+      if ((!(window.AGON_P || {}).noHuntHome || !(window.AGON_P || {}).noFocus) && a.carry && !a.fac && TABLE.some(([tx, ty]) => cheb(a, { x: tx, y: ty }) <= 1)) butcher(a);
       // a carcass gone fully off is not worth carrying
-      if ((!(window.AGON_P || {}).noHuntHome || (window.AGON_P || {}).focus) && a.carry && (a.carry.sp || 0) >= 1) { log.push({ t: tick, text: a.id + ' drops a ' + ANK[a.carry.k].toLowerCase() + ' carcass that has gone off', kind: 'info' }); a.carry = null; }
-      // focus (opt-in AGON_P.focus; Dyl: "allows agents to focus on specific tasks and not get distracted"): a colonist committed to
+      if ((!(window.AGON_P || {}).noHuntHome || !(window.AGON_P || {}).noFocus) && a.carry && (a.carry.sp || 0) >= 1) { log.push({ t: tick, text: a.id + ' drops a ' + ANK[a.carry.k].toLowerCase() + ' carcass that has gone off', kind: 'info' }); a.carry = null; }
+      // focus (default since the 24-world check: 357 -> 390 alive, starvation 371 -> 338; AGON_P.noFocus opts out; Dyl: "allows agents to focus on specific tasks and not get distracted"): a colonist committed to
       // a task (carrying a kill home, taking a full pack to the store) sees it through; mild hunger, thirst and tiredness do not pull
       // them off. Only a need below their own urgent line does, and that line drops as the focus gene rises (focus 0.4: 0.24,
       // 1: 0.2, 2: 0.14). The scattered are pulled off sooner.
@@ -6678,7 +6678,7 @@ class Component extends DCLogic {
       if (MIDDEN && !a.fac && a.build !== 'child' && tick % 3 === 0) for (const b of bushes) { if (!b.mid || tick - b.mid < 50 || tick - b.mid > 3000 || cheb(a, b) > 1) continue; const bk = b.x + ',' + b.y; if ((a.spSeen || []).includes(bk)) continue;
         a.spSeen = (a.spSeen || []).concat(bk).slice(-20); a.work.sprout = (a.work.sprout || 0) + 1; if (a.work.sprout === 1) log.push({ t: tick, text: a.id + ' notices ' + KIND[b.k || 'berry'].unit.toLowerCase() + ' coming up where scraps were thrown', kind: 'info' }); }
       let focusG = null;
-      if ((window.AGON_P || {}).focus && !a.fac && a.build !== 'child' && !ordr) {
+      if (!(window.AGON_P || {}).noFocus && !a.fac && a.build !== 'child' && !ordr) {
         const task = a.carry ? 'haul' : (a.inv.berries >= 3 && store.food < storeCapN && a.fcT > tick ? 'haul' : null);
         // focus is resistance to distraction, not neglect: a need that can be met without leaving the task is still met (food in the
         // pack is eaten; at water a drink is taken), a tired colonist still sleeps at night, and cold that already hurts ends it.

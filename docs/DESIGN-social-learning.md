@@ -647,3 +647,13 @@ rival-name lookup in the kill log):
 None of the production changes (huntHome 328, +focus 304, midden 341, all three 309) moves survival beyond run-to-run
 noise (|t| < 1). They change behaviour as intended (meat reaches the store; cultivation arrives; food grows near camp),
 so whether to make them default is a realism decision for Dyl, as it was for crafted furniture.
+Defaults (Dyl, 2026-12-03: "add both by default. just make sure focus works correctly"): huntHome and midden are on
+(noHuntHome, noMidden opt out).
+Focus, as first built, was neglect rather than focus: it blocked eating from the pack (the pack-eat rule needs no goal,
+and focus set one), cancelled sleep at any energy above 0.2 (tired colonists hauled through the night), and only stopped
+for severe cold (temp < -0.6). Fixed: a need met without leaving the task is still met (pack food, a drink at water), a
+colonist tired at night (ene < 0.45) sleeps, and cold that hurts (temp < -0.3) ends the focus.
+24 worlds: old default 326 -> new default (huntHome + midden) 357 (t +1.0), starvation 352 -> 371, thirst 21 -> 13;
++ fixed focus 390 (t +0.8 vs 357; 12 better / 9 worse), starvation 338, thirst 21, no extinctions. Focus made default
+(noFocus opts out). Full opt-out (nocraft, oldBuildGate, noIqLearn, noHuntHome, noMidden, noFocus) reproduces the
+original reference exactly.
