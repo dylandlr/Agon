@@ -639,3 +639,11 @@ starvation 388, thirst 21 -> 15.
   (at most 14); passing a fresh sprout is noticed (work.sprout); 3 noticings count toward cultivation (pattern
   ['ev','sprout',3]). Why: cultivation came late or never (temperate 21: year 4 or never; then 6 of 936 adult goal
   samples farmed). 24-world result pending.
+24 worlds vs default 326 (starvation 352), after fixing two crashes the runs exposed (midden door check; a pre-existing
+rival-name lookup in the kill log):
+- midden 341 (t +0.5, 11 better / 9 worse), starvation 406, thirst 19. Smoke (seed 12): sprouts noticed from tick 222,
+  cultivation at 2864 (never before on that colony), the heap holds 11-32 food near the hearth.
+- huntHome + focus + midden 309 (t -0.5, 9 better / 12 worse), starvation 371.
+None of the production changes (huntHome 328, +focus 304, midden 341, all three 309) moves survival beyond run-to-run
+noise (|t| < 1). They change behaviour as intended (meat reaches the store; cultivation arrives; food grows near camp),
+so whether to make them default is a realism decision for Dyl, as it was for crafted furniture.
