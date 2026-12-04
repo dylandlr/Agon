@@ -1892,7 +1892,8 @@ Each question has a run script in `hprc/` (`bash hprc/arena_<name>.sh <lived-ste
 
 - **The needs fix (design 13).** Need shocks (`--need-shock`), a cost for acting on a full need
   (`--overfull-cost`) and a shared trunk (`--share-trunk`), run in the full world with `hprc/wsl_needs_run.sh`. Design 12 is
-  its control.
+  its control. Need shocks are a training aid only: `scripts/continuous_world.py` runs without them
+  unless `--need-shock` is passed (see "Where training stands").
 - **An offer to mate counts as rest** (`EnvConfig.offer_rests`, on). Under the old rule an offer cost
   energy like work, and offers were not learned.
 - **The desire drive is off by default** (`EnvConfig.desire_weight` 0.0). With it on (0.3), mating came
@@ -1901,7 +1902,10 @@ Each question has a run script in `hprc/` (`bash hprc/arena_<name>.sh <lived-ste
 - **Cold (open).** In full-world training cold is the top cause of death, and agents seek shelter
   about as often in summer as in winter. In the cold arena the scripted rule that seeks shelter when
   chilled lives 2,667 ticks per death against 427 for the fixed routine, so there is something to learn.
-  The learner's result decides the fix; nothing in the full world changes before it.
+  The learner beat that rule on both seeds (3,166 and 5,176 ticks per death) with no deaths from cold:
+  it freezes 2 to 3 ticks per 1,000 against 24 for the rule, by staying under cover about 96% of the
+  time in a cold snap and 90% outside one. So staying warm can be learned by this learner; why the
+  full-world band still loses members to cold each winter is the next question.
 
 Local GPU runs in WSL2 use `hprc/wsl_setup.sh` (once), `hprc/wsl_run.sh` (benchmark or train in tmux) and
 `hprc/wsl_needs_run.sh`. The plan these tests follow is `claude/research/learning-optimization-plan.md`.
@@ -2036,14 +2040,25 @@ an RTX 5070:
   lasted about 90 days. The 10M policy mated 40 times with no conception and lasted 55 days. Of three
   further seeds, one band was alive at day 115 of 120 with at least 2 births and one died by day 55
   with none.
-- No band has yet outlasted its founders. The one child born in the first run starved at 20 days old
-  after its father was killed by a predator and its mother died of disease: an infant cannot walk or
-  forage, and only its mother or a nursing woman can feed it.
+- No band has yet outlasted its founders. Across four seeds there were 7 conceptions and 5 births,
+  all conceived in the first 13 days. All five children starved after their mother died (three mothers
+  starved, two died of disease): an infant cannot walk or forage, and only its mother or a nursing
+  woman can feed it.
+- Why conception stopped: from about day 10, nearly every mating was blocked because the woman was
+  below 85% of her ideal weight. In one seed 289 matings gave no conception. Women's food averaged
+  0.4, and 0.2 while nursing.
+- The cause was the test, not the policy. Those runs kept the training run's need shocks (2% per tick
+  that food or water falls low). Body fat burns eight times faster than it is regained, so a lost meal
+  about once a day held women under a fertile weight and starved nursing mothers. With shocks off (the
+  default since 3 December), the same policy on the 289-mating seed held food near 0.8 and no mating
+  was blocked for thinness. That band still had no birth: 56 fertile matings failed by chance, four
+  members froze in the first winter, and the surviving woman was born infertile. The other three seeds
+  are being rerun.
 - Cold kills more than anything else in training (326 of about 1,070 deaths between 10M and 20M
   steps, 299 of them in the open).
 
-**Next research gate:** find out in the cold arena why sheltering is not learned and fix it, train
-longer, then test each trained policy in a continuous world over several seeds. The gate
+**Next research gate:** rerun the continuous world without need shocks over several seeds, find out
+why the full-world band still freezes when the cold arena learner does not, and train longer. The gate
 (`experiment.py gate`) should show that children born in the world grow up and that the population
 outlasts its founders. See hprc/README.md or the Colab notebook for resumable commands.
 

@@ -31,15 +31,16 @@ Agon: Eos is the simulator and training code that carries out the project. The P
 
 - **Survival is learned.** Trained agents forage, drink, flee predators, and live far longer than random agents.
 - **Mating is learned, slowly.** In full-world training it rises from 0.5 to about 9 matings per 1,000 ticks by 14 million steps, then eases to 5 to 7.
-- **The first births have happened in the continuous world.** After 20 million training steps, one band produced a birth and lasted about 90 days. Of three further seeds, one band was still alive at day 115 of 120 with at least 2 births, one died out by day 55 with none, and one is still running.
-- **No band has yet outlasted its founders.** That is the gate we still have to pass.
+- **The first births have happened in the continuous world.** After 20 million training steps, four bands (four seeds) had 7 conceptions and 5 births between them. Two bands were still alive at day 120.
+- **No band has yet outlasted its founders.** That is the gate we still have to pass. All five children starved after their mother died, and every conception came in the first 13 days.
+- **We found why, and it was the test.** From about day 10, nearly every mating failed because the woman was below 85% of her ideal weight, the world's rule for fertility. The test world had kept a training aid called need shocks, which drops each agent's food to a low level about once a day. Fat is lost eight times faster than it is regained, so women stayed too thin and nursing mothers starved. Need shocks are now off in the test world. On the first rerun, women's food rose from about 0.4 to about 0.8 and no mating was blocked for thinness. That band still had no birth (bad luck on 56 fertile matings, four deaths from cold, and a surviving woman who was born infertile). Three more seeds are being rerun.
 - **A reward for desire was tried and removed.** It gave an early burst of mating that then faded. Runs without it ended with five to eight times more mating.
-- **Cold is the main killer.** In training, cold is the top cause of death, and agents barely seek shelter when chilled. A cold arena is training now to find out why. Its scripted baseline shows the gain available: an agent that seeks shelter when cold lives about six times longer than one that follows a fixed routine.
+- **Cold is the main killer in the full world.** In training, cold is the top cause of death, and agents barely seek shelter when chilled. In the cold arena, though, the learner did solve it on both seeds: it stays under cover almost all the time, had no deaths from cold, and outlived a scripted agent that seeks shelter when chilled. So the learner can do it; we still need to find what stops it in the full world.
 
 ## What comes next
 
-1. Read the cold arena result and decide the fix for sheltering.
-2. Train the full world longer and rerun the continuous-world test across several seeds.
+1. Finish the continuous-world reruns without need shocks and count births and child survival.
+2. Find out why the full-world band freezes in winter when the arena learner does not, then train longer.
 3. Once children grow up and the band persists, run the core experiment: reward sharing (0, 0.5, 1) by food abundance (1.0, 0.4) by three seeds, comparing survival, cooperation, violence, hierarchy, and culture.
 
 ## How to run it

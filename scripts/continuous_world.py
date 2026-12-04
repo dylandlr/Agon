@@ -433,6 +433,10 @@ def main():
     ap.add_argument("--hidden", type=int, default=128)
     ap.add_argument("--seed", type=int, default=21)
     ap.add_argument("--out-dir", default=None)
+    ap.add_argument("--need-shock", type=float, default=0.0,
+                    help="chance per tick that a need falls low. Off by default: need shocks are a training aid, and left on "
+                         "here they keep women below a fertile weight and starve nursing mothers. Pass the trained value "
+                         "(0.02 in design 13) to reproduce the runs made before 3 December 2026")
     ap.add_argument("--no-playback", action="store_true", help="summaries only")
     ap.add_argument("--no-minds", action="store_true",
                     help="skip minds.jsonl.gz: by default every decision of every agent every tick is written there "
@@ -496,7 +500,7 @@ def main():
                            hazards=hist.get("hazards", 1.0), predator_rest=hist.get("predator_rest", 1.0),
                            predator_kill_below=hist.get("predator_kill_below", 0.0))
     import dataclasses
-    env_cfg = dataclasses.replace(env_cfg, overfull_cost=hist.get("overfull_cost", 0.0), need_shock=hist.get("need_shock", 0.0))
+    env_cfg = dataclasses.replace(env_cfg, overfull_cost=hist.get("overfull_cost", 0.0), need_shock=args.need_shock)
     env_cfg = with_tick_minutes(env_cfg, hist.get("tick_minutes", 30.0))
     if args.learn_every is None:
         args.learn_every = 2 * env_cfg.day_length if env_cfg.tick_minutes >= 30 else int(hist.get("steps", 192))
