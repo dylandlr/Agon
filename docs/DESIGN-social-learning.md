@@ -759,3 +759,26 @@ grow into real language; a translate button to see what they mean and say.
 All of it uses the language random stream and s.lang, outside agents and store: speed_check MATCH.
 Next: speech for more talk (telling where food is, warnings, teaching), word order as grammar beyond the arrow, sound
 change over generations, and a lexicon panel listing the colony's words with their meanings.
+
+## 40. Culture round 2: why colonies died out, meetings, build projects; trades (2026-12-04)
+Extinction diagnosis (24 worlds, default 390 alive, none extinct): full culture 350, 3 extinct; digging discoverable
+without burial 358, 2 extinct; burial with digging not an experiment 362, none extinct. The cost was digging as an
+always-available experiment (open ground is nearly always underfoot, so it sat in every tinkering session and crowded out
+early discoveries), not burial. Fix: the ground is offered to experiments only when there is a reason, an unburied body
+within 8 tiles (AGON_P.digAny restores always). Digging is now first found after the first death.
+Meetings (kind 'meet', AGON_P.noMeet off-switch): at dusk someone trusted or sociable with a matter (2+ unburied dead; a
+crowded finished house) calls the band to the fire; those within 20 tiles come by regard for the caller, pjV and
+sociability, and going is a focus task. For 30 ticks they stand at the fire and talk (tellKnow each tick at 0.5: words and
+knowledge pass in bulk). Then each present weighs the matter by their own stake (kin among the dead or the habit; no bed
+of their own) and the caller; a majority of 3+ adopts it: a bury project starts with all who agreed as members (and they
+are shown digging), or the house extension goes ahead as a 'build' project whose members put building first. A failed
+meeting lets someone start a burial alone and ask around, as before. With culture on, the colony-house extension happens
+only through a meeting.
+Trades (opt-in AGON_P.trades; Dyl: specialization from rewarded practice): every 250 ticks each adult's yield per kind of
+work (kills x4, catches x2, food picked, pieces built, things made x1.5, loads x0.5, digging x0.3) is compared with the
+band's average; better than the rest pulls their leaning sp[k] toward it (rate 0.3 x intelligence), unused leanings fade
+(x0.85). The leaning multiplies the weight of that work in the work pick (1 + 2.5 sp) and a gravedigger's readiness to
+bury. Above 0.45 for two rounds they are called by the trade (log, a thought, 'Trade' in the inspector).
+Run (temperate 3, culture + trades, 10000 ticks): no digging before the first death; meetings at 5820 (too few), 6770,
+7820 (agreed 2 of 3), 8670 (8 worked, all buried, rite established); trades: carrier, fisher, forager, gravedigger;
+mean pjV 0.5 -> 0.61. speed_check MATCH with flags off.

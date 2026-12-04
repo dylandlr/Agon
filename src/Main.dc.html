@@ -5521,7 +5521,7 @@ class Component extends DCLogic {
     const T1FREE = TECHPAY && !(window.AGON_P || {}).not1free;
     const PLEX = [['timid', 'brave'], ['solitary', 'gregarious'], ['incurious', 'curious'], ['hot-tempered', 'patient'], ['gentle', 'fierce'], ['idle', 'industrious'], ['callous', 'kind'], ['generous', 'greedy']];
     const epithet = (q) => { const p = q.pers || []; const dv = p.map((v, i) => [Math.abs(v - 0.5), i, v]).sort((x, y) => y[0] - x[0]).slice(0, 2).filter((e) => e[0] > 0.15); if (!dv.length) return 'an even-tempered soul'; const w = dv.map((e) => PLEX[e[1]][e[2] > 0.5 ? 1 : 0]); return (/^[aeiou]/.test(w[0]) ? 'an ' : 'a ') + w.join(', ') + ' soul'; };
-    const store = { built: ((s.store || {}).built || []).slice(), shelterT: (s.store || {}).shelterT ?? null, ...((s.store || {}).plan ? { plan: s.store.plan, growT: s.store.growT, grown: s.store.grown } : {}), ...((s.store || {}).projects || (s.store || {}).graves || (s.store || {}).pjN ? { projects: s.store.projects || [], graves: s.store.graves || 0, pjN: s.store.pjN || 0, rites: s.store.rites, gyard: s.store.gyard } : {}), water: (s.store || {}).water || 0, wallMat: (s.store || {}).wallMat || null, norms: (s.store || {}).norms || {}, mats: { ...((s.store || {}).mats || {}) }, food: (s.store || {}).food || 0, items: ((s.store || {}).items || []).slice(), known: ((s.store || {}).known || []).slice(), techs: ((s.store || {}).techs || []).slice(), insight: (s.store || {}).insight || 0, bad: (s.store || {}).bad || 0, spoiled: (s.store || {}).spoiled || 0, lots: ((s.store || {}).lots || []).map((l) => l.slice()), lk: (s.store || {}).lk || 'berry', know: { ...((s.store || {}).know || {}) }, forced: ((s.store || {}).forced || []).slice(), rec: { ...((s.store || {}).rec || {}) }, plots0: (s.store || {}).plots0, cult: (s.store || {}).cult,
+    const store = { built: ((s.store || {}).built || []).slice(), shelterT: (s.store || {}).shelterT ?? null, ...((s.store || {}).plan ? { plan: s.store.plan, growT: s.store.growT, grown: s.store.grown } : {}), ...((s.store || {}).projects || (s.store || {}).graves || (s.store || {}).pjN ? { projects: s.store.projects || [], graves: s.store.graves || 0, pjN: s.store.pjN || 0, rites: s.store.rites, gyard: s.store.gyard, meetT: s.store.meetT, growGo: s.store.growGo, growMem: s.store.growMem, growBy: s.store.growBy, needRoom: s.store.needRoom, meetFail: s.store.meetFail } : {}), water: (s.store || {}).water || 0, wallMat: (s.store || {}).wallMat || null, norms: (s.store || {}).norms || {}, mats: { ...((s.store || {}).mats || {}) }, food: (s.store || {}).food || 0, items: ((s.store || {}).items || []).slice(), known: ((s.store || {}).known || []).slice(), techs: ((s.store || {}).techs || []).slice(), insight: (s.store || {}).insight || 0, bad: (s.store || {}).bad || 0, spoiled: (s.store || {}).spoiled || 0, lots: ((s.store || {}).lots || []).map((l) => l.slice()), lk: (s.store || {}).lk || 'berry', know: { ...((s.store || {}).know || {}) }, forced: ((s.store || {}).forced || []).slice(), rec: { ...((s.store || {}).rec || {}) }, plots0: (s.store || {}).plots0, cult: (s.store || {}).cult,
       // r60 fix: bprog must survive the per-tick store rebuild or construction progress resets
       // every tick (the r55 relc lesson, relearned on store: explicit field lists drop new state).
       // One level deep is enough (values are numbers); absent stays absent so the nobuildt arm
@@ -5613,30 +5613,75 @@ class Component extends DCLogic {
     const CBURY = CULT && !(window.AGON_P || {}).cultNoBury, DIGFREE = !!(window.AGON_P || {}).cultNoDigX, canDig = (q) => DIGFREE || Object.keys(q.know || {}).some((k) => k.startsWith('dig|'));
     if (CBURY && tick % 10 === 0) {
       const adults = agents.filter((q) => q.alive && !q.fac && q.build !== 'child'), bodies = agents.filter((b) => !b.alive && !b.fac && b.dtick >= 0 && !b.buried && Math.max(Math.abs(b.x - HEARTH[0]), Math.abs(b.y - HEARTH[1])) <= 25);
-      const P = store.projects = (store.projects || []).map((p) => ({ ...p, mem: p.mem.slice() }));
-      for (const p of P) { if (p.end || p.kind !== 'bury') continue; p.mem = p.mem.filter((id) => adults.some((q) => q.id === id));
-        if (!bodies.length || tick - p.t0 > 800 || !p.mem.length) { p.end = tick; const ok = !bodies.length ? 1 : Math.min(1, p.done / Math.max(1, p.need));
-          for (const id of p.mem) { const q = adults.find((z) => z.id === id); if (!q) continue; q.pjV = (q.pjV ?? 0.5) + 0.3 * iqOf(q) * (ok - (q.pjV ?? 0.5)); q.pjV = Math.max(0, Math.min(1, q.pjV));
-            if (q.id !== p.by) (q.relc = q.relc || {})[p.by] = Math.max(-2, Math.min(3, (q.relc[p.by] || 0) + (ok >= 1 ? 0.2 : -0.05))); if (ok >= 1) q.stress = Math.max(0, (q.stress || 0) - 0.08); }
-          const cb = adults.find((z) => z.id === p.by); if (cb) cb.pjLead = Math.max(0, Math.min(1, (cb.pjLead ?? 0.5) + 0.3 * (ok - (cb.pjLead ?? 0.5))));
-          store.pjN = (store.pjN || 0) + 1; lorePend.push({ t: tick, text: ok >= 1 ? 'The dead are buried: ' + p.mem.length + ' worked at it, called together by ' + p.by : ok >= 0.6 ? p.by + "'s call buried most of the dead (" + p.done + ' of ' + p.need + ', ' + p.mem.length + ' answered)' : p.by + "'s call to bury the dead came to little (" + p.done + ' of ' + p.need + ')', kind: 'info' }); } }
+      const P = store.projects = (store.projects || []).map((p) => ({ ...p, mem: p.mem.slice() })), PP2 = window.AGON_P || {};
+      const kinOf = (q, b) => b.mother === q.id || b.father === q.id || q.mother === b.id || q.father === b.id;
+      // how a project ended is what its members learn from: joining was worth it or not (pjV), the caller was worth following or not
+      const closeP = (p, ok, text) => { p.end = tick;
+        for (const id of p.mem) { const q = adults.find((z) => z.id === id); if (!q) continue; q.pjV = Math.max(0, Math.min(1, (q.pjV ?? 0.5) + 0.3 * iqOf(q) * (ok - (q.pjV ?? 0.5))));
+          if (q.id !== p.by) (q.relc = q.relc || {})[p.by] = Math.max(-2, Math.min(3, (q.relc[p.by] || 0) + (ok >= 1 ? 0.2 : ok >= 0.6 ? 0.05 : -0.05))); if (ok >= 1) q.stress = Math.max(0, (q.stress || 0) - 0.08); }
+        const cb = adults.find((z) => z.id === p.by); if (cb) cb.pjLead = Math.max(0, Math.min(1, (cb.pjLead ?? 0.5) + 0.3 * (ok - (cb.pjLead ?? 0.5))));
+        store.pjN = (store.pjN || 0) + 1; if (text) lorePend.push({ t: tick, text, kind: 'info' }); };
+      const nroom = this.E.nroom ? this.E.nroom() : 0;
+      for (const p of P) { if (p.end) continue; p.mem = p.mem.filter((id) => adults.some((q) => q.id === id));
+        if (p.kind === 'bury' && (!bodies.length || tick - p.t0 > 800 || !p.mem.length)) { const ok = !bodies.length ? 1 : Math.min(1, p.done / Math.max(1, p.need));
+          closeP(p, ok, ok >= 1 ? 'The dead are buried: ' + p.mem.length + ' worked at it, called together by ' + p.by : ok >= 0.6 ? p.by + "'s call buried most of the dead (" + p.done + ' of ' + p.need + ', ' + p.mem.length + ' answered)' : p.by + "'s call to bury the dead came to little (" + p.done + ' of ' + p.need + ')'); }
+        else if (p.kind === 'build' && ((this.E.CAMPDONE || {})['room' + p.room] || tick - p.t0 > 2500 || !p.mem.length)) { const ok = (this.E.CAMPDONE || {})['room' + p.room] ? 1 : 0.2;
+          closeP(p, ok, ok >= 1 ? 'The new room stands: ' + p.mem.length + ' built it together' : 'The new room is still unfinished; the builders drift off'); }
+        else if (p.kind === 'meet' && tick >= p.until) {
+          // the meeting decides: each one present weighs the matter (their own stake in it) and the one who put it
+          const here = p.mem.map((id) => adults.find((q) => q.id === id)).filter((q) => q && Math.max(Math.abs(q.x - HEARTH[0]), Math.abs(q.y - HEARTH[1])) <= 4);
+          const stake = (q) => p.matter === 'bury' ? Math.max(q.cus || 0, bodies.some((b) => kinOf(q, b) || ((q.relc || {})[b.id] || 0) > 1) ? 0.9 : 0.2) : p.matter === 'build' ? (!(q.bed >= 0) ? 0.9 : 0.35) : 0.5;
+          const yes = here.filter((q) => q.id === p.by || r() < Math.max(0.05, Math.min(0.95, 0.15 + 0.5 * stake(q) + 0.12 * ((q.relc || {})[p.by] || 0) + 0.3 * ((q.pjV ?? 0.5) - 0.5))));
+          const agreed = here.length >= 3 && yes.length * 2 > here.length, what = p.matter === 'bury' ? 'bury the dead' : 'add a room to the house';
+          if (agreed && p.matter === 'bury' && bodies.length && !P.some((z) => !z.end && z.kind === 'bury')) P.push({ id: (store.pjN || 0) + '-b' + tick, kind: 'bury', by: p.by, mem: yes.map((q) => q.id), t0: tick, need: bodies.length, done: 0 });
+          if (agreed && p.matter === 'build') { store.growGo = tick; store.growMem = yes.map((q) => q.id); store.growBy = p.by; }
+          for (const q of yes) { const dk = Object.keys((adults.find((z) => z.id === p.by) || {}).know || {}).find((k) => k.startsWith('dig|')); if (p.matter === 'bury' && dk && !q.know[dk]) q.know[dk] = tick; }
+          if (!agreed) store.meetFail = tick;
+          closeP(p, agreed ? 0.8 : here.length >= 3 ? 0.4 : 0.15, here.length < 3 ? p.by + "'s meeting at the fire drew too few (" + here.length + ')' : agreed ? 'At the fire the band agrees to ' + what + ' (' + yes.length + ' of ' + here.length + ' for it)' : 'At the fire the band does not agree to ' + what + ' (' + yes.length + ' of ' + here.length + ' for it)'); } }
       store.projects = P.filter((p) => !p.end);
-      if (!store.projects.some((p) => p.kind === 'bury') && bodies.length >= 3) {
-        const can = adults.filter((q) => canDig(q) && ((q.cus || 0) > 0.3 || bodies.some((b) => b.mother === q.id || b.father === q.id || q.mother === b.id || q.father === b.id || ((q.relc || {})[b.id] || 0) > 1)));
+      // calling a meeting: someone sociable or trusted with a matter, at dusk, not more than once in 300 ticks
+      const dusk = tick % 50 >= 17 && tick % 50 <= 23, open = (k) => store.projects.some((p) => p.kind === k);
+      if (!PP2.noMeet && dusk && !open('meet') && !(store.meetT > tick - 300) && adults.length >= 4) {
+        const matter = bodies.length >= 2 && !open('bury') ? 'bury' : (store.needRoom && !open('build') && !(store.growGo > tick - 100)) ? 'build' : null;
+        if (matter) { const can = adults.filter((q) => matter === 'build' ? !(q.bed >= 0) || q.pers[1] > 0.6 : canDig(q) && ((q.cus || 0) > 0.3 || bodies.some((b) => kinOf(q, b) || ((q.relc || {})[b.id] || 0) > 1)));
+          if (can.length && r() < 0.6) { can.sort((x, y) => ((y.pjLead ?? 0.5) + y.pers[1]) - ((x.pjLead ?? 0.5) + x.pers[1]) || (x.id < y.id ? -1 : 1)); const c = can[0];
+            const come = adults.filter((q) => q.id === c.id || (Math.max(Math.abs(q.x - HEARTH[0]), Math.abs(q.y - HEARTH[1])) <= 20 && !q.dn && q.sat > 0.25 && q.hyd > 0.25 && r() < Math.max(0.1, Math.min(0.95, 0.45 + 0.15 * ((q.relc || {})[c.id] || 0) + 0.4 * ((q.pjV ?? 0.5) - 0.5) + 0.4 * (q.pers[1] - 0.5)))));
+            store.meetT = tick; store.projects.push({ id: (store.pjN || 0) + '-m' + tick, kind: 'meet', by: c.id, mem: come.map((q) => q.id), t0: tick, until: tick + 30, matter, need: 1, done: 0 });
+            lorePend.push({ t: tick, text: c.id + ' calls the band to the fire, to talk about ' + (matter === 'bury' ? 'the dead (' + bodies.length + ' lie unburied)' : 'the crowded house') + ': ' + come.length + ' come', kind: 'info' }); } } }
+      // without meetings (noMeet), or when three or more lie dead, someone may still simply start and ask around
+      if (!open('bury') && !open('meet') && bodies.length >= 3 && (PP2.noMeet || store.meetFail > tick - 500)) {
+        const can = adults.filter((q) => canDig(q) && ((q.cus || 0) > 0.3 || bodies.some((b) => kinOf(q, b) || ((q.relc || {})[b.id] || 0) > 1)));
         if (can.length && r() < 0.3) { can.sort((x, y) => ((y.cus || 0) + (y.pjLead ?? 0.5) + 0.5 * y.pers[1]) - ((x.cus || 0) + (x.pjLead ?? 0.5) + 0.5 * x.pers[1]) || (x.id < y.id ? -1 : 1)); const c = can[0];
           store.projects.push({ id: (store.pjN || 0) + '-' + tick, kind: 'bury', by: c.id, mem: [c.id], t0: tick, need: bodies.length, done: 0 });
           lorePend.push({ t: tick, text: c.id + ' calls on the band to bury the dead (' + bodies.length + ' lie unburied)', kind: 'info' }); } }
       if (!(store.rites || {}).burial && (store.graves || 0) >= 2 && adults.length && adults.filter((q) => (q.cus || 0) > 0.4).length >= 0.6 * adults.length) { store.rites = { ...(store.rites || {}), burial: tick }; lorePend.push({ t: tick, text: 'Burying the dead is now the way of the band', kind: 'info' }); }
     }
+    // trades (opt-in AGON_P.trades; Dyl 2026-12-04: someone who does a thing and is rewarded for it may choose to do more of it).
+    // Every 250 ticks each adult's yield in each kind of work (kills, catches, food picked, things made, pieces built, loads
+    // carried, graves dug) is set against what the band's adults averaged. Doing better than the others pulls their leaning
+    // (sp, -0.5..1) toward that work, faster in sharper minds; work not done fades. The leaning multiplies how often they
+    // choose that work, so being good at it, doing it more and getting better feed each other: trades emerge. Someone whose
+    // leaning holds above 0.45 for two rounds is called by the trade.
+    const TRADES = !!(window.AGON_P || {}).trades, TRV = { hunt: 4, fish: 2, gather: 1, build: 1, craft: 1.5, haul: 0.5, dig: 0.3 }, TRN_ = { hunt: 'hunter', fish: 'fisher', gather: 'forager', build: 'builder', craft: 'crafter', haul: 'carrier', dig: 'gravedigger' };
+    if (TRADES && tick % 250 === 0) { const ad = agents.filter((q) => q.alive && !q.fac && q.build !== 'child'), Y = {}, avg = {};
+      for (const q of ad) { const w = q.work || {}, w0 = q.spW || {}, y = {}; for (const k in TRV) { const now = (w[k] || 0) + (k === 'fish' ? (w.spearfish || 0) : 0); y[k] = Math.max(0, now - (w0[k] || 0)) * TRV[k]; avg[k] = (avg[k] || 0) + y[k] / Math.max(1, ad.length); w0[k] = now; } q.spW = { ...w0 }; Y[q.id] = y; }
+      for (const q of ad) { const sp = { ...(q.sp || {}) }, y = Y[q.id], lr = 0.3 * iqOf(q); let best = null;
+        for (const k in TRV) { if (y[k] > 0) sp[k] = (sp[k] || 0) + lr * (Math.max(-0.5, Math.min(1, (y[k] / (avg[k] + 0.5) - 1) / 1.5)) - (sp[k] || 0)); else sp[k] = (sp[k] || 0) * 0.85; if (sp[k] > 0.45 && (!best || sp[k] > sp[best])) best = k; }
+        q.sp = sp; const was = q.trade || null;
+        if (best && q.spB === best) { if (was !== best) { q.trade = best; lorePend.push({ t: tick, text: q.id + (was ? ' was a ' + TRN_[was] + ' and is now a ' : ' has become a ') + TRN_[best] + ': it is what they do best', kind: 'info' }); q.mind = (q.mind || []).concat({ t: tick, k: 2, text: 'I am good at this. I am a ' + TRN_[best] + '.' }).slice(-12); } }
+        else if (!best && was && (sp[was] || 0) < 0.2) { q.trade = null; lorePend.push({ t: tick, text: q.id + ' is no longer the ' + TRN_[was] + ' they were', kind: 'info' }); }
+        q.spB = best; } }
     // colonyHouse Phase 3: crowded, every room finished, at least 1500 ticks since the last extension, at most three
     if ((window.AGON_P || {}).colonyHouse && store.plan && this.E.growHouse && tick % 50 === 0 && (store.grown || 0) < 3 && !(store.growT > tick - 1500)) {
       const nr = this.E.nroom(), live = agents.filter((q) => q.alive && !q.fac).length, nb = store.plan.beds.length + (store.plan.annex ? store.plan.annex.beds.length : 0);
       let allDone = nr > 0; for (let i = 0; i < nr; i++) if (!(this.E.CAMPDONE || {})['room' + i]) allDone = false;
       // the new room may stand where bushes grow (they are cleared first); never on a tilled plot
-      if (allDone && live > nb) { const blk = new Set((s.plots || []).map((q) => key(q.x, q.y))), P0 = store.plan, Q = this.E.growHouse(blk, mulberry((s.rseed ?? 99) * 31 + tick));
+      const viaMeet = CBURY && !(window.AGON_P || {}).noMeet; if (viaMeet) store.needRoom = allDone && live > nb;
+      if (allDone && live > nb && (!viaMeet || store.growGo > tick - 100)) { const blk = new Set((s.plots || []).map((q) => key(q.x, q.y))), P0 = store.plan, Q = this.E.growHouse(blk, mulberry((s.rseed ?? 99) * 31 + tick));
         if (Q) { const [ax, ay] = this.E.anchor(), had = new Set([].concat(P0.W, P0.F, P0.D).map(([x, y]) => x + ',' + y)), nk = new Set([].concat(Q.W, Q.F, Q.D).filter(([x, y]) => !had.has(x + ',' + y)).map(([x, y]) => key(x + ax, y + ay)));
           const nb0 = (s.bushes || []).length; s.bushes = (s.bushes || []).filter((b0) => !nk.has(key(b0.x, b0.y))); const cleared = nb0 - s.bushes.length;
           this.E.replanCamp(Q); store.plan = Q; store.growT = tick; store.grown = (store.grown || 0) + 1;
+          if (viaMeet) { store.projects = (store.projects || []).concat({ id: (store.pjN || 0) + '-r' + tick, kind: 'build', by: store.growBy, mem: (store.growMem || []).slice(), t0: tick, room: Q.rooms.length - 1, need: 1, done: 0 }); store.growGo = 0; store.needRoom = false; }
           lorePend.push({ t: tick, text: 'Too many sleep crowded: the colony adds a room to the house' + (cleared ? ', clearing ' + cleared + ' bush' + (cleared > 1 ? 'es' : '') + ' to make space' : ''), kind: 'info' }); } }
     }
     if (s.disc === 'emergent' && store.techs && store.techs.includes('shelter') && store.shelterT == null) store.shelterT = tick; this.E.applyCamp({ disc: s.disc, store, tick, ruin: this.ruinHere(), sleepers: agents.filter((q) => q.alive && !q.fac).length });
@@ -5767,7 +5812,7 @@ class Component extends DCLogic {
       if (a.mats.hide > 0) add('waterskin');
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = terAt(a.x + dx, a.y + dy); if (t === 2) add('tree'); else if (t === 3) add('rock'); else if (t === 4) add('water'); }
       if (bushes.some((b) => b.food >= 1 && cheb(a, b) <= 1)) add('bush');
-      if ((window.AGON_P || {}).culture && !(window.AGON_P || {}).cultNoDigX && [0, 1, 10].includes(terAt(a.x, a.y))) add('earth');   // culture: open ground is something to try things on (digging)
+      if ((window.AGON_P || {}).culture && !(window.AGON_P || {}).cultNoDigX && [0, 1, 10].includes(terAt(a.x, a.y)) && ((window.AGON_P || {}).digAny || agents.some((b) => !b.alive && !b.fac && b.dtick >= 0 && !b.buried && cheb(a, b) <= 8))) add('earth');   // culture: the ground becomes something to try things on when there is a reason: someone lies dead nearby (always offered, it crowded out early discoveries: 24 worlds 358 alive, 2 extinct, without any burial)
       const flame = a.torch > 0 || (techs.includes('firecraft') && cheb(a, { x: HEARTH[0], y: HEARTH[1] }) <= 2), cands = A.lore.cands(has, flame);
       if (!cands.length) return;
       const ctx = { id: a.id, tick, know: a.know, colony: store.know, xp: a.xp, front: A.lore.front(techs, store.know, null), need: { food: a.sat < 0.5, cold: (a.temp || 0) < -0.2, hurt: (a.inj || 0) > 0.2 }, intel: (a.g.intel || 1) * iK, curio: a.pers[2], bench: atBench, foc: ((window.AGON_P || {}).foc ?? 'gate') && ((window.AGON_P || {}).foc ?? 'gate') !== 'gate' ? focusOf(a) : null };
@@ -6608,7 +6653,7 @@ class Component extends DCLogic {
         if (se === 1 && ph > 1 - 0.5 * Math.min(1, fr * iq)) return 5 + 6 * fr * pr;
         return 5; };
       const pickWork = () => {
-        const w = a.wp, c = [];
+        const w0_ = a.wp, spM = (k) => (TRADES && a.sp ? 1 + 2.5 * Math.max(-0.3, a.sp[k] || 0) : 1), w = TRADES && a.sp ? { ...w0_, hunt: w0_.hunt * spM('hunt'), gather: w0_.gather * spM('gather'), haul: w0_.haul * spM('haul'), craft: w0_.craft * spM('craft'), build: (w0_.build ?? 3) * spM('build') } : w0_, c = [];
         // eat and drink before building: at intelligence 1 the old thresholds (fed 0.45, watered 0.4); sharper colonists put
         // the tools down sooner, duller ones keep working hungrier (intelligence 0.4..3, clamped to 0.4..2 here).
         // AGON_P.oldBuildGate restores the fixed rule and the ungated weighted pick.
@@ -6619,6 +6664,7 @@ class Component extends DCLogic {
         // before the cold months, anyone without clothing sees to it first (fibre, hide and fur are on the shelves long before winter)
         if (!a.fac && !a.gear.clothing && tick >= 60 && a.sat > 0.4 && a.hyd > 0.35) return 'craft';
         if (!a.fac && canB && fedB) return 'build';
+        if (CBURY && !a.fac && canB && a.sat > 0.3 && (store.projects || []).some((p) => p.kind === 'build' && p.mem.includes(a.id))) return 'build';   // builders of a room the band agreed on keep at it
         if (!a.fac && farmOK && plots.some((q) => q.g >= 1) && a.inv.berries < 5 && a.sat > 0.15) return 'farm';
         if (!a.fac && farmOK && Math.floor(tick / 500) % 4 !== 3 && plots.some((q) => tillable(q, a)) && a.sat > 0.2 && a.hyd > 0.3) return 'farm';
         if (!a.fac && (a.carry || (carc.length && w.haul > 0 && a.sat > 0.35 && a.hyd > 0.35))) return 'haul';
@@ -6775,7 +6821,8 @@ class Component extends DCLogic {
       if (!(window.AGON_P || {}).noFocus && !a.fac && a.build !== 'child' && !ordr) {
         // a burial once begun is a task too (culture): committed for up to 80 ticks, then free for 80
         const bury = (window.AGON_P || {}).culture && a.buryC > tick && a.buryId && agents.some((b) => b.id === a.buryId && !b.alive && !b.buried);
-        const task = a.carry ? 'haul' : bury ? 'bury' : (a.inv.berries >= 3 && store.food < storeCapN && a.fcT > tick ? 'haul' : null);
+        const meetF = (window.AGON_P || {}).culture && (store.projects || []).some((p) => p.kind === 'meet' && p.mem.includes(a.id));   // someone who answered the call to the fire goes
+        const task = a.carry ? 'haul' : meetF ? 'meet' : bury ? 'bury' : (a.inv.berries >= 3 && store.food < storeCapN && a.fcT > tick ? 'haul' : null);
         // focus is resistance to distraction, not neglect: a need that can be met without leaving the task is still met (food in the
         // pack is eaten; at water a drink is taken), a tired colonist still sleeps at night, and cold that already hurts ends it.
         const inPlace = (needE && a.inv.berries > 0 && a.sat < 0.45) || (needD && waterAdj(a.x, a.y)), nightTired = night && a.ene < 0.45;
@@ -6783,16 +6830,17 @@ class Component extends DCLogic {
           if (a.sat > crit && a.hyd > crit && a.ene > crit) { focusG = task; a.focT = tick; a.focK = a.carry ? 'kill' : 'pack'; needE = false; needD = false; a.eatM = false; a.drM = false; a.slpM = false; if (!a.focLog || a.focLog < tick - 100) { a.focLog = tick; if (a.carry) a.mind = (a.mind || []).concat({ t: tick, k: 2, text: 'Get this home first. I can eat after.' }).slice(-12); } } }
       }
       let cultG = null;
+      if (CBURY && !a.fac && a.build !== 'child' && !focusG && !ordr && a.sat > 0.25 && a.hyd > 0.25 && !(a.temp < -0.4)) { const mt = (store.projects || []).find((p) => p.kind === 'meet' && p.mem.includes(a.id)); if (mt) cultG = 'meet'; }
       if (CBURY && !a.fac && a.build !== 'child' && !focusG && !ordr && !night && a.sat > 0.4 && a.hyd > 0.4 && a.ene > 0.3 && !(a.temp < -0.3)) {
         const pj = (store.projects || []).find((p) => p.kind === 'bury' && p.mem.includes(a.id));
-        if (canDig(a)) { let best = null, bm = 0;
+        if (canDig(a) && cultG !== 'meet') { let best = null, bm = 0;
           for (const b of agents) { if (b.alive || b.fac || b.dtick < 0 || b.buried || cheb(a, b) > 20) continue;
             const kin = b.id === a.mother || b.id === a.father || b.mother === a.id || b.father === a.id;
-            const m = (kin ? 0.6 : 0) + 0.25 * Math.max(0, (a.relc || {})[b.id] || 0) + 0.8 * (a.cus || 0) + (pj ? 0.6 : 0) + (a.corpse === b.id ? 1 : 0) + ((b.dec || 0) > 0.3 && inCamp(b.x, b.y) ? 0.15 : 0) - 0.02 * cheb(a, b);
+            const m = (kin ? 0.6 : 0) + 0.25 * Math.max(0, (a.relc || {})[b.id] || 0) + 0.8 * (a.cus || 0) + (pj ? 0.6 : 0) + (TRADES && a.sp ? 0.5 * Math.max(0, a.sp.dig || 0) : 0) + (a.corpse === b.id ? 1 : 0) + ((b.dec || 0) > 0.3 && inCamp(b.x, b.y) ? 0.15 : 0) - 0.02 * cheb(a, b);
             if (m > bm) { bm = m; best = b; } }
           if (best && bm > 0.5) { cultG = 'bury'; a.buryId = best.id; if (!(a.buryR > tick)) { a.buryC = tick + 80; a.buryR = tick + 160; } } }
         // recruiting: a member asks someone nearby; a yes also means being shown how to dig
-        if (pj && tick % 5 === 0) { const q = agents.find((z) => z !== a && z.alive && !z.fac && z.build !== 'child' && cheb(a, z) <= 3 && !pj.mem.includes(z.id) && !((z.pjAsk || {})[pj.id] > tick - 200));
+        if (pj && cultG !== 'meet' && tick % 5 === 0) { const q = agents.find((z) => z !== a && z.alive && !z.fac && z.build !== 'child' && cheb(a, z) <= 3 && !pj.mem.includes(z.id) && !((z.pjAsk || {})[pj.id] > tick - 200));
           if (q) { (q.pjAsk = { ...(q.pjAsk || {}) })[pj.id] = tick; const pYes = Math.max(0.05, Math.min(0.95, 0.1 + 0.15 * ((q.relc || {})[a.id] || 0) + 0.5 * (q.pjV ?? 0.5) + 0.2 * q.pers[1] + 0.2 * (q.cus || 0)));
             if (r() < pYes) { pj.mem.push(q.id); const dk = Object.keys(a.know).find((k) => k.startsWith('dig|')); if (dk && !q.know[dk]) q.know[dk] = tick; a.bub = 'social'; a.bubT = 2; log.push({ t: tick, text: a.id + ' asks ' + q.id + ' to help bury the dead' + langSay(a, ['verb:dig', 'thing:dead'], 'dig, the dead') + '; ' + q.id + ' joins', kind: 'info' }); }
             else log.push({ t: tick, text: a.id + ' asks ' + q.id + ' to help bury the dead' + langSay(a, ['verb:dig', 'thing:dead'], 'dig, the dead') + '; ' + q.id + ' will not', kind: 'info' }); } }
@@ -7144,6 +7192,10 @@ class Component extends DCLogic {
           else act = 'idle';
           if (!Object.keys(bp).length && store.bprog) { /* keep store clean when nothing is underway */ if (!Object.keys(store.bprog).length) delete store.bprog; }
         }
+      } else if (G === 'meet') {
+        // at the fire: stand with the others and talk; words and what people know pass round far faster than in passing
+        if (Math.max(Math.abs(a.x - HEARTH[0]), Math.abs(a.y - HEARTH[1])) > 3) { const res = moveTo(a, (x, y) => Math.max(Math.abs(x - HEARTH[0]), Math.abs(y - HEARTH[1])) <= 3); act = res === 'moved' ? 'move' : 'idle'; }
+        else { act = 'idle'; a.bub = 'social'; a.bubT = 2; const nb = agents.filter((q) => q !== a && q.alive && !q.fac && cheb(a, q) <= 4 && Math.max(Math.abs(q.x - HEARTH[0]), Math.abs(q.y - HEARTH[1])) <= 3); if (nb.length && r() < 0.5) { const q = nb[Math.floor(r() * nb.length)]; tellKnow(a, q); (a.relc = a.relc || {})[q.id] = Math.min(3, (a.relc[q.id] || 0) + 0.01); } }
       } else if (G === 'bury') {
         // the body is carried to the burial ground and dug in there. The ground is whatever spot the first burier chose
         // (open earth 8-14 tiles from the hearth, nearest the first body); later graves go beside it, so a graveyard forms.
@@ -8243,7 +8295,7 @@ class Component extends DCLogic {
     const profRows = [
       KV('Name', sel.name || 'none'), KV('Height', (sel.height || 0) + ' cm' + (sel.sub ? ', ' + this.E.SUBST[sel.sub].eff : '')),
       KV('Sex', sel.sex === 'F' ? '\u2640 Female' : '\u2642 Male'), KV('Gender', s.showId ? (sel.gender || (sel.sex === 'F' ? 'woman' : 'man')) : 'hidden (sandbox)'), KV('Sexuality', s.showId ? sel.orient : 'hidden (sandbox)'),
-      KV('Colony', sel.fac ? RIV_ONE(sel.fac) : 'Home'), KV('Archetype', arch.join(' / ')), KV('Strengths', sf.strengths.join(', ') || 'none'), KV('Flaws', sf.flaws.join(', ') || 'none'),
+      KV('Colony', sel.fac ? RIV_ONE(sel.fac) : 'Home'), KV('Archetype', arch.join(' / ')), KV('Trade', sel.trade ? ({ hunt: 'Hunter', fish: 'Fisher', gather: 'Forager', build: 'Builder', craft: 'Crafter', haul: 'Carrier', dig: 'Gravedigger' })[sel.trade] + ' (by practice)' : 'none yet'), KV('Strengths', sf.strengths.join(', ') || 'none'), KV('Flaws', sf.flaws.join(', ') || 'none'),
       KV('Job', ordNow ? 'Order: ' + (ordNow.goal === 'goto' ? 'go to ' + ordNow.x + ', ' + ordNow.y : ordNow.goal) : (WORK.filter(([k]) => wpOf(sel)[k] > 0).sort((x, y) => wpOf(sel)[x[0]] - wpOf(sel)[y[0]]).slice(0, 3).map(([k, l]) => l + ' ' + wpOf(sel)[k]).join(', ') || 'none')), KV('Experience', wkT >= 3 ? JOBS[jobKey] + ' (' + Math.round(wk[jobKey] || 0) + ' tasks)' : arch[0] + ' (default)'), KV('Healthy', why), KV('Consciousness', pct(sel.cons === undefined ? 1 : sel.cons)), KV('Blood', pct(sel.blood === undefined ? 1 : sel.blood)), KV('Moving / hands', pct(sel.mov === undefined ? 1 : sel.mov) + ' / ' + pct(sel.man === undefined ? 1 : sel.man)), KV('Injuries', injuriesOf(sel)), KV('Scars', (sel.scars || []).length ? sel.scars.length + ': ' + [...new Set(sel.scars.map((q) => PNAME[q.p] + ' (' + q.k + ')'))].join(', ') : 'none'),
       ...(() => { const byId = {}; s.agents.forEach((q) => { byId[q.id] = q; }); const nm = (id) => { const q = byId[id]; return q ? (q.name || q.id) + (q.alive ? '' : ' (dead)') : (id || '?'); };
         const kids = (a) => s.agents.filter((q) => q.mother === a.id || q.father === a.id), desc = (a, seen) => { let n = 0; for (const c of kids(a)) { if (seen.has(c.id)) continue; seen.add(c.id); n += 1 + desc(c, seen); } return n; };
