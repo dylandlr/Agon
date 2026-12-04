@@ -1460,6 +1460,7 @@
     cloak:    { label: 'Clothing', tags: ['soft', 'worn', 'cloth', 'flammable'], p: { hard: 0, mass: 0.3, sharp: 0, flam: 0.8, integ: 0.3, warm: 0.6 }, use: ['warm', 'shelter'], on: ['carry', 'burn', 'cut', 'craft', 'wear'] },
     waterskin: { label: 'Waterskin', tags: ['soft', 'container', 'liquid-safe'], p: { hard: 0.1, mass: 0.3, sharp: 0, flam: 0.4, integ: 0.3, cap: 1 }, use: ['store', 'drink'], on: ['fill', 'carry', 'cut', 'burn'] },
     berries:  { label: 'Berries', tags: ['soft', 'edible', 'plant'],        p: { hard: 0, mass: 0.05, sharp: 0, flam: 0.2, integ: 0.05, food: 0.3 }, use: ['eat', 'feed', 'throw'], on: ['eat', 'carry', 'feed', 'store', 'burn'] },
+    earth:    { label: 'Bare ground', tags: ['ground'], p: { hard: 0.3, mass: 9, sharp: 0, flam: 0, integ: 9 }, use: [], on: ['dig'] },   // culture: only offered to experiments when AGON_P.culture is on
     hide:     { label: 'Hide',    tags: ['soft', 'material', 'flammable'],  p: { hard: 0.15, mass: 0.2, sharp: 0, flam: 0.5, integ: 0.4 }, use: ['craft', 'warm'], on: ['carry', 'cut', 'burn', 'craft'] },
     fiber:    { label: 'Fiber',   tags: ['soft', 'material', 'flammable'],  p: { hard: 0, mass: 0.05, sharp: 0, flam: 0.9, integ: 0.1 }, use: ['craft', 'light'], on: ['carry', 'cut', 'burn', 'craft'] },
     bone:     { label: 'Bone',    tags: ['solid', 'material', 'hard'],      p: { hard: 0.65, mass: 0.3, sharp: 0.5, flam: 0.05, integ: 0.5 }, use: ['hit', 'cut', 'craft', 'throw'], on: ['carry', 'break', 'craft'] },
@@ -1490,6 +1491,7 @@
     carry:  { label: 'Carry', text: 'Lift and move; limited by mass.', needs: { use: ['living'], on: ['solid', 'soft', 'liquid-safe', 'living', 'edible', 'material'] }, run: function (u, o) { var ok = (o.p.mass || 0) <= 1.5; return ok ? [{ on: 'on', stat: 'carried', d: 1 }, { on: 'use', stat: 'ene', d: -0.002 * (o.p.mass || 0) }] : [{ fail: 'too heavy' }]; } },
     burn:   { label: 'Burn', text: 'Fire spreads into flammable things and hurts living ones.', needs: { use: ['hot', 'flame'], on: ['flammable', 'living', 'wood', 'cloth', 'soft', 'plant'] }, run: function (u, o) {
       var fl = o.p.flam || 0, e = o.tags.indexOf('living') >= 0 ? [{ on: 'on', stat: 'hea', d: -0.08 }, { on: 'on', stat: 'inj', d: 0.25 }] : [{ on: 'on', stat: 'integ', d: -0.5 * fl }]; if (fl > 0.3) e.push({ on: 'on', stat: 'burning', d: 1 }); return e; } },
+    dig:    { label: 'Dig', text: 'Break and move earth: with bare hands slowly, faster with something hard or edged.', needs: { use: ['solid', 'living'], on: ['ground'] }, run: function (u) { return [{ on: 'on', stat: 'dug', d: 0.3 + 0.5 * (u.tags.indexOf('living') >= 0 ? 0 : (u.p.hard || 0)) + 0.3 * (u.p.sharp || 0) }, { on: 'use', stat: 'wear', d: 0.02 }]; } },
     douse:  { label: 'Douse', text: 'Water puts fire out.', needs: { use: ['liquid'], on: ['hot', 'flame'] }, run: function () { return [{ on: 'on', stat: 'burning', d: -1 }]; } },
     eat:    { label: 'Eat', text: 'Edible things feed the eater.', needs: { use: ['living'], on: ['edible'] }, run: function (u, o) { return [{ on: 'use', stat: 'sat', d: o.p.food || 0.2 }, { on: 'on', stat: 'consumed', d: 1 }]; } },
     drink:  { label: 'Drink', text: 'Drink from water or a skin.', needs: { use: ['living'], on: ['liquid', 'container'] }, run: function () { return [{ on: 'use', stat: 'hyd', d: 0.4 }]; } },
@@ -1571,7 +1573,7 @@
      A combination that works is learned by that person, can be shown to others, watched and copied, and is forgotten when the last one who knows it dies.
      A technology exists only while the colony's living knowledge still satisfies its pattern. ---------- */
   var MAT2T = { wood: 'stick', stone: 'rock', flint: 'flint', bone: 'bone', hide: 'hide', fur: 'hide', fiber: 'fiber', sinew: 'fiber', resin: 'fiber', horn: 'bone', tusk: 'bone', claw: 'bone', feather: 'fiber', hoof: 'bone', scale: 'shell', fat: 'hide', shell: 'shell', copper: 'copper', gold: 'gold' };
-  var XVERBS = ['hit', 'cut', 'pierce', 'break', 'craft', 'burn', 'douse', 'fill', 'cook', 'gather', 'climb'], PVERBS = { climb: 1, gather: 1 };
+  var XVERBS = ['hit', 'cut', 'pierce', 'break', 'craft', 'burn', 'douse', 'fill', 'cook', 'gather', 'climb', 'dig'], PVERBS = { climb: 1, gather: 1, dig: 1 };
   function opSig(sg) { var p = sg.split(':'), o = THINGS[p[p.length - 1]] ? opOf(p[p.length - 1]) : null; if (!o) return null; for (var i = p.length - 2; i >= 0; i--) { var r = interact(p[i], o); if (!r.ok || !r.operand) return null; o = r.operand; } return o; }
   var SIGC = {};
   function sigInfo(sig) { if (SIGC[sig]) return SIGC[sig]; var p = sig.split('|'), u = opSig(p[1]), o = opSig(p[2]); return (SIGC[sig] = { v: p[0], u: u, o: o, ut: u ? u.tags.concat([u.k]) : [], ot: o ? o.tags.concat([o.k]) : [] }); }
@@ -1589,7 +1591,7 @@
   }
   // goals and memory steer which experiment is tried: needs of the body, the frontier of technologies nearly within reach, curiosity about what nobody knows, and what the person already tried
   // what an experiment is about: material physics (sci), making and joining (craft), food and water (food), fire (fire), or going out to the terrain itself (explore)
-  var XCLS = { hit: 'sci', cut: 'sci', pierce: 'sci', 'break': 'sci', craft: 'craft', burn: 'fire', douse: 'fire', fill: 'food', cook: 'food', gather: 'food', climb: 'explore' }, XTERR = { tree: 1, rock: 1, water: 1, bush: 1 };
+  var XCLS = { hit: 'sci', cut: 'sci', pierce: 'sci', 'break': 'sci', craft: 'craft', burn: 'fire', douse: 'fire', fill: 'food', cook: 'food', gather: 'food', climb: 'explore', dig: 'explore' }, XTERR = { tree: 1, rock: 1, water: 1, bush: 1 };
   function expClass(sg) { var p = sg.split('|'), v = p[0].indexOf('light:') === 0 ? 'burn' : p[0]; return XTERR[p[2]] && v !== 'cook' && v !== 'gather' && v !== 'fill' ? 'explore' : (XCLS[v] || 'sci'); }
   function expScore(sg, c) {
     var I = sigInfo(sg), s = 1;

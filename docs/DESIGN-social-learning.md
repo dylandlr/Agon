@@ -694,3 +694,47 @@ always; jungle never, forest on both sides; some sites boxed in by water and a b
 rest. Run (grassland 3, seed 14, a hall): extended at tick 7400 with 24 people and 10 beds; plan beds 10 -> 14; the
 new room opened at once and was going up by 12000 (walls run on, divider door cut, bushes cleared). No errors; flag off
 speed_check MATCH. Diagnostic: window.__GHW (test pages only) records why each attempt failed.
+
+## 38. Culture: digging, burial, projects (opt-in AGON_P.culture; Dyl 2026-12-04)
+Dyl: groups should plan together, anyone can recruit for a project (large builds, meetings, clearing the dead), with
+long-horizon learning; agents should dig through emergent actions and bury the dead as a sign of culture; and the tech
+system should produce discoveries with similar-but-different names and real results by emergent routes.
+Built:
+- DIG is a verb in the interaction layer (art.js VERBS.dig; a 'Bare ground' thing, tag ground). Colonists standing on
+  open ground can try it like any experiment: bare hands work slowly (0.3), a harder or sharper tool faster
+  (0.3 + 0.5 hard + 0.3 sharp). It is discovered, shown, copied, written down and read like every other combination.
+  With the flag off 'earth' is never offered, so nothing changes (speed_check MATCH).
+- BURIAL is a custom, not a tech. Motive per colonist per body: kin 0.6, friendship 0.25 x bond, habit 0.8 x cus, project
+  member 0.6, a decayed body in camp 0.15, minus distance; acts above 0.5, only for someone who knows a dig combination
+  and whose needs are met, by day. The first burier chooses a place for the dead (nearest reachable open ground 8+ tiles
+  from the hearth; store.gyard); bodies are carried there and later graves go beside it on a 2-tile grid: a graveyard.
+  Digging takes 12 / power ticks, shared between diggers. Burying relieves stress and grief, raises the habit (cus +0.3;
+  watchers +0.1 x intelligence) and bonds the diggers. When 60% of adults hold the habit and 2+ graves exist it is logged
+  as the band's way (store.rites.burial). A burial once begun is a focus task (committed 80 ticks, then free 80):
+  without that, diggers were pulled off on the 8-10 tile walk and almost nothing was buried.
+- PROJECTS (store.projects): with 3+ unburied dead, someone with a reason and the knowledge may call the band together.
+  Members recruit whoever is near (every 5 ticks, one ask per person per 200); the answer depends on the asker's standing
+  with them, sociability, the habit, and pjV, what joining has been worth before. A yes also teaches digging. A project
+  ends when the dead are buried or after 800 ticks; every member's pjV moves toward the outcome (rate 0.3 x intelligence),
+  their regard for the caller rises or falls, and the caller's pjLead likewise: credit assigned hundreds of ticks later.
+  The structure is generic (kind, by, mem, need, done); 'bury' is the first kind.
+Run (temperate 3, 10000 ticks): digging discovered at tick 60 by hand, later with bone, rock and a club; the first two
+calls drew nobody; from 6885 the band buried 10 of its dead in groups of 1-3 at one ground; mean pjV 0.5 -> 0.66. On a
+collapsing colony (tundra 3) calls failed and pjV fell to 0.14: starving people do not bury.
+Found on the way: buried where they fell put graves inside the house (now carried out); the nearest open tile could be
+unreachable (now chosen by pathfinding).
+Next for projects: (1) kinds 'build' (the crowded-house extension becomes a called project, with haulers and builders),
+'meet' (a gathering at the fire where beliefs and words are exchanged in bulk and proposals are put), 'clear' (a regular
+round); (2) proposals put to a meeting and adopted by those present; (3) plans with steps (gather X, then build Y) whose
+value is learned per step.
+Tech system (design, not built): today a discovery is a (verb, tool, target) combination and a technology is a fixed
+entry unlocked by a pattern over them, with a fixed English name. Proposed, in order:
+ 1. Names: the colony names each discovery and technology in its own words (the language system coins from the words for
+    the tool and target), shown beside a plain gloss; two colonies call the same thing differently.
+ 2. Functions instead of entries: what a made thing does comes from its physical properties (holds liquid, keeps heat,
+    cuts, bears load), so any route that reaches the property counts: a hide bag, a gourd or a fired pot all 'hold water'.
+    Technologies become clusters of working recipes for a function, which allows results nobody listed.
+ 3. Composition: the interaction layer already evaluates nested actions (use the result of A on B). Let colonists try
+    two-step compositions and keep the ones that yield something new as inventions.
+ 4. Findings: regularities colonists notice (meat keeps longer in cold; seeds thrown out come up; hot stones crack in
+    water) recorded as named findings held in heads, taught and written; findings, not event counters, open the routes.
