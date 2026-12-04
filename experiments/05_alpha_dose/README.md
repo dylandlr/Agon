@@ -35,6 +35,8 @@ agent's return ends at its own death at every alpha. Two seeds (0, 1), 10M agent
 | Night 2 (2026-12-02 → 03) | Seed 2 of alpha 0.5, 1, 0.75, 0.25; then 10M → 20M for alpha 1 (`s0`, `s1`) and 0.5 (`s0`, `s1`), alternating; then `alpha000_s2` if time allows | The proposal promised 3 seeds; one alpha = 1 seed was still improving at 10M, and 0.5 gets the same extra training so the comparison stays fair | Preston + Claude |
 | Extensions | Copy the 10M checkpoint and history to `<run>_20m`, then `--resume` | `--resume` overwrites in place (how 02's 10M `s0` was lost); learning rate is constant, so 10M + 10M equals one 20M run | Claude |
 | Night 2 evaluation | New runs only; merged with the committed night 1 files | GPU play is not bit-exact, so re-evaluating would shift published numbers | Claude |
+| Seed 1 20M pair (2026-12-03 → 04) | `alpha100_s1_20m`, then `alpha050_s1_20m` (skipped on night 2 by the time guard); the second was paused twice at a checkpoint (laptop off the charger, a restart for GPU throttling) and resumed from it | Completes the two 20M pairs the night 2 criteria named | Preston + Claude |
+| Night 3 (2026-12-04, 02:00 → noon freeze) | `alpha000_s2` (10M), then `alpha100_s2` and `alpha050_s2` → 20M; a run starts only before 07:45; nothing finishing after noon enters the paper | alpha = 0 had only two evaluable seeds; a third 20M pair; centralized critic deferred (needs a `lifesim/` change and testing) | Preston + Claude |
 
 ## Reference policies
 
@@ -58,6 +60,14 @@ Night 2, written 2026-12-02 before any of its runs started:
 - Whether alpha = 1 catches up with 0.5 is read from the 20M pair (seeds 0 and 1 of each): it
   catches up if its 20M runs are within the seed range of 0.5's 20M runs.
 - If seed 2 reverses yesterday's 0.5 > 0.25 / 1 ordering, the peak claim is dropped.
+
+Night 3, written 2026-12-04 before any of its runs started (the seed 1 20M pair was also still
+training and unseen):
+- The alpha = 0 row of the 3-seed table uses `alpha000_s0`, 02's `s1` and `alpha000_s2`; the same
+  seed-gap rule applies to every pairwise claim, and any claim it overturns is dropped.
+- The 20M question is read from all available pairs (seeds 0–2): alpha = 1 catches up if its 20M
+  runs fall within the seed range of 0.5's 20M runs; with fewer than 3 pairs, it is reported as
+  a per-seed comparison, not a claim.
 
 ## How to run
 
