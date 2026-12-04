@@ -1,10 +1,10 @@
 # 1 Introduction
 
-Agon asks whether social behaviour can emerge from survival pressure alone. Its simulated people are
+Agon asks whether social behavior can emerge from survival pressure alone. Its simulated people are
 rewarded for staying alive and nothing else: nothing pays for sharing, company or restraint, no
 language model sits in the decision loop, and no human knowledge is built in. Whatever cooperation
 appears must be learned because it helps the agents live. Agon: Eos is the simulator and training
-code that carries out this programme (Section 3).
+code that carries out this program (Section 3).
 
 A world like this quickly becomes a social dilemma. Water and food are scarce in places, other agents
 are competitors as well as possible allies, and an agent can strike another. Our first selfish
@@ -14,12 +14,13 @@ at the water instead.
 The simplest lever on this is the reward itself. If each agent is paid partly for the group's
 fortunes, conflict should cost it something, and helping should pay.
 
-How much of the group's reward should an agent receive? More is not obviously better. A larger share
+So how much of the group's reward should an agent receive? More is not necessarily better. A larger share
 aligns each agent's incentive with the group's, which should reduce conflict. But it also dilutes
 the agent's own learning signal: when an agent's reward is mostly the group's mean, its own good and
 bad choices explain less of what it receives, and individual skills become harder to learn. Either
 "more sharing is better" or an interior optimum is plausible, and which one holds is an empirical
-question.
+question. In ethical terms, α runs from egoism (α = 0) to average utilitarianism (α = 1), where every
+agent maximizes the group's mean welfare; our question is which of these a learner can actually act on.
 
 **Central question.** In multi-agent reinforcement learning, how does α, the weight each agent
 places on the group's mean reward instead of its own, change inter-agent violence, cooperation and
@@ -30,7 +31,7 @@ that share one policy by averaging their weights after every update. Sharing cha
 agents learn, not what they are rewarded for: at α = 0 they remain selfish. α is the only social
 term in the reward.
 
-**Findings in brief.** Any group reward (α ≥ 0.25) nearly ends inter-agent violence and multiplies
+**Findings in brief.** Any group reward (α ≥ 0.25) sharply reduces inter-agent violence and multiplies
 survival by three to six times over selfish agents. Survival peaks at intermediate α (0.5–0.75) and
 falls at α = 1, where agents die of thirst. Doubling the training narrows the drop at α = 1 but
 does not close it.

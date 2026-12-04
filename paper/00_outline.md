@@ -209,3 +209,5 @@ I think that is just fine as long as we are clear about the differences and why 
 - [ ] Numbers in the text match `paper/tables.md` and the figures.
 - [ ] Section cross-references (Section 5.x) still point to the right place after trimming.
 - [ ] Trimming pass: target is flexible (12 not a hard cap; 15–20 likely with Dylan's §6).
+- [ ] §7: one line on the utilitarian reading (α = 1 is average utilitarianism; it did worse by its
+      own measure, a learning result, not an ethical one), next to the credit-assignment reading.
