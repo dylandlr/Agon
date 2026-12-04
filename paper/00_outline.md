@@ -190,3 +190,9 @@ I think that is just fine as long as we are clear about the differences and why 
 - I'd like to add a paragraph on the behavior and how performance changed after turning off friendly fire. Between this and fixing the learner, these were two highly influential things that shaped the way the baseline progressed.
 
 - One thing worth considering: we chose to fix the learner for a few reasons, but the primary one was weak survival. Survival was a lagging indicator of a lack of learning for the majority of agents, and we went from there to decide next steps.
+## To revisit after the full draft
+- [ ] §3 figure: one frame from the playback page (band, water, a predator); check that the
+      playback tool still loads our checkpoints.
+- [ ] §3.1 and §6: check facts against the current README on Dylan's `ecology` branch (needs
+      `git fetch origin ecology`; read only the relevant parts).
+- [ ] Trim §3 and §4 to about 1.5 pages each once the total length is known.

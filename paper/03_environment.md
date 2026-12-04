@@ -25,7 +25,7 @@ falls and injury; small prey; large prey that only fall to two or more hunters s
 tick; predators that will not attack an agent with a neighbour; huddling for warmth; fire; messages
 that cost energy; touch; gifts (dropping food for another); and striking other agents, which does
 damage. We turned off sleep, minerals, extra animal species, bees and termites, animal byproducts
-and the later ecology layers, which add choices but not social structure.
+and the later ecology layers, which add choices but not significant social structure.
 
 ## 3.3 The sequential decision problem
 
@@ -62,7 +62,7 @@ That term is the group weight α. Each agent trains on
 where the mean runs over all *N* = 8 agents **including i**. At α = 0 an agent is fully selfish; at
 α = 1 every agent receives the group mean. Because the mean includes the agent itself, its own
 reward still carries weight (1 − α) + α/8: 0.78, 0.56, 0.34 and 0.125 at α = 0.25, 0.5, 0.75 and
-1. An agent's return stops at its own death, so even at α = 1 a dead agent no longer collects the
+1/. An agent's return stops at its own death, so even at α = 1 a dead agent no longer collects the
 group's reward. We test α ∈ {0, 0.25, 0.5, 0.75, 1}.
 
 <!-- Figure slot (optional): one frame from the playback page showing the band, water and a
