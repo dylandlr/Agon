@@ -782,3 +782,21 @@ bury. Above 0.45 for two rounds they are called by the trade (log, a thought, 'T
 Run (temperate 3, culture + trades, 10000 ticks): no digging before the first death; meetings at 5820 (too few), 6770,
 7820 (agreed 2 of 3), 8670 (8 worked, all buried, rite established); trades: carrier, fisher, forager, gravedigger;
 mean pjV 0.5 -> 0.61. speed_check MATCH with flags off.
+
+## 41. Culture and trades are the default (2026-12-04; AGON_P.noCulture / noTrades opt out)
+Dyl: "get culture and trades working perfectly so we can add them to the default". Criteria set first: survival within
+noise and no colony extinct that survives in the default; no errors; burial, meetings and trades happen; the
+meeting-decided room extension tested; opt-outs reproduce the previous reference.
+24 worlds vs the previous default (390 alive, starvation 338, none extinct):
+- culture alone 375 (t -0.55, 10 / 10), trades alone 388, none extinct, no errors.
+- both, fed-enough 0.4 (the default): 370 (t -0.78, 6 better / 11 worse), starvation 342, none extinct, no errors.
+- both, fed-enough 0.55 (cultSat): 380 (t -0.30) but forest 3 and volcanic 3 go extinct. Rejected.
+Known cost, not solved in three rounds: tundra 21 (24 -> 9), temperate 21 (18 -> 7) and jungle 21 (24 -> 22 / 15) lose
+in every culture run. Raising the fed-enough bar helped those and killed two others, so it is not simply time given
+while hungry. Next to try: trace tundra 21 for what the survivors were doing in the die-off.
+Fixes on the way: burial ground full or hemmed in (wider search, second ground); calls count only the dead of the last
+2500 ticks; build projects judged by progress; burial and meeting commitments lapse when hungry.
+The room extension as a meeting-decided project starts correctly (meeting, agreement, plan extended) but the room did not
+get finished in tests; this only arises with the colony-drawn house (opt-in).
+Reference: tools/brains/ref_rules.json is this default (370); the previous one is ref_rules_preculture.json;
+noCulture + noTrades matches it exactly.
