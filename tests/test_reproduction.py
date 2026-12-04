@@ -141,6 +141,30 @@ def test_relatives_survival_counts_in_the_reward():
     assert float(info.genetic_reward[3]) == 0.0                                 # unborn: nothing
 
 
+def test_the_unborn_child_counts_for_its_parents_from_conception():
+    cfg, s = _world()
+    conceived, infos = run(cfg, s, [MATE, MATE, REST, REST], 1)
+    for i in (0, 1):                                    # mother and father, unrelated to each other
+        assert np.isclose(float(infos[0][1].genetic_reward[i]), 0.5 * cfg.alive_reward)
+    off_cfg, off = _world(unborn_count=False)
+    _, infos = run(off_cfg, off, [MATE, MATE, REST, REST], 1)
+    assert float(infos[0][1].genetic_reward[0]) == 0.0 and float(infos[0][1].genetic_reward[1]) == 0.0
+    # Losing it with its mother costs the father as a child's death would
+    dying = conceived._replace(health=conceived.health.at[0].set(0.0001), injury=conceived.injury.at[0].set(1.0))
+    _, infos = run(cfg, dying, [REST] * 4, 1)
+    assert bool(infos[0][1].died[0])
+    assert np.isclose(float(infos[0][1].genetic_reward[1]), -0.5 * cfg.death_penalty)
+
+
+def test_the_unborn_count_hands_over_to_the_born_child_without_a_gap_or_a_double():
+    cfg, s = _world()
+    s, infos = _pregnant_until_birth(cfg, s)
+    assert bool(infos[-1][1].gave_birth[0])
+    assert np.isclose(float(infos[-1][1].genetic_reward[1]), 0.5 * cfg.alive_reward)    # the birth tick
+    _, infos = run(cfg, s, [REST] * 4, 1)
+    assert np.isclose(float(infos[0][1].genetic_reward[1]), 0.5 * cfg.alive_reward)     # the newborn, once
+
+
 def test_childbirth_can_kill_the_mother_and_the_child_still_lives():
     cfg, s = _world(maternal_death=1.0)
     s, infos = _pregnant_until_birth(cfg, s)

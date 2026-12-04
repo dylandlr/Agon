@@ -135,20 +135,28 @@ def main():
     ap.add_argument("--world-model", action=argparse.BooleanOptionalAction, default=False,
                     help="a learned model of its own world that imagines a few ticks ahead before choosing "
                          "(ideas); on in the presets, --no-world-model for the ablation")
-    ap.add_argument("--share-trunk", action="store_true",
+    ap.add_argument("--share-trunk", action=argparse.BooleanOptionalAction, default=False,
                     help="one trunk (encoder, memory, world model) for the population, tied across the agents; "
-                         "policy, value, messages and trust stay each agent's own (MAConfig.share_trunk)")
+                         "policy, value, messages and trust stay each agent's own (MAConfig.share_trunk); "
+                         "on in the presets, --no-share-trunk for the ablation")
     ap.add_argument("--entropy-target", type=float, default=0.0,
-                    help="an entropy floor in nats (0 = off): the entropy bonus grows under it, shrinks above "
-                         "(MAConfig.entropy_target). Entropy is logged as the mean over learned steps; the true value of a "
-                         "trained band is about 1 to 2 nats, so a floor under that never binds")
+                    help="an entropy floor in nats (0 = off): the entropy bonus grows as an agent's mean entropy falls under it, "
+                         "and is the plain ent_coef above it (MAConfig.entropy_target); per living agent, in nats; history.json logs entropy_share (of ln legal acts) to set it against")
     ap.add_argument("--entropy-boost-max", type=float, default=4.0,
                     help="the floor's bonus is at most ent_coef x exp(this); 4 = 55x (MAConfig.entropy_boost_max). "
                          "history.json logs the bonus actually applied (entropy_coef): at the ceiling and still "
                          "under the target means the ceiling is what holds it")
     ap.add_argument("--predators", type=float, default=1.0,
                     help="x predator numbers and respawning (0 = predators that never attack)")
+    ap.add_argument("--predator-rest", type=float, default=1.0,
+                    help="x how long a predator stops hunting after an attack (as designed 3-6 days; 0.25 = back within a day)")
+    ap.add_argument("--predator-kill-below", type=float, default=0.0,
+                    help="an ambusher (big cat, crocodile) kills outright someone under this health (0 = off)")
     ap.add_argument("--disease", type=float, default=1.0, help="x every chance of infection")
+    ap.add_argument("--overfull-cost", type=float, default=0.0,
+                    help="energy and stress from eating or drinking with that need already full (0 = off)")
+    ap.add_argument("--need-shock", type=float, default=0.0,
+                    help="chance per tick, per need, that a need falls to a low level (0 = off)")
     ap.add_argument("--hazards", type=float, default=1.0,
                     help="x environmental danger: extreme weather, lightning, falls")
     ap.add_argument("--tick-minutes", type=float, default=30.0,
@@ -188,7 +196,9 @@ def main():
     env_cfg = with_time_scale(env_cfg, args.days_per_year, args.days_per_bio_year)
     if args.reproduction:
         env_cfg = with_reproduction(env_cfg, n_founders=args.founders or None)
-    env_cfg = with_threats(env_cfg, predators=args.predators, disease=args.disease, hazards=args.hazards)
+    env_cfg = with_threats(env_cfg, predators=args.predators, disease=args.disease, hazards=args.hazards,
+                           predator_rest=args.predator_rest, predator_kill_below=args.predator_kill_below)
+    env_cfg = dataclasses.replace(env_cfg, overfull_cost=args.overfull_cost, need_shock=args.need_shock)
     env_cfg = with_tick_minutes(env_cfg, args.tick_minutes)
     env_cfg = dataclasses.replace(env_cfg, max_steps=int(round(args.episode_years * env_cfg.year_length)))
     cfg = MAConfig(num_worlds=args.worlds, num_steps=args.steps, total_ticks=args.ticks, lr=args.lr, agent_chunk=args.agent_chunk,
@@ -293,6 +303,7 @@ def main():
                           "predator": int(acc["kills"][2])},
                 "entropy": round(float(m["entropy"]), 3),
                 "entropy_coef": round(float(m["entropy_coef"]), 5),
+                "entropy_share": round(float(m["entropy_share"]), 3),    # of ln(legal acts): 1 = uniform over them
                 "imitation_loss": round(float(m["imitation_loss"]), 3),
                 "watched_fraction": round(float(m["watched_fraction"]), 3),
                 "learned_share": round(float(m["learned_share"]), 3),

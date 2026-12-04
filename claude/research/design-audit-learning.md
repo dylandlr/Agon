@@ -136,7 +136,7 @@ has no cold deaths; the trained agents do it about two thirds of the time and st
 there. Reading: the policies went near-deterministic a sixth of the way in, kept what they had,
 and explored no further. Two things hold them: a small fixed entropy bonus (0.005) and the
 retention loss (0.1) toward their own past behaviour. Added: an entropy floor
-(`--entropy-target`, coef = ent_coef x exp(gain x (target - entropy))), and the ablations
+(`--entropy-target`, coef = ent_coef x exp(gain x max(0, target - mean entropy))), and the ablations
 `caveman_entropy_floor` and `caveman_no_retention` in `experiment.py validate`; a stall panel in
 the notebook. Not the world and not the brains.
 
@@ -182,3 +182,15 @@ by bond. None of this is scripted behaviour; it is state the animal carries.
 4. Persistence: 3 seeds x 16 founders, 400 days.
 5. Group-level state (faction, shared belief) only after agents reliably keep themselves alive;
    there is nothing for a social response to emerge from before that.
+
+## Correction: the entropy "collapse" was a logging artifact (2026-10-29)
+
+`history.json`'s `entropy` (and `entropy_coef`) were each agent's `(x * w).sum() / denom`, then a
+mean over every slot, empty ones as 0. With 8 founders in 64 slots they read about 10x low. The
+baseline on code 37813c9e5de7 logged 0.06 while `entropy_coef` logged 0.0003 against a fixed
+0.005: per living agent, entropy was 0.62-2.03 nats (median 1.26). And the ceiling is not ln 84 =
+4.4: a random walk in the living world has 11.8 legal acts on average (29% of ticks 2 or fewer),
+so ~2.0 nats. The policies stayed at ~60% of the most they could be: they did not go
+near-deterministic. A 0.4 floor never triggers (the 7b floor run was stopped at 1.3M steps).
+`ppo_multi` now logs both over the agents who lived, plus `entropy_share` (entropy / ln legal
+acts, 1 = uniform). Read the stall above with that: what held them is not entropy.

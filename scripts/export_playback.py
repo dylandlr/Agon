@@ -558,7 +558,10 @@ def main():
         run_knobs = json.load(open(Path(args.run) / "history.json"))["args"]
     knob = lambda k, d=1.0: getattr(args, k) if getattr(args, k) is not None else run_knobs.get(k, d)
     env_cfg = with_threats(env_cfg, food=args.food if args.food is not None else 1.0, predators=knob("predators"),
-                           disease=knob("disease"), hazards=knob("hazards"))
+                           disease=knob("disease"), hazards=knob("hazards"),
+                           predator_rest=run_knobs.get("predator_rest", 1.0), predator_kill_below=run_knobs.get("predator_kill_below", 0.0))
+    import dataclasses
+    env_cfg = dataclasses.replace(env_cfg, overfull_cost=run_knobs.get("overfull_cost", 0.0), need_shock=run_knobs.get("need_shock", 0.0))
     from lifesim.config import with_tick_minutes
     env_cfg = with_tick_minutes(env_cfg, args.tick_minutes if args.tick_minutes is not None
                                 else run_knobs.get("tick_minutes", 30.0))

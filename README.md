@@ -22,6 +22,7 @@ scripts/
   benchmark.py      Steady-state throughput and SU estimate for a target run
   continuous_world.py  One world never reset, lives continuing (--learn, --map-seed, --archetypes)
   experiment.py     The thesis experiments, gate and report
+  arena.py          Small arena: one decision at a time, scripted baselines, learner variants
   hierarchy.py      Dominance, linearity, steepness, stability, leadership, rank outcomes
   culture.py        Between-world differences, traditions, persistence, dialects
   society.py        Bands, camps, sharing, joint hunts, division of labour, punishment, over the generations
@@ -1857,6 +1858,54 @@ The tests check that the analysis recovers names when speakers share them and
 finds none in random speech. The playback shows the result in its Language
 panel, along with how much messages say about predators, large prey and fire.
 
+## Arena tests: one decision at a time
+
+When a behaviour is not learned in the full world, the cause is found in a small arena before the full
+world is changed. `scripts/arena.py` runs the same network and learner in a small world that isolates
+one decision, and scores it against scripted agents:
+
+- `baselines`: a random agent, a fixed routine, and a rule that reacts to the situation. If the routine
+  does as well as the reacting rule, the arena does not ask for a decision and proves nothing.
+- `train`: one learner variant, scored as it learns. `plain` turns off everything but PPO; the other
+  variants add one feature back each (speech, imitation, sleep learning, retention, world model,
+  shared trunk, per-agent learning rate).
+- `report`: the variants side by side.
+
+```bash
+python scripts/arena.py baselines --out runs/arena
+python scripts/arena.py train --variant share_trunk --out runs/arena
+python scripts/arena.py report --out runs/arena
+```
+
+Each question has a run script in `hprc/` (`bash hprc/arena_<name>.sh <lived-steps> "<seeds>"`):
+
+| Script | Question |
+| --- | --- |
+| `arena_ladder.sh` | Plain PPO, then one feature added back at a time: which features help or hurt? |
+| `arena_needs.sh`, `arena_overfull.sh`, `arena_needs_shared.sh` | Why do choices not follow needs? Need shocks (low needs actually lived), a cost for acting on a full need, and a shared trunk |
+| `arena_behaviour.sh` | Does seeing animal behaviour teach a response to predators? |
+| `arena_mating.sh` | Do agents learn to offer and to answer a courting partner? |
+| `arena_desire.sh` | Does a felt drive to mate (`desire_weight`) produce more mating? |
+| `arena_cold.sh` | Do agents learn to get under cover in a cold snap (`--cold`)? |
+
+**What the arenas changed in the full world**
+
+- **The needs fix (design 13).** Need shocks (`--need-shock`), a cost for acting on a full need
+  (`--overfull-cost`) and a shared trunk (`--share-trunk`), run in the full world with `hprc/wsl_needs_run.sh`. Design 12 is
+  its control.
+- **An offer to mate counts as rest** (`EnvConfig.offer_rests`, on). Under the old rule an offer cost
+  energy like work, and offers were not learned.
+- **The desire drive is off by default** (`EnvConfig.desire_weight` 0.0). With it on (0.3), mating came
+  early (22 per 1,000 ticks at update 100 against 1) and then faded to 2 to 3 per 1,000. Every run
+  without it climbed to 15 to 25 per 1,000 by update 1,200.
+- **Cold (open).** In full-world training cold is the top cause of death, and agents seek shelter
+  about as often in summer as in winter. In the cold arena the scripted rule that seeks shelter when
+  chilled lives 2,667 ticks per death against 427 for the fixed routine, so there is something to learn.
+  The learner's result decides the fix; nothing in the full world changes before it.
+
+Local GPU runs in WSL2 use `hprc/wsl_setup.sh` (once), `hprc/wsl_run.sh` (benchmark or train in tmux) and
+`hprc/wsl_needs_run.sh`. The plan these tests follow is `claude/research/learning-optimization-plan.md`.
+
 ## Does the system support emergent life?
 
 `python scripts/validate_system.py` (writes `VALIDATION.md`) checks this
@@ -1886,7 +1935,8 @@ lifespans exist), and parallel or multi-tick actions.
 
 ## Development: branches, pull requests, CI
 
-The code lives at [github.com/dylandlr/agon](https://github.com/dylandlr/agon). Work goes on a branch
+The code lives at [github.com/dylandlr/agon](https://github.com/dylandlr/agon). The simulator is on the
+`ecology` branch and the branches made from it (`main` holds only an early notebook). Work goes on a branch
 and into `main` by pull request; every push to a pull request runs CI (`.github/workflows/ci.yml`):
 
 - **Syntax:** every Python file byte-compiles, the playback page's script parses, and the body model parses
@@ -1977,13 +2027,25 @@ The mechanical checks establish that key behaviors are possible and the
 environment is internally consistent. They do not establish that a trained
 population will discover those behaviors or sustain a society.
 
-**Next research gate:** run fresh validation on the current code with the
-society30 preset: benchmark the GPU, run the four validation conditions at
-100M agent-steps each, then test each trained policy in a 400-day continuous
-world. Run experiment.py gate and review the report before starting the core
-experiment. The gate should show that children born in the world grow up and
-that the population outlasts its founders. See hprc/README.md or the Colab
-notebook for resumable commands.
+**Where training stands (3 December 2026).** Design 13 on society30, 4 worlds, 20M agent-steps on
+an RTX 5070:
+
+- Mating rises through training, from 0.5 per 1,000 ticks to about 9 around 14M steps, then eases to
+  5 to 7. Births in training reach about 1 per checkpoint.
+- In a continuous world the 20M policy mated 69 times, conceived once and had one birth, and the band
+  lasted about 90 days. The 10M policy mated 40 times with no conception and lasted 55 days. Of three
+  further seeds, one band was alive at day 115 of 120 with at least 2 births and one died by day 55
+  with none.
+- No band has yet outlasted its founders. The one child born in the first run starved at 20 days old
+  after its father was killed by a predator and its mother died of disease: an infant cannot walk or
+  forage, and only its mother or a nursing woman can feed it.
+- Cold kills more than anything else in training (326 of about 1,070 deaths between 10M and 20M
+  steps, 299 of them in the open).
+
+**Next research gate:** find out in the cold arena why sheltering is not learned and fix it, train
+longer, then test each trained policy in a continuous world over several seeds. The gate
+(`experiment.py gate`) should show that children born in the world grow up and that the population
+outlasts its founders. See hprc/README.md or the Colab notebook for resumable commands.
 
 After the gate passes, run the core 18-condition experiment: reward sharing
 alpha {0, 0.5, 1} x food abundance {1.0, 0.4} x three seeds. Compare survival,

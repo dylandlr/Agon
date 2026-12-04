@@ -34,8 +34,11 @@ SHOCK_EFFECTS = {"famine": ("starving",), "plague": ("infected",), "predators": 
                  "cold": ("freezing",), "heat": ("overheating",), "drought": ("parched",)}
 
 
-def with_threats(cfg, food: float = 1.0, predators: float = 1.0, disease: float = 1.0, hazards: float = 1.0):
-    """cfg with the baseline pressures scaled (1 = as designed)."""
+def with_threats(cfg, food: float = 1.0, predators: float = 1.0, disease: float = 1.0, hazards: float = 1.0,
+                 predator_rest: float = 1.0, predator_kill_below: float = 0.0):
+    """cfg with the baseline pressures scaled (1 = as designed). predator_rest scales how long a
+    predator stops hunting after an attack (0.25: back within a day); predator_kill_below lets an
+    ambusher kill outright someone already under that health (EnvConfig.predator_kill_below)."""
     for name, v in (("food", food), ("predators", predators), ("disease", disease), ("hazards", hazards)):
         if v < 0:
             raise ValueError(f"{name} must be >= 0, got {v}")
@@ -47,6 +50,10 @@ def with_threats(cfg, food: float = 1.0, predators: float = 1.0, disease: float 
               extreme_temp_shift=cfg.extreme_temp_shift * hazards,
               lightning_prob=min(1.0, cfg.lightning_prob * hazards),
               fall_prob=min(1.0, cfg.fall_prob * hazards))
+    if predator_rest <= 0 or not 0 <= predator_kill_below <= 1:
+        raise ValueError(f"predator_rest must be > 0 and predator_kill_below in [0, 1], got {predator_rest}, {predator_kill_below}")
+    kw.update(predator_rest_ticks=max(1, int(round(cfg.predator_rest_ticks * predator_rest))),
+              predator_kill_below=predator_kill_below)
     if predators > 0:
         kw.update(predators_per_1000=cfg.predators_per_1000 * predators,
                   predator_respawn=min(1.0, cfg.predator_respawn * predators))

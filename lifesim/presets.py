@@ -16,8 +16,13 @@ from pathlib import Path
 # decades. (It was 1 day per year of age, which aged founders out within a year or two of seasons,
 # before their children grew up.) Training episodes last 25 years (1,000 days), so a child born early
 # in one can reach adulthood within it.
+# Every preset carries the learning fixes measured in claude/research/learning-optimization-plan.md: acting on a
+# full need costs something (overfull_cost), low needs are lived (need_shock), one trunk learns from everyone
+# (share_trunk). Without the first two a fixed routine of drinking all day kept needs full and nothing was
+# learned about them; with all three, arena agents' water and food followed need and survival passed a
+# scripted rule's. Experiment design 12 turns them off as the control.
 PRESETS = {
-    "society": dict(agents=16, founders=8, reproduction=True, reward_mode="survival",
+    "society": dict(agents=16, founders=8, reproduction=True, reward_mode="survival", overfull_cost=0.05, need_shock=0.02, share_trunk=True,
                     grid=250, steps=192, encoder="conv", slate="caveman", world="living", world_model=True,
                     episode_years=25, days_per_bio_year=40.0, tick_minutes=1.0),
     # The same society at half-hour ticks on a 32 x 32 map (a cell is 2 km at walking pace, so the map
@@ -30,19 +35,19 @@ PRESETS = {
     # affordable rather than one never reached: the logs count conceptions the cap stopped
     # (conceptions_blocked_by_slot_cap; raise --agents if it is not ~0). Continuous worlds grow their
     # slots as needed (scripts/continuous_world.py, lifesim/grow.py), so they have no cap at all.
-    "society30": dict(agents=64, founders=8, reproduction=True, reward_mode="survival",
+    "society30": dict(agents=64, founders=8, reproduction=True, reward_mode="survival", overfull_cost=0.05, need_shock=0.02, share_trunk=True,
                       grid=32, steps=128, encoder="conv", slate="caveman", world="living", world_model=True,
                       episode_years=25, days_per_bio_year=40.0, tick_minutes=30.0),
     # A band large enough for culture to accumulate: 64 slots (24 founders) on a 300 x 300 world
     # (RimWorld's large map; 400 km^2),
     # so food and space, not the slot count, limit numbers. About 4.5x the compute of "society".
-    "tribe": dict(agents=64, founders=24, reproduction=True, reward_mode="survival",
+    "tribe": dict(agents=64, founders=24, reproduction=True, reward_mode="survival", overfull_cost=0.05, need_shock=0.02, share_trunk=True,
                   grid=300, steps=192, encoder="conv", slate="caveman", world="living", world_model=True,
                   episode_years=25, days_per_bio_year=40.0, tick_minutes=1.0),
     # Real time: a 365-day year and real biological time (9-month pregnancies, adults at 15
     # calendar years, lives of decades). For realism checks of a single generation: no one born in a
     # run of this length grows up, so it cannot test persistence or culture across generations.
-    "realtime": dict(agents=16, founders=8, reproduction=True, reward_mode="survival",
+    "realtime": dict(agents=16, founders=8, reproduction=True, reward_mode="survival", overfull_cost=0.05, need_shock=0.02, share_trunk=True,
                      grid=250, steps=192, encoder="conv", slate="caveman", world="living", world_model=True,
                      episode_years=10, days_per_year=365, days_per_bio_year=365.0, tick_minutes=1.0),
 }

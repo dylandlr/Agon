@@ -105,16 +105,34 @@ def items(kind, args=None):
         return [("full", base), ("no_sleep_learning", base + ["--no-sleep-learning"]),
                 ("caves", base + ["--underground"]), ("grounded_language", base + ["--language", "grounded"])]
     if kind == "validate":
-        # 0 the design; 1, 2 the stall ablations; 3.. the older ablations. The logged entropy once read ~10x too
-        # low (a collapse to 0.07 nats that never was); the true entropy is ~1 to 2 nats, so the floors sit at
-        # 1.5 and 2.0, above it, where they bind
-        return [("caveman", []), ("caveman_entropy_floor", ["--entropy-target", "1.5"]),
+        # 0 the design; 1, 2 the stall ablations (claude/research/design-audit-learning.md; the 0.07-nats
+        # "collapse" was a logging artifact, see there: 1 never triggers at 0.4); 3.. the older ablations
+        return [("caveman", []), ("caveman_entropy_floor", ["--entropy-target", "0.4"]),
                 ("caveman_no_retention", ["--retention-coef", "0"]),
-                ("caveman_shared_trunk", ["--share-trunk"]), ("caveman_no_world_model", ["--no-world-model"]),
+                ("caveman_shared_trunk", ["--share-trunk"]),     # since the needs fix, the presets have it: same as 0
+                ("caveman_no_world_model", ["--no-world-model"]),
                 ("caveman_no_sleep_learning", ["--no-sleep-learning"]), ("blank", ["--slate", "blank"]),
                 # 7, 8: tuning of the stall fix, run only after 1 and 2 are read
-                ("caveman_entropy_floor_high", ["--entropy-target", "2.0"]),
-                ("caveman_floor_no_retention", ["--entropy-target", "1.5", "--retention-coef", "0"])]
+                ("caveman_entropy_floor_high", ["--entropy-target", "0.8"]),
+                ("caveman_floor_no_retention", ["--entropy-target", "0.4", "--retention-coef", "0"]),
+                # 9: dangerous predators. As designed a bite is 12-25% of health and the predator then
+                # rests 3-6 days, so no one dies of one encounter: predation was 7-10% of deaths and the
+                # trained agents fled less than random ones. Here a predator is back within a day, there
+                # are twice as many, and an ambusher kills the already hurt (under 50% health) outright
+                ("caveman_dangerous_predators", ["--predators", "2", "--predator-rest", "0.25",
+                                                 "--predator-kill-below", "0.5"]),
+                # 10, 11: retention strength (0.1 as designed). With none (2), agents ate and drank
+                # better and lived 83% of 10 days against 71%, but bore 33 children against 151 and
+                # lost night rest and shelter: does a lighter or heavier pull keep both?
+                ("caveman_retention_low", ["--retention-coef", "0.03"]),
+                ("caveman_retention_high", ["--retention-coef", "0.3"]),
+                # 12, 13: the arena's fix (claude/research/learning-optimization-plan.md) in the full world, both at
+                # 16 slots (64 held about 8 people and never blocked a birth; 16 is about 4x faster per update).
+                # 12 is the control at the same slot count. 13: low needs are lived (need shocks), acting on a full
+                # need costs something, and one trunk learns from everyone: in the arena, water and food then
+                # followed need (24-37x, 18-27x) and survival passed the scripted rule's
+                ("caveman_16", ["--agents", "16", "--overfull-cost", "0", "--need-shock", "0", "--no-share-trunk"]),
+                ("caveman_needs_shared", ["--agents", "16", "--overfull-cost", "0.05", "--need-shock", "0.02", "--share-trunk"])]
     if kind == "stress":
         return [(k, [s]) for k, s in STRESS]
     if kind == "inheritance":

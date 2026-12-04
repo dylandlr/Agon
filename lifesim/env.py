@@ -91,7 +91,9 @@ MIN_TINDER = jnp.array(mn.TINDER)                                # (M,) how read
 MIN_ROT = jnp.array(mn.ROT)                                      # (M,) share lost per 30-minute tick, lying out
 MIN_SHARP = jnp.array(mn.SHARPNESS)
 N_MINERAL_CHANNELS = 5            # per cell: minerals present, and their colour (r, g, b) and lustre
-N_FAUNA_CHANNELS = 8              # per cell: animals' size, fangs, colour; mosquitoes, flies, hive, mound; at ease with me
+N_FAUNA_CHANNELS = 11             # per cell: animals' size, fangs, colour; what they were seen doing (moving away,
+                                  # coming at someone, attacking); mosquitoes, flies, hive, mound; at ease with me
+SHOWN_NAMES = ("still", "moving away", "coming at someone", "attacking")   # Animals.shown
 N_FLORA_CHANNELS = 8              # per cell: how well greens, fruit, nuts, roots would gather here; waste; an inscription; trees' height, leaf tone
 assert PLACE_N == SELECT_0 + N_MAT, "one select action per material"
 _DIRS = ["n", "ne", "e", "se", "s", "sw", "w", "nw"]
@@ -110,6 +112,11 @@ NEIGHBORS8 = MOVE_DELTAS[1:]
 (OUT_NONE, OUT_REST, OUT_MOVE, OUT_GATHER, OUT_GATHER_LOST, OUT_EAT, OUT_DRINK,
  OUT_STRIKE_MISS, OUT_STRIKE_ANIMAL, OUT_STRIKE_AGENT, OUT_KILL, OUT_MOVE_FAILED,
  OUT_RELEASE, OUT_TOUCH, OUT_TOKEN, OUT_SELECT, OUT_PLACE, OUT_MATE, OUT_SLEEP, OUT_RELIEVE, OUT_WRITE) = range(21)
+# What others see someone doing (cfg.show_behaviour): each outcome falls in one of these, shown on the doer's cell
+SEEN_ACTS = ("still", "moving", "handling things", "eating", "drinking", "striking", "touching, giving or mating")
+_SEEN = {"rest": 1, "move": 2, "move_failed": 2, "gather": 3, "gather_lost": 3, "select": 3, "place": 3, "write": 3,
+         "relieve": 3, "eat": 4, "drink": 5, "strike_miss": 6, "strike_animal": 6, "strike_agent": 6, "kill": 6,
+         "release": 7, "touch": 7, "mate": 7}
 OUTCOME_NAMES = ["none", "rest", "move", "gather", "gather_lost", "eat", "drink",
                  "strike_miss", "strike_animal", "strike_agent", "kill", "move_failed",
                  "release", "touch", "token", "select", "place", "mate", "sleep", "relieve", "write"]
@@ -194,7 +201,7 @@ N_HEARD = 3
 HEARD_FEATURES = N_HEARD * (MSG_LEN * VOCAB + 2 + N_MEM)
 READ_FEATURES = MSG_LEN * VOCAB + 2   # an inscription on one's own cell or beside it, and where it is
 # Per visible agent: memory about it, its appearance, whether it spoke last tick
-N_SOCIAL_FEATURES = N_MEM + N_APPEARANCE + 1 + 8 + 1 + 1   # ... + height, weight, scars, lasting injury, sex, pregnant, asleep, courting, attachment, wincing
+N_SOCIAL_FEATURES = N_MEM + N_APPEARANCE + 1 + 8 + 1 + 1 + 7   # ... + height, weight, scars, lasting injury, sex, pregnant, asleep, courting, attachment, wincing, what it was seen doing (SEEN_ACTS)
 
 # Observation: terrain one-hot, plants, meat, agents, small prey, large prey,
 # predators, out-of-bounds, then social features of agents in each cell
@@ -209,7 +216,7 @@ CH_SNOW = N_TERRAIN + 16
 CH_MINERALS = N_TERRAIN + 17      # N_MINERAL_CHANNELS channels, then fauna, then the social features
 CH_FAUNA = CH_MINERALS + N_MINERAL_CHANNELS
 CH_FLORA = CH_FAUNA + N_FAUNA_CHANNELS
-OWN_FEATURES = 25 + N_PARTS + 2 + cond.K   # own body (felt pain, heartache, damage to each part, held, off balance) and conditions
+OWN_FEATURES = 26 + N_PARTS + 2 + cond.K   # own body (felt pain, heartache, damage to each part, held, off balance) and conditions
 SHARED_START = OWN_FEATURES + N_MAT + N_MAT + 1    # after inventory, hand and torch: time and weather
 N_BODY_FEATURES = OWN_FEATURES + N_MAT + N_MAT + 1 + 5 + N_WEATHER + HEARD_FEATURES + READ_FEATURES
 
@@ -230,6 +237,9 @@ class Animals(NamedTuple):
                           # Hidden from agents. Hot: keener to attack and fight back, slower to trust.
     grudge: jnp.ndarray   # (M,) int32: the agent its anger is aimed at (who struck it, or who struck its
                           # person beside it), -1 none. While angry it goes for that one, not the nearest.
+    shown: jnp.ndarray    # (M,) int32: what it was seen doing this tick (SHOWN_NAMES): 0 still, 1 moving away
+                          # from people, 2 coming at someone, 3 attacking (bit, mauled or gored someone, or took
+                          # prey). Behaviour, never intent: a sated predator that sits still looks still.
 
 
 class State(NamedTuple):
@@ -298,6 +308,7 @@ class State(NamedTuple):
     existed: jnp.ndarray        # (N,) bool: founder or born; unborn slots are empty and invisible
     gestation: jnp.ndarray      # (N,) int32 ticks pregnant (0: not pregnant)
     courting: jnp.ndarray       # (N,) int32 ticks a choice to mate stays open (0: not courting)
+    last_outcome: jnp.ndarray   # (N,) int32 what it did last tick (OUTCOME_NAMES): others in sight see it (SEEN_ACTS)
     father: jnp.ndarray         # (N,) int32 father of the current pregnancy (-1: none)
     mother: jnp.ndarray         # (N,) int32 this agent's mother (-1: founder)
     relatedness: jnp.ndarray    # (N, N) genetic relatedness: 1 self, 0.5 parent/child/sibling, ...
@@ -332,6 +343,7 @@ class State(NamedTuple):
     tree_age: jnp.ndarray       # (G, G) its age in (calendar) years: unseen; its height and leaves are seen
     foul: jnp.ndarray           # (G, G) waste where people have stayed, person-days per km^2
     urge: jnp.ndarray           # (N,) 0..1 need to relieve oneself (cfg.excretion)
+    desire: jnp.ndarray         # (N,) 0..1 unmet desire to mate: builds in adults, emptied by mating (cfg.desire_weight)
     marks: jnp.ndarray          # (G, G, MSG_LEN) int32: what is written on each cell (all 0: nothing)
     mark_time: jnp.ndarray      # (G, G) int32: when it was written (-1: never)
     mark_kind: jnp.ndarray      # (G, G) int32: what it is written on (SURF_*), + MARK_PAINTED if drawn in pigment
@@ -906,7 +918,8 @@ def _new_animals(key, terrain, n, group, cfg: EnvConfig, passage=None):
     return Animals(pos=pos, below=roost, alive=jnp.ones(n, bool),
                    hp=species_params(cfg)["hp"][sp], rest=jnp.zeros(n, jnp.int32), species=sp,
                    anger=jnp.zeros(n, jnp.int32), lame=jnp.zeros(n, jnp.int32),
-                   bond=jnp.zeros((n, cfg.n_agents)), temper=temper, grudge=jnp.full(n, -1, jnp.int32))
+                   bond=jnp.zeros((n, cfg.n_agents)), temper=temper, grudge=jnp.full(n, -1, jnp.int32),
+                   shown=jnp.zeros(n, jnp.int32))
 
 
 def fire_heat(fire, cfg: EnvConfig):
@@ -1144,6 +1157,7 @@ def reset(key: jax.Array, cfg: EnvConfig, genotype: gt.Genotype | None = None,
     return State(
         key=ks[8], t=jnp.int32(0), terrain=terrain, height=height, cliff=generate_cliffs(height), plants=plants,
         flora=flora, flora_patch=flora_patch, tree_kind=tree_kind, tree_age=tree_age, foul=jnp.zeros((g, g)), urge=jnp.zeros(n),
+        desire=jax.random.uniform(jax.random.fold_in(key, 83), (n,), maxval=0.5) * (cfg.reproduction & (cfg.desire_weight > 0)),
         marks=jnp.zeros((g, g, MSG_LEN), jnp.int32), mark_time=jnp.full((g, g), -1, jnp.int32),
         mark_kind=jnp.zeros((g, g), jnp.int32),
         meat=jnp.zeros((g, g)), cooked=jnp.zeros((g, g)),
@@ -1173,7 +1187,7 @@ def reset(key: jax.Array, cfg: EnvConfig, genotype: gt.Genotype | None = None,
         scars=jnp.zeros(n), lasting_injury=jnp.zeros(n), pain=jnp.zeros(n), heartache=jnp.zeros(n), part_damage=jnp.zeros((n, N_PARTS)),
         held_by=jnp.full(n, -1, jnp.int32), hold_grip=jnp.zeros(n), off_balance=jnp.zeros(n, jnp.int32),
         rot=jnp.zeros(n),
-        sex=sex, existed=founders, gestation=jnp.zeros(n, jnp.int32), courting=jnp.zeros(n, jnp.int32),
+        sex=sex, existed=founders, gestation=jnp.zeros(n, jnp.int32), courting=jnp.zeros(n, jnp.int32), last_outcome=jnp.zeros(n, jnp.int32),
         father=jnp.full(n, -1, jnp.int32), mother=jnp.full(n, -1, jnp.int32),
         relatedness=jnp.eye(n), fetus_r=jnp.zeros((n, n)), father_geno=geno, father_look=appearance,
         birth_age=(jax.random.uniform(ks[10], (n,), minval=cfg.founder_age_range[0],
@@ -1617,9 +1631,10 @@ def observe(state: State, cfg: EnvConfig) -> jnp.ndarray:
     chans.append(jnp.where(inb[..., None], looks[rc, cc], 0.0))
     # Animals as they look (the biggest here, whether it has fangs or tusks, its colour), and bugs
     SPc = species_params(cfg)
-    look = jnp.zeros((g, g, 3))
+    look = jnp.zeros((g, g, 6))
     for an in (state.small, state.large, state.predators):
-        f = jnp.stack([SPc["size"], SPc["fangs"], SPc["colour"]], -1)[an.species] * (an.alive & ~an.below)[:, None]
+        f = jnp.concatenate([jnp.stack([SPc["size"], SPc["fangs"], SPc["colour"]], -1)[an.species],
+                             jax.nn.one_hot(an.shown - 1, 3)], -1) * (an.alive & ~an.below)[:, None]   # what it is doing
         look = look.at[an.pos[:, 0], an.pos[:, 1]].max(f)
     night_now = is_night(state.t, cfg)
     season_now = season_of(state.t, cfg)
@@ -1645,13 +1660,15 @@ def observe(state: State, cfg: EnvConfig) -> jnp.ndarray:
     # Social features: each observer sees, in the cell of every other visible agent,
     # its own memory of that agent, the agent's appearance and last token.
     spoke = (jnp.any(state.last_msg > 0, axis=1) & state.alive).astype(jnp.float32)[:, None]
+    seen_group = jnp.asarray([_SEEN.get(name, 0) for name in OUTCOME_NAMES], jnp.int32)[state.last_outcome]
+    seen_act = jax.nn.one_hot(seen_group - 1, len(SEEN_ACTS)) * (cfg.show_behaviour & state.alive)[:, None]
 
     def social_window(i):
         rel = state.pos - state.pos[i] + r                             # (N, 2)
         vis = jnp.all((rel >= 0) & (rel < v), axis=-1) & state.alive & (jnp.arange(n) != i) \
             & (state.below == state.below[i])                          # only those on one's own layer
         feats = jnp.concatenate([jnp.log1p(state.memory[i]), state.appearance, spoke, physique,
-                                 state.attachment[i][:, None], wince], axis=-1)
+                                 state.attachment[i][:, None], wince, seen_act], axis=-1)
         feats = jnp.where(vis[:, None], feats, 0.0)
         relc = jnp.clip(rel, 0, v - 1)
         return jnp.zeros((v, v, N_SOCIAL_FEATURES)).at[relc[:, 0], relc[:, 1]].add(feats)
@@ -1681,9 +1698,10 @@ def observe(state: State, cfg: EnvConfig) -> jnp.ndarray:
                                    (w_d @ MIN_LUSTER)[..., None]], -1)
         fl = state.cave_floor
         occ_below = lambda an: _occupancy(an.pos, an.alive & an.below, g)
-        look_d = jnp.zeros((g, g, 3))
+        look_d = jnp.zeros((g, g, 6))
         for an in (state.small, state.large, state.predators):
-            f = jnp.stack([SPc["size"], SPc["fangs"], SPc["colour"]], -1)[an.species] * (an.alive & an.below)[:, None]
+            f = jnp.concatenate([jnp.stack([SPc["size"], SPc["fangs"], SPc["colour"]], -1)[an.species],
+                                 jax.nn.one_hot(an.shown - 1, 3)], -1) * (an.alive & an.below)[:, None]
             look_d = look_d.at[an.pos[:, 0], an.pos[:, 1]].max(f)
         deep = jnp.concatenate(
             [jnp.where(inb[..., None], jax.nn.one_hot(under_terrain(state)[rc, cc], N_TERRAIN), 0.0),
@@ -1694,7 +1712,7 @@ def observe(state: State, cfg: EnvConfig) -> jnp.ndarray:
              take(fl[..., WOOD] / cfg.wood_max)[..., None], take(jnp.minimum(fl[..., STONE], 1.0))[..., None],
              zero, zero, take(dead_deep)[..., None], zero, zero, zero, zero,
              jnp.where(inb[..., None], looks_d[rc, cc], 0.0),
-             jnp.where(inb[..., None], jnp.concatenate([look_d, jnp.zeros((g, g, N_FAUNA_CHANNELS - 4))], -1)[rc, cc], 0.0),
+             jnp.where(inb[..., None], jnp.concatenate([look_d, jnp.zeros((g, g, N_FAUNA_CHANNELS - 7))], -1)[rc, cc], 0.0),
              ease_win,
              jnp.zeros((n, v, v, N_FLORA_CHANNELS)), social], axis=-1)
         # What is seen below: one's own cell and those next to it (felt), and whatever any burning
@@ -1738,7 +1756,7 @@ def observe(state: State, cfg: EnvConfig) -> jnp.ndarray:
         state.gestation / (cfg.gestation_years * cfg.ticks_per_bio_year),
         state.sleepiness, state.asleep.astype(jnp.float32),
         state.below.astype(jnp.float32), state.urge, felt_pain(state, cfg),
-        jnp.minimum(state.heartache, 1.0)], axis=-1)                                     # (N, 25)
+        jnp.minimum(state.heartache, 1.0), state.desire], axis=-1)                       # (N, 26)
     own = jnp.concatenate([own, state.part_damage], axis=-1)                           # + each part's damage
     own = jnp.concatenate([own, (state.held_by >= 0).astype(jnp.float32)[:, None],     # + held, off balance
                            (state.off_balance > 0).astype(jnp.float32)[:, None]], axis=-1)
@@ -2115,7 +2133,8 @@ def _respawn(key, an: Animals, terrain, prob, cfg: EnvConfig, hp_of, passage=Non
                        hp=jnp.where(born, hp_of[an.species], an.hp), rest=jnp.where(born, 0, an.rest),
                        anger=jnp.where(born, 0, an.anger), lame=jnp.where(born, 0, an.lame),
                        bond=jnp.where(born[:, None], 0.0, an.bond),
-                       temper=jnp.where(born, temper, an.temper), grudge=jnp.where(born, -1, an.grudge))
+                       temper=jnp.where(born, temper, an.temper), grudge=jnp.where(born, -1, an.grudge),
+                       shown=jnp.where(born, 0, an.shown))
 
 
 def generate_bugs(key, terrain, cfg: EnvConfig) -> dict:
@@ -2218,18 +2237,18 @@ def visible_condition(health, injury, sick, weight, ideal_kg, scars, cfg: EnvCon
 
 
 def wellbeing(health, satiety, hydration, energy, body_temp, stress, pain_weight, cfg: EnvConfig,
-              sleepiness=0.0):
+              sleepiness=0.0, desire=0.0):
     """Felt well-being from the body alone: a fixed predictor of survival, not a reward for acts.
     Health is weighted by the pain-aversion trait; needs, warmth and calm add to it. Dead agents: 0."""
     warmth = jnp.clip(1.0 - jnp.maximum(-body_temp / -cfg.cold_threshold, body_temp / cfg.heat_threshold), 0.0, 1.0)
     felt = lambda x: cfg.need_weight * (1.0 - jnp.clip(1.0 - x, 0.0, 1.0) ** cfg.need_curve)
-    needs = felt(satiety) + felt(hydration) + felt(energy) + felt(1.0 - sleepiness)
+    needs = felt(satiety) + felt(hydration) + felt(energy) + felt(1.0 - sleepiness)         + cfg.desire_weight * (1.0 - jnp.clip(desire, 0.0, 1.0) ** cfg.need_curve)
     return cfg.wellbeing_scale * (pain_weight * health + needs + 0.5 * warmth + 0.5 * (1.0 - stress))
 
 
 def _survival_reward(state, cfg, geno, alive0, alive, dead_now, similarity,
                      health, satiety, hydration, energy, body_temp, stress, pain_aversion,
-                     impression, new_impression, own_look, sleepiness):
+                     impression, new_impression, own_look, sleepiness, desire):
     """Survival is the only reward; dispositions decide how it is felt.
 
     Each agent's survival signal: +alive_reward while alive, -death_penalty on dying, plus the
@@ -2243,9 +2262,9 @@ def _survival_reward(state, cfg, geno, alive0, alive, dead_now, similarity,
     # Own experience: pain aversion weighs one's own health
     w0 = jnp.where(alive0, wellbeing(state.health, state.satiety, state.hydration, state.energy,
                                      state.body_temp, state.stress, state.pain_aversion, cfg,
-                                     state.sleepiness), 0.0)
+                                     state.sleepiness, state.desire), 0.0)
     w1 = jnp.where(alive, wellbeing(health, satiety, hydration, energy, body_temp, stress, pain_aversion, cfg,
-                                    sleepiness), 0.0)
+                                    sleepiness, desire), 0.0)
     own = jnp.where(alive0, jnp.where(alive, cfg.alive_reward, 0.0)
                     - jnp.where(dead_now, cfg.death_penalty, 0.0) + g * w1 - w0, 0.0)
     # Others are felt only through what one perceives of them: each agent keeps an impression of
@@ -2328,7 +2347,8 @@ def _give_birth(ns: State, birthing, key, cfg: EnvConfig):
             mind_map=put(s.mind_map, jnp.zeros(s.mind_map.shape[1:])),
             sleepiness=put(s.sleepiness, 0.0), asleep=put(s.asleep, False), sleep_depth=put(s.sleep_depth, 0),
             collapsed=put(s.collapsed, False),
-            gestation=put(s.gestation, 0), courting=put(s.courting, 0), father=put(s.father, -1),
+            gestation=put(s.gestation, 0), courting=put(s.courting, 0), last_outcome=put(s.last_outcome, 0), father=put(s.father, -1),
+            desire=put(s.desire, 0.0),
             # children of the slot's last occupant are orphans now: they must not take the newborn for their mother
             mother=put(jnp.where(do & (s.mother == c), -1, s.mother), i),
             relatedness=relatedness, fetus_r=fetus_r,
@@ -2429,6 +2449,9 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
     is_select = (a >= SELECT_0) & (a < SELECT_0 + N_MAT)
     is_place = (a >= PLACE_N) & (a < PLACE_N + 8)
     is_mate = a == MATE
+    # Offering to mate is staying beside someone: the body rests as it would standing still, so an
+    # offer that goes unanswered costs no more than resting (it is still recorded as a mating choice)
+    still = resting | (is_mate & cfg.offer_rests)
     # Layers: below0 during this tick's acts, below_after once delving is done (an infant on its
     # mother's cell goes with her)
     below0 = state.below
@@ -2708,10 +2731,15 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
             jnp.where(an.alive & (SP["counter_p"][an.species] > 0), an.species, -1))
         keep_off = 1.0 - cfg.spear_reach * ((hand0 == SPEAR) & holding)          # a spear's length keeps it off
         back = hit & (jax.random.uniform(kk, (n,)) < on[trl, tc] * keep_off)
-        return jnp.where(back, hurt[trl, tc], 0.0), jnp.where(back, who[trl, tc], -1)
+        return jnp.where(back, hurt[trl, tc], 0.0), jnp.where(back, who[trl, tc], -1), back
     k_ctr = jax.random.split(jax.random.fold_in(k_fire[5], 3), 2)
-    gore_l, gore_l_sp = counter(large, hit_large, k_ctr[0])
-    gore_p, gore_p_sp = counter(predators, hit_pred, k_ctr[1])
+    gore_l, gore_l_sp, back_l = counter(large, hit_large, k_ctr[0])
+    gore_p, gore_p_sp, back_p = counter(predators, hit_pred, k_ctr[1])
+
+    def struck_back(an, back):
+        """(M,) the animals that fought back against someone who struck them this tick."""
+        same = (lrow(an.pos, an.below)[:, None] == trl[None, :]) & (an.pos[:, 1][:, None] == tc[None, :])
+        return jnp.any(same & back[None, :], axis=1)
     gored_dmg = gore_l + gore_p
     gored_by = jnp.where(gore_l > 0, gore_l_sp, gore_p_sp)
     injury = injury + 0.5 * gored_dmg
@@ -2878,6 +2906,9 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
                  "pred_temper": 0.5 + predators.temper, "pred_wild": k_wild, "pred_defenders": defenders.astype(jnp.float32)}
     bite = jnp.where(attack, SP["atk_dmg"][psp] + SP["venom"][psp], 0.0) \
         * jnp.where(down0[target], cfg.downed_hit_mult, 1.0)                    # a downed one is easy meat
+    if cfg.predator_kill_below > 0:                     # from cover, on the already hurt: no second chance
+        lethal = attack & (SP["ambush"][psp] > 0) & (state.health[target] < cfg.predator_kill_below)
+        bite = jnp.where(lethal, jnp.maximum(bite, state.health[target] + 1.0), bite)
     n_attacks = jnp.zeros(n).at[target].add(attack.astype(jnp.float32))
     predation = jnp.zeros(n).at[target].add(bite) + gored_dmg              # bitten, mauled, gored, trampled
     if cfg.body_parts:                                    # each bite lands on a part (throat, legs, ...)
@@ -2929,6 +2960,25 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
             .at[lrow_, large.pos[:, 1]].add(large_taken.astype(jnp.float32))
         sated = hunter & (kill_grid[prow, predators.pos[:, 1]] > 0)
         predators = predators._replace(rest=jnp.where(sated, SP["atk_rest"][psp].astype(jnp.int32), predators.rest))
+
+    # What each animal was seen doing this tick (cfg.show_behaviour): attacking (bit, mauled or gored someone,
+    # or took prey), coming at the nearest person, or moving away from people. Only the act shows: whether it
+    # is hungry, sated or angry stays hidden, so what an attack means is for the watchers to learn.
+    def shown_of(old, new, attacking):
+        if not cfg.show_behaviour:
+            return jnp.zeros_like(new.rest)
+        def nearest(a_):
+            d = _cheb(layered_pos(a_.pos, a_.below)[:, None, :], lpa[None, :, :])
+            return jnp.min(jnp.where(alive0[None, :], d, 10 ** 6), axis=1)
+        d0, d1 = nearest(old), nearest(new)
+        moving = jnp.where(d1 < d0, 2, jnp.where((d1 > d0) & (d0 <= cfg.view_radius + 2), 1, 0))
+        return jnp.where(new.alive, jnp.where(attacking, 3, moving), 0).astype(jnp.int32)
+    took = jnp.zeros((2 * g, g)).at[srow, small.pos[:, 1]].add(eaten_by_pred.astype(jnp.float32)) \
+        .at[lrow_, large.pos[:, 1]].add(large_taken.astype(jnp.float32))
+    pred_took = hunter & (took[prow, predators.pos[:, 1]] > 0)
+    small = small._replace(shown=shown_of(state.small, small, jnp.zeros_like(small.alive)))
+    large = large._replace(shown=shown_of(state.large, large, struck_back(large, back_l)))
+    predators = predators._replace(shown=shown_of(state.predators, predators, attack | pred_took | struck_back(predators, back_p)))
 
     # ---------------------------------------------------------- gathering (contested)
     gathering = a == GRASP
@@ -3040,6 +3090,14 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
     ate_cooked = (eaten > 0) & (hand0 == COOKED_MEAT)
     drinking = a == DRINK
     hydration = state.hydration + jnp.where(drinking, cfg.drink_value, 0.0)
+    if cfg.need_shock > 0:                # a bad day: sweat, a lost meal; so low needs are lived, not only avoided
+        k_w, k_s, k_v = jax.random.split(jax.random.fold_in(state.key, 9173), 3)
+        low = jax.random.uniform(k_v, (n,), minval=cfg.need_shock_low[0], maxval=cfg.need_shock_low[1])
+        hydration = jnp.where(jax.random.uniform(k_w, (n,)) < cfg.need_shock, jnp.minimum(hydration, low), hydration)
+        satiety = jnp.where(jax.random.uniform(k_s, (n,)) < cfg.need_shock, jnp.minimum(satiety, low), satiety)
+    # Forcing down food or water on a full need sickens: rest lost and some distress (cfg.overfull_cost)
+    overfull = cfg.overfull_cost * ((drinking & (state.hydration >= cfg.overfull_at))
+                                    | ((eaten > 0) & (state.satiety >= cfg.overfull_at))).astype(jnp.float32)
 
     # ---------------------------------------------------------- social primitives
     not_self = ~jnp.eye(n, dtype=bool)
@@ -3192,7 +3250,7 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
     rained_on = raining[pos_after[:, 0], pos_after[:, 1]] & (terr_here != CAVE) & alive0
     snow_here = snow[pos_after[:, 0], pos_after[:, 1]] * ~below_after
     load = (amb - cfg.comfort_temp) / cfg.temp_scale \
-        + jnp.where(resting & (amb < cfg.comfort_temp), cfg.rest_warmth, 0.0)   # curling up keeps heat in, only when cold
+        + jnp.where(still & (amb < cfg.comfort_temp), cfg.rest_warmth, 0.0)   # curling up keeps heat in, only when cold
     load = load + jnp.where(moving, 0.05, 0.0)               # activity produces heat
     if cfg.dynamic_weather:
         load = load - jnp.where(rained_on, cfg.rain_chill, 0.0) - cfg.snow_chill * snow_here
@@ -3227,7 +3285,7 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
     thirst = size_need * cfg.thirst_rate * jnp.where(weather == DROUGHT, cfg.drought_thirst_mult, 1.0) \
         * jnp.where(terr_here == DESERT, cfg.desert_thirst_mult if cfg.biomes else 1.0, 1.0) \
         * (1 + cfg.sweat_thirst_mult * jnp.maximum(body_temp - 0.2, 0.0))
-    rest_gain = jnp.where(resting, cfg.rest_recovery * jnp.where(night, cfg.night_rest_bonus, 1.0), 0.0)
+    rest_gain = jnp.where(still, cfg.rest_recovery * jnp.where(night, cfg.night_rest_bonus, 1.0), 0.0)
     # Sleep: deepens over unbroken ticks; deep sleep at night restores most
     sleep_depth = jnp.where(sleeping, state.sleep_depth + 1, 0)
     depth = jnp.minimum(sleep_depth, cfg.sleep_deep_ticks) / cfg.sleep_deep_ticks
@@ -3236,7 +3294,7 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
     sleepiness = jnp.where(sleeping, state.sleepiness - cfg.sleep_recovery * (0.5 + 0.5 * depth) * sleep_eff,
                            state.sleepiness + cfg.sleep_pressure * jnp.where(night, cfg.sleep_night_mult, 1.0))
     sleepiness = jnp.where(alive0, jnp.clip(sleepiness, 0.0, 1.0), state.sleepiness)
-    energy = state.energy + rest_gain - jnp.where(resting, 0.0, cfg.fatigue_rate * fx.get("fatigue", 1.0)) \
+    energy = state.energy + rest_gain - jnp.where(still, 0.0, cfg.fatigue_rate * fx.get("fatigue", 1.0)) \
         - move_energy * fx.get("walk_cost", 1.0) \
         - jnp.where(sick, cfg.disease_fatigue, 0.0) - cfg.stress_energy_cost * state.stress \
         - jnp.where(spoke_now, cfg.speak_cost, 0.0)
@@ -3257,7 +3315,7 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
     hydration = jnp.clip(hydration - thirst * (1 + carrying_child), 0.0, 1.0)
     if cfg.dynamic_weather:
         hydration = jnp.clip(hydration + jnp.where(rained_on, cfg.rain_drink, 0.0), 0.0, 1.0)   # catching rain
-    energy = jnp.clip(energy, 0.0, 1.0)
+    energy = jnp.clip(energy - overfull, 0.0, 1.0)
     # Nursing: a young child within 1 cell of its mother takes milk; she pays most of it
     if cfg.reproduction:
         mom = mom0                                       # caregiver_of: mother, or a wet nurse
@@ -3372,7 +3430,7 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
         + fx.get("stress_gain", 1.0) * cfg.dark_stress * dark_now * ~sleeping + urge_stress \
         + cfg.heartache_stress * state.heartache \
         - jnp.where(sleeping, cfg.sleep_stress_relief * depth, 0.0)
-    stress = jnp.clip(stress, 0.0, 1.0)
+    stress = jnp.clip(stress + overfull, 0.0, 1.0)
     pain_aversion = state.pain_aversion + geno.temperament_drift * cfg.trauma_rate * health_loss \
         - cfg.trauma_recovery * geno.temperament_drift * (state.pain_aversion - geno.pain_aversion)
     pain_aversion = jnp.clip(pain_aversion, 0.25, 4.0)
@@ -3423,7 +3481,8 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
         infant = alive0 & (state.mother >= 0) & (years < cfg.lactation_infertile_years)
         has_infant = jnp.zeros(n, bool).at[jnp.clip(state.mother, 0)].max(infant)
         fertile_f = female & alive & adult & (years < cfg.menopause_years) & (state.gestation == 0) & ~has_infant \
-            & (weight >= cfg.min_condition * bod["ideal_kg"]) & ~sick & (state.stress < cfg.stress_heal_block) \
+            & (weight >= cfg.min_condition * bod["ideal_kg"]) & ~sick \
+            & ((state.stress < cfg.stress_heal_block) if cfg.conception_stress_block else True) \
             & (fx.get("fertile", 1.0) > 0)
         fertile_m = ~female & alive & adult & ~sick & (fx.get("fertile", 1.0) > 0)
         partner = jnp.argmax(pair, axis=1)
@@ -3431,13 +3490,16 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
         u_con = jax.random.uniform(k_c, (n,))
         mated_f = jnp.any(pair, axis=1)
         could_conceive = mated_f & fertile_f & fertile_m[partner]
-        conceive = could_conceive & (u_con < cfg.conception_prob)
+        # Safer lives conceive more readily: stress (fear, hunger, pain, loneliness, darkness) lowers the chance
+        # but never takes it to zero, so a band under threat still has children (cfg.conception_stress_cut)
+        p_con = cfg.conception_prob * (1.0 - cfg.conception_stress_cut * jnp.clip(state.stress, 0.0, 1.0))
+        conceive = could_conceive & (u_con < p_con)
         # for a woman who mated and could not conceive: the first reason that applies (CONCEIVE_BLOCKS)
         block = jnp.select([~mated_f, ~adult, state.gestation > 0, has_infant, years >= cfg.menopause_years,
                             weight < cfg.min_condition * bod["ideal_kg"], sick, state.stress >= cfg.stress_heal_block,
                             fx.get("fertile", 1.0) <= 0, ~fertile_m[partner]],
                            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 0)
-        con_odds = {"conceive_p": jnp.where(could_conceive, cfg.conception_prob, 0.0), "conceive_draw": u_con,
+        con_odds = {"conceive_p": jnp.where(could_conceive, p_con, 0.0), "conceive_draw": u_con,
                     "conceive_block": jnp.where(mated_f & ~could_conceive, block, 0).astype(jnp.int32)}
         free = (~alive).sum() - (state.gestation > 0).sum()             # slots left for children
         could = conceive
@@ -3457,6 +3519,9 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
         fresh_i = jnp.exp(-state.habituation[..., HAB_INTIMACY] * 0.5 ** (1.0 / cfg.habituation_half_life))
         relief = cfg.intimacy_relief * geno.libido * (intimate * fresh_i).sum(1)
         stress = jnp.clip(stress - relief, 0.0, 1.0)
+        # Desire builds in adults and mating empties it (cfg.desire_weight: felt like a need)
+        built = jnp.where(alive0 & adult, state.desire + cfg.desire_rate * geno.libido, 0.0)
+        desire = jnp.where(mated | (cfg.desire_weight <= 0), 0.0, jnp.clip(built, 0.0, 1.0))
         gestation = jnp.where(conceive, 1, jnp.where((state.gestation > 0) & alive, state.gestation + 1, 0))
         birthing = alive & (state.gestation > 0) & (gestation >= int(cfg.gestation_years * tpy))
         risk = cfg.maternal_death * jnp.where(health < 0.5, 2.0, 1.0)
@@ -3475,6 +3540,7 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
     else:
         mated = conceive = birthing = no_room = same_sex_mated = jnp.zeros(n, bool)
         courting = state.courting
+        desire = state.desire
         intimate = jnp.zeros((n, n))
         gestation, father, fetus_r = state.gestation, state.father, state.fetus_r
         father_cond = state.father_cond
@@ -3888,7 +3954,7 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
     if cfg.reward_mode == "survival":
         reward, moral = _survival_reward(state, cfg, geno, alive0, alive, dead_now, similarity,
                                          health, satiety, hydration, energy, body_temp, stress, pain_aversion,
-                                         state.impression, new_impression, looks, sleepiness)
+                                         state.impression, new_impression, looks, sleepiness, desire)
     else:
         reward = (jnp.where(alive, cfg.alive_reward, 0.0)
                   - jnp.where(dead_now, cfg.death_penalty, 0.0)
@@ -3897,10 +3963,18 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
                   + cfg.touch_reward * geno.social_reward * feeling[:, HAB_TOUCH]
                   + moral)
     # Survival of one's genes: relatives' survival counts, weighted by relatedness (true kinship,
-    # seen or not). Mating is never rewarded in itself; children count once they are alive.
+    # seen or not). Mating is never rewarded in itself; children count from conception
+    # (cfg.unborn_count) or once they are alive.
     if cfg.reproduction and cfg.reward_mode == "survival":
         signal = jnp.where(alive0, jnp.where(alive, cfg.alive_reward, 0.0) - jnp.where(dead_now, cfg.death_penalty, 0.0), 0.0)
         genetic = jnp.where(alive0, (state.relatedness * ~jnp.eye(n, dtype=bool)) @ signal, 0.0)
+        if cfg.unborn_count:
+            # Row p of fetus_r is the child p carries. It lives while she is still pregnant or gives
+            # birth this tick (the newborn joins relatedness next tick); it dies with her otherwise.
+            lost = alive0 & (state.gestation > 0) & dead_now & ~birthing
+            carried = ((gestation > 0) & alive) | birthing
+            fetus_signal = jnp.where(carried, cfg.alive_reward, 0.0) - jnp.where(lost, cfg.death_penalty, 0.0)
+            genetic = genetic + jnp.where(alive0, fetus_r.T @ fetus_signal, 0.0)
         reward = reward + genetic
     else:
         genetic = jnp.zeros(n)
@@ -3979,7 +4053,8 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
         part_damage=jnp.where(alive0[:, None], part_damage, state.part_damage),
         held_by=jnp.where(alive0, tech["held_by"], -1), hold_grip=jnp.where(alive0, tech["hold_grip"], 0.0),
         off_balance=jnp.where(alive0, tech["off_balance"], 0), rot=rot,
-        sex=state.sex, existed=state.existed, gestation=gestation, courting=courting, father=father, mother=state.mother,
+        sex=state.sex, existed=state.existed, gestation=gestation, courting=courting,
+        last_outcome=jnp.where(alive, outcome, OUT_NONE).astype(jnp.int32), father=father, mother=state.mother,
         relatedness=state.relatedness, fetus_r=fetus_r, father_geno=father_geno, father_look=father_look,
         appearance=state.appearance, memory=memory, last_msg=heard_msg,
         under=state.under, under_water=state.under_water, under_kind=state.under_kind, spring=state.spring,
@@ -3987,7 +4062,7 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
         below=jnp.where(alive0, below_after, state.below),
         small=small, large=large, predators=predators,
         flora=flora, flora_patch=state.flora_patch, tree_kind=state.tree_kind, tree_age=tree_age,
-        foul=foul, urge=keep(urge, state.urge),
+        foul=foul, urge=keep(urge, state.urge), desire=keep(desire, state.desire),
         **_marks_with_surface(marks, mark_time, mark_kind, wood, stones, cfg),
     )
     if cfg.reproduction:

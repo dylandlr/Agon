@@ -17,4 +17,5 @@ cd "$SCRATCH/lifesim"
 export XLA_PYTHON_CLIENT_PREALLOCATE=false
 mkdir -p logs
 nvidia-smi
-python scripts/benchmark.py --preset ${PRESET:-society} --worlds 4 8 16 32 64 128 256 --target-agent-steps 1e8
+# WORLD_LIST="1 2 4" compares small world counts; a list that runs out of memory stops there
+python scripts/benchmark.py --preset ${PRESET:-society} --worlds ${WORLD_LIST:-4 8 16 32 64 128 256} --target-agent-steps 1e8

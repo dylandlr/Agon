@@ -78,7 +78,9 @@ def build_cfg(args, run: Path | None):
         if h.get("reproduction"):
             cfg = with_reproduction(cfg, n_founders=h.get("founders") or None)
         cfg = with_threats(cfg, food=h.get("food", 1.0), predators=h.get("predators", 1.0),
-                           disease=h.get("disease", 1.0), hazards=h.get("hazards", 1.0))
+                           disease=h.get("disease", 1.0), hazards=h.get("hazards", 1.0),
+                           predator_rest=h.get("predator_rest", 1.0), predator_kill_below=h.get("predator_kill_below", 0.0))
+        cfg = dataclasses.replace(cfg, overfull_cost=h.get("overfull_cost", 0.0), need_shock=h.get("need_shock", 0.0))
         return with_tick_minutes(cfg, h.get("tick_minutes", 30.0)), h
     cfg = EnvConfig(grid_size=args.grid, n_agents=args.agents, skills=True)
     cfg = living_world(cfg, underground=args.underground, excretion=True)

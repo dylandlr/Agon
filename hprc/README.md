@@ -43,16 +43,13 @@ The last line of `logs/lifesim-bench-<job>.out` reads like
 `RECOMMENDED: --worlds 128 (... agent-steps/s ...)`. Use that number as `WORLDS` below. Benchmark
 each preset you will use: memory per world differs.
 
-## 4. Validation (4 tasks), then the gate
+## 4. Validation (one array task per design), then the gate
 
-    sbatch --export=ALL,PRESET=society30,WORLDS=128 hprc/validate.slurm
+    sbatch --export=ALL,PRESET=society30,WORLDS=4 --array=0,9,10,11 hprc/validate.slurm
 
-This trains four versions, 100M agent-steps each by default (`STEPS=2e8` for more), then lives
-each for 400 days in a continuous world:
-- `caveman`: the preset;
-- `caveman_no_sleep_learning`: learning does not wait for sleep;
-- `blank`: no given skills;
-- `caveman_no_world_model`.
+Each array task trains one design of `experiment.py validate`, 100M agent-steps by default (`STEPS=2e8` for
+more), then lives it in a continuous world. The list is at the top of `hprc/validate.slurm`. On `society30`, 4
+worlds fit an A100 (8 ran out of memory), so the benchmark can be skipped. About 6 h and 480 SUs per design.
 
 Watch progress with `tail -f logs/lifesim-validate-<job>_0.out`. When all four finish:
 

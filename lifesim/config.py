@@ -132,8 +132,31 @@ class EnvConfig:
     mating_acts_per_day: float = 1.0
     mate_window: int = 4               # ticks a choice to mate stays open for a partner (1: same tick only)
     min_condition: float = 0.85        # a woman thinner than this share of ideal weight does not conceive
+    # Stress (fear, hunger, pain, loneliness, darkness) lowers the chance of conceiving: the chance is
+    # conception_prob x (1 - conception_stress_cut x stress), so at the most stress it is a quarter, never zero.
+    # conception_stress_block restores the old rule (no conception at all at stress_heal_block or above).
+    conception_stress_cut: float = 0.75
+    conception_stress_block: bool = False
+    # Offering to mate is waiting beside someone: the body rests as it does standing still. Off, an
+    # unanswered offer costs energy like work, and trained agents stopped offering (the old rule).
+    offer_rests: bool = True
+    # Desire (with reproduction): a drive like hunger. It builds in adults by desire_rate x libido a tick (full
+    # in about 2 days at 30-minute ticks) and mating empties it. Unmet, it is felt (desire_weight in felt
+    # well-being), so relief is felt at the moment of mating. Felt well-being enters the reward only as
+    # potential-based shaping, so this guides learning without changing what is best: children still count
+    # only through kin survival. Without it a mating paid about 0.03 (the chance of a child), and trained bands
+    # mated once per couple per biological year. 0 turns it off.
+    # Off by default: in the arena A/B (Dec 2026) it sped early mating (22 vs 1 per 1,000 ticks at update 100) but
+    # mating then faded to 2-3 per 1,000, while every run without it climbed to 15-25 by update 1,200.
+    desire_rate: float = 0.01
+    desire_weight: float = 0.0
     gestation_years: float = 0.75
     pregnancy_need: float = 0.3        # extra food and water while pregnant (share of normal)
+    # The unborn count among one's genes (reward_mode "survival"): from conception the child's
+    # survival counts for its kin (fetus_r: the mother and father about 0.5) as a born child's does,
+    # and its loss with its mother costs as a death. Off, a child counts only once born, about 1,440
+    # ticks after mating on society30: weighted 0.997^1440 = 1.3%, and trained bands never mated.
+    unborn_count: bool = True
     maternal_death: float = 0.01       # risk of dying in childbirth, doubled if health < 0.5
     infant_years: float = 1.0          # cannot walk or forage
     mutation_rate: float = 0.01        # chance per trait per birth of a de novo mutation
@@ -377,6 +400,10 @@ class EnvConfig:
     predator_attack_damage: float = 0.12
     predator_attack_injury: float = 0.15
     predator_rest_ticks: int = 150   # after an attack the predator stops hunting
+    # An ambusher's strike (big cat, crocodile) on someone whose health is already under this kills
+    # outright: a wounded person caught from cover gets no second chance. 0 = off (as designed: every
+    # bite is 12-25% of health, then 3-6 days before the predator hunts again).
+    predator_kill_below: float = 0.0
     predator_prey_kill_prob: float = 0.2
     predator_large_kill_prob: float = 0.03   # per tick per able predator on a large animal's cell
     animal_hp_regen: float = 0.02
@@ -641,6 +668,18 @@ class EnvConfig:
     # need_weight * (1 - deficit ** need_curve) to felt well-being.
     need_weight: float = 0.6
     need_curve: float = 2.0
+    # Eating or drinking with that need already at overfull_at or above costs this much energy and adds
+    # this much stress. 0 = off (acting on a full need costs only the tick, so a fixed routine of drinking
+    # all day is never punished). A cost in the world, not a reward: survival stays the only reward.
+    overfull_cost: float = 0.0
+    overfull_at: float = 0.9
+    # Animals' behaviour is seen (env.SHOWN_NAMES: moving away, coming at someone, attacking), as their looks are:
+    # watchers can learn which kinds attack from seeing it, without being bitten. Never intent (hunger, anger).
+    show_behaviour: bool = True
+    # Chance per tick, per need and per agent, that a need falls to a level in need_shock_low. 0 = off. With
+    # free water a fixed routine keeps needs full, so a low need is almost never lived and never learned.
+    need_shock: float = 0.0
+    need_shock_low: tuple = (0.05, 0.4)
     habituation_half_life: int = 48  # ticks for a repeated feeling to recover half its strength (1 day)
     gift_window: int = 20            # dropped food taken by someone else within this many ticks is a gift
     revenge_reward: float = 0.05     # per strike on someone who has struck oneself
@@ -808,7 +847,7 @@ _PER_TICK_AMOUNT = (       # added or lost per tick: x k
     "sleep_pressure", "sleep_recovery", "sleep_energy", "sleep_stress_relief", "sleep_debt_stress",
     "attach_warmth", "attach_company", "attach_coparent", "attach_nurse", "attach_shared_threat",
     "attach_absence", "attach_calm", "dark_stress", "guano_rate", "evaporation", "rain_use", "rain_drink",
-    "snow_rate", "snow_melt", "move_cost", "graze_small", "graze_large", "graze_starve", "predator_starve", "urge_rate", "urge_stress",
+    "snow_rate", "snow_melt", "overfull_cost", "need_shock", "desire_rate", "move_cost", "graze_small", "graze_large", "graze_starve", "predator_starve", "urge_rate", "urge_stress",
     "heartache_stress", "tame_feed", "tame_company")
 _PER_TICK_CHANCE = (       # a chance each tick: 1 - (1 - p) ** k
     "contact_infection", "mosquito_infection", "spread_prob", "lightning_prob", "predator_prey_kill_prob",

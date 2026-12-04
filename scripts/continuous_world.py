@@ -493,7 +493,10 @@ def main():
     else:
         env_cfg = with_time_scale(env_cfg, hist.get("days_per_year", 40), hist.get("days_per_bio_year", 1.0))
     env_cfg = with_threats(env_cfg, predators=hist.get("predators", 1.0), disease=hist.get("disease", 1.0),
-                           hazards=hist.get("hazards", 1.0))
+                           hazards=hist.get("hazards", 1.0), predator_rest=hist.get("predator_rest", 1.0),
+                           predator_kill_below=hist.get("predator_kill_below", 0.0))
+    import dataclasses
+    env_cfg = dataclasses.replace(env_cfg, overfull_cost=hist.get("overfull_cost", 0.0), need_shock=hist.get("need_shock", 0.0))
     env_cfg = with_tick_minutes(env_cfg, hist.get("tick_minutes", 30.0))
     if args.learn_every is None:
         args.learn_every = 2 * env_cfg.day_length if env_cfg.tick_minutes >= 30 else int(hist.get("steps", 192))
@@ -595,7 +598,7 @@ def main():
             Population(state.genotype, state.appearance), memory)
         learn_log["updates"] += 1
         for name, v in met.items():
-            learn_log[name] += float(jnp.mean(v))     # clip_fraction and approx_kl come per output (a vector)
+            learn_log[name] += float(v)
         return params, opt_state, key, memory
 
     can_grow = bool(env_cfg.reproduction) and not args.no_grow

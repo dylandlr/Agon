@@ -33,6 +33,8 @@ def main():
     ap.add_argument("--grid", type=int, default=64)
     ap.add_argument("--encoder", choices=["conv", "mlp"], default="conv")
     ap.add_argument("--world-model", action=argparse.BooleanOptionalAction, default=False)
+    ap.add_argument("--agent-chunk", type=int, default=0,
+                    help="agents per chunk in the update: the same gradients with less memory, but slower (0: all at once)")
     ap.add_argument("--updates", type=int, default=5)
     ap.add_argument("--target-agent-steps", type=float, default=5e7)
     ap.add_argument("--su-per-hour", type=float, default=80.0,
@@ -72,7 +74,7 @@ def run_one(env_cfg, args, worlds):
     cfg = MAConfig(num_worlds=worlds, num_steps=args.steps, total_ticks=10 ** 9,
                    encoder=args.encoder, num_minibatches=min(4, worlds), world_model=args.world_model,
                    day_ticks=env_cfg.day_length, tick_scale=env_cfg.tick_minutes / 30.0,
-                   memory_span=env_cfg.day_length)
+                   memory_span=env_cfg.day_length, agent_chunk=args.agent_chunk)
     _, init, update = make_train(env_cfg, cfg)
     runner, pop = init(jax.random.PRNGKey(0))
     t = time.time()

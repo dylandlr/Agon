@@ -42,10 +42,12 @@ class MAConfig:
     gae_lambda: float = 0.95
     clip_eps: float = 0.2
     ent_coef: float = 0.005
-    # An entropy floor (0 = off): the entropy bonus grows as a policy's entropy falls under the
-    # target and shrinks above it, coef = ent_coef * exp(gain * (target - entropy)), per agent and
-    # step. The validate run collapsed to 0.07 nats (of 4.4 possible) a sixth of the way in and
-    # learned nothing after; a floor keeps each brain trying things without making it dither.
+    # An entropy floor (0 = off): the entropy bonus grows as an agent's mean entropy over the update
+    # falls under the target, coef = ent_coef * exp(gain * max(0, target - entropy)), one coef per
+    # agent; above the target it is plain ent_coef (never smaller: a floor, not a ceiling). The
+    # validate run logged 0.07 nats, but that figure was averaged over every slot (empty ones as
+    # 0): per living agent it was ~1.3 nats of the ~2 the legal acts allow (entropy_share), so a
+    # target must be set against entropy_share's scale, not 0.4 of ln 84.
     entropy_target: float = 0.0
     entropy_gain: float = 10.0
     entropy_boost_max: float = 4.0   # the bonus is at most ent_coef * exp(this) (log units); 4 = 55x
@@ -639,8 +641,12 @@ def make_train(env_cfg: EnvConfig, cfg: MAConfig):
             speaks = jax.lax.stop_gradient(1.0 - jnp.exp(ls[..., 0, 0]))                # chance the first is not silence
             ent_said = (h_sym[..., 0] + speaks * h_sym[..., 1:L].sum(-1)) * said[..., 0]
             ent_written = (h_sym[..., L:] * written).sum(-1)
-            if cfg.entropy_target > 0:          # the floor: a bigger bonus the further under the target
-                ec = cfg.ent_coef * jnp.exp(jnp.clip(cfg.entropy_gain * (cfg.entropy_target - jax.lax.stop_gradient(ent)), -4.0, cfg.entropy_boost_max))
+            if cfg.entropy_target > 0:          # the floor: a bigger bonus the further the agent's mean is under the target
+                # The agent's mean, not each step's: steps with few legal acts or a sure choice sit under any
+                # target and would soak up the whole boost. Clipped at 0 below: above the target the bonus is
+                # the plain one, so a floored run is the baseline until entropy actually falls under it
+                ent_mean = jax.lax.stop_gradient((ent * w).sum() / jnp.maximum(w.sum(), 1e-8))
+                ec = cfg.ent_coef * jnp.exp(jnp.clip(cfg.entropy_gain * (cfg.entropy_target - ent_mean), 0.0, cfg.entropy_boost_max))
             else:
                 ec = cfg.ent_coef + 0.0 * ent
             per_step = pg + cfg.vf_coef * vf - ec * (ent + ent_aim) \
@@ -670,10 +676,18 @@ def make_train(env_cfg: EnvConfig, cfg: MAConfig):
                 loss = loss + cfg.wm_coef * (wm[0] + wm[1] + wm[2])
             ret = retention(p, rs)
             loss = loss + cfg.retention_coef * ret
-            # entropy and its bonus are logged as the mean over the steps that were learned (w), not over the new
-            # steps (denom): w carries the share learned after sleep, so dividing by denom under-reported both
-            # by that share (about a tenth). The loss still divides by denom on purpose (see above).
-            return loss, ((ent * w).sum() / wsum, imit, wm, ret, clipfrac, approx_kl, (ec * w).sum() / wsum)
+            # Logged entropy and bonus: this agent's own weighted mean, and whether it lived this update
+            # (normalised by denom and averaged over every slot, empty slots read as 0: ~10x too low)
+            wsum_log = jnp.maximum(w.sum(), 1e-8)
+            lived = (w.sum() > 0).astype(jnp.float32)
+            # Entropy as a share of the most the legal acts allow (ln n_legal, ~2 nats on average, not
+            # ln 84): asleep or hurt, few acts are open and the raw nats fall whatever the policy does
+            n_legal = tr.mask.sum(-1).astype(jnp.float32)
+            choice = (n_legal > 1).astype(jnp.float32) * w
+            share = jnp.where(n_legal > 1, ent / jnp.log(jnp.maximum(n_legal, 2.0)), 0.0)
+            ent_share = (share * choice).sum() / jnp.maximum(choice.sum(), 1e-8)
+            return loss, ((ent * w).sum() / wsum_log, imit, wm, ret, clipfrac, approx_kl, (ec * w).sum() / wsum_log, lived,
+                          ent_share)
 
         def total_loss(params, ic, tr, adv, tg, d_obs, d_act, d_mask, d_msg, d_w):
             # Agent axis is 0 for params/ic/genes/the store, 1 for (T, N, B, ...) data
@@ -681,13 +695,14 @@ def make_train(env_cfg: EnvConfig, cfg: MAConfig):
                 lead = lambda x: jnp.moveaxis(x, 1, 0)
                 xs = (params, ic) + tuple(jax.tree_util.tree_map(lead, v)
                                           for v in (tr, adv, tg, d_obs, d_act, d_mask, d_msg, d_w)) + (social_w, res)
-                losses, (ents, imits, wm, ret, cf, kl, ecs) = jax.lax.map(lambda a: jax.checkpoint(agent_loss)(*a), xs,
-                                                                     batch_size=cfg.agent_chunk)
+                losses, (ents, imits, wm, ret, cf, kl, ecs, lived, shares) = jax.lax.map(
+                    lambda a: jax.checkpoint(agent_loss)(*a), xs, batch_size=cfg.agent_chunk)
             else:
-                losses, (ents, imits, wm, ret, cf, kl, ecs) = jax.vmap(agent_loss, in_axes=(0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0))(
+                losses, (ents, imits, wm, ret, cf, kl, ecs, lived, shares) = jax.vmap(agent_loss, in_axes=(0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0))(
                     params, ic, tr, adv, tg, d_obs, d_act, d_mask, d_msg, d_w, social_w, res)
-            return losses.sum(), (ents.mean(), imits.mean(), tuple(x.mean() for x in wm), ret.mean(),
-                                  cf.mean(0), kl.mean(0), ecs.mean())
+            over_lived = lambda x: (x * lived).sum() / jnp.maximum(lived.sum(), 1.0)    # the agents who lived, not every slot
+            return losses.sum(), (over_lived(ents), imits.mean(), tuple(x.mean() for x in wm), ret.mean(),
+                                  cf.mean(0), kl.mean(0), over_lived(ecs), over_lived(shares))
 
         lrs = lrs_of(pop)
 
@@ -761,7 +776,8 @@ def make_train(env_cfg: EnvConfig, cfg: MAConfig):
             (params, opt_state, key), ents = jax.lax.scan(epoch, (params, opt_state, key), None,
                                                           cfg.update_epochs)
         fin = finalized.astype(jnp.float32) * valid_f
-        metrics = {"entropy": ents[0].mean(), "entropy_coef": ents[6].mean(), "imitation_loss": ents[1].mean(),
+        metrics = {"entropy": ents[0].mean(), "entropy_coef": ents[6].mean(), "entropy_share": ents[7].mean(),
+                   "imitation_loss": ents[1].mean(),
                    "watched_fraction": (demo_w > 0).mean(),
                    # Of the steps whose fate was settled this update, the share learned (the rest
                    # was forgotten for want of sleep); and the share of new steps still waiting
