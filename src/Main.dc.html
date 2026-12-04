@@ -6131,10 +6131,10 @@ class Component extends DCLogic {
     };
     const eatFx = (a, k) => { langExp(a, 'food:' + k); const fx = KFX[k]; if (!fx) return; if (fx.hyd) a.hyd = Math.min(1, a.hyd + fx.hyd); if (fx.ene) a.ene = Math.min(1, a.ene + fx.ene); if (fx.warm) a.temp = Math.min(1, (a.temp || 0) + fx.warm); };
     const herbsFor = (a) => bushes.filter((b) => KIND[b.k || 'berry'].heal && b.food >= 1 && (!s.fog || knw(a).get(key(b.x, b.y))));
-    // midden (opt-in AGON_P.midden): seeds from plant food eaten at camp end up on the scrap heap 2-6 tiles from the hearth and some
+    // midden (default; AGON_P.noMidden opts out): seeds from plant food eaten at camp end up on the scrap heap 2-6 tiles from the hearth and some
     // come up as new food plants (empty at first, growing like any bush; at most 14). Colonists who pass a fresh sprout notice it,
     // and enough of that noticing is one road to cultivation (the dump-heap origin of farming). Food also ends up nearer camp.
-    const MIDDEN = !!(window.AGON_P || {}).midden;
+    const MIDDEN = !(window.AGON_P || {}).noMidden;   // default since Dyl's call; AGON_P.noMidden opts out
     const midSeed = (a, k) => { if (!MIDDEN || a.fac || !k || k === 'meat' || !KIND[k] || KIND[k].tox || KIND[k].heal || !inCamp(a.x, a.y) || r() >= 0.04) return;
       if (bushes.filter((b) => b.mid).length >= 14) return; const [hx, hy] = HEARTH;
       for (let n = 0; n < 12; n++) { const x = hx + Math.floor(r() * 13) - 6, y = hy + Math.floor(r() * 13) - 6, kk = key(x, y), d = Math.max(Math.abs(x - hx), Math.abs(y - hy)), t = this.E.terAt(x, y);
@@ -6667,9 +6667,9 @@ class Component extends DCLogic {
       // butchering at the table: the carried carcass becomes meat in the store (and hides, bone, sinew on the shelves)
       const butcher = (a) => { const cc = a.carry, Y = YIELD[cc.k] || {}, mu = Math.max(0, Math.round(cc.meat * (1 - Math.min(1, cc.sp || 0)))); store.food += mu; (window.__FF && (window.__FF.butchered = (window.__FF.butchered || 0) + (mu))); (window.__FF && (window.__FF.butchLost = (window.__FF.butchLost || 0) + (cc.meat - mu))); if (mu > 0) store.lk = 'meat'; a.rw = (a.rw || 0) + 0.15 * mu; for (const mk of Object.keys(Y)) store.mats[mk] = (store.mats[mk] || 0) + Y[mk]; a.work.haul += 2; a.carry = null; log.push({ t: tick, text: a.id + ' butchers the ' + ANK[cc.k].toLowerCase() + ' at camp: ' + mu + ' meat' + (mu < cc.meat ? ' (' + (cc.meat - mu) + ' already off)' : '') + (Object.keys(Y).length ? ', ' + Object.keys(Y).join(' and ') : ''), kind: 'info' }); };
       // huntHome / focus: whoever reaches the table with a carcass sets it down there, whatever else they are about to do
-      if (((window.AGON_P || {}).huntHome || (window.AGON_P || {}).focus) && a.carry && !a.fac && TABLE.some(([tx, ty]) => cheb(a, { x: tx, y: ty }) <= 1)) butcher(a);
+      if ((!(window.AGON_P || {}).noHuntHome || (window.AGON_P || {}).focus) && a.carry && !a.fac && TABLE.some(([tx, ty]) => cheb(a, { x: tx, y: ty }) <= 1)) butcher(a);
       // a carcass gone fully off is not worth carrying
-      if (((window.AGON_P || {}).huntHome || (window.AGON_P || {}).focus) && a.carry && (a.carry.sp || 0) >= 1) { log.push({ t: tick, text: a.id + ' drops a ' + ANK[a.carry.k].toLowerCase() + ' carcass that has gone off', kind: 'info' }); a.carry = null; }
+      if ((!(window.AGON_P || {}).noHuntHome || (window.AGON_P || {}).focus) && a.carry && (a.carry.sp || 0) >= 1) { log.push({ t: tick, text: a.id + ' drops a ' + ANK[a.carry.k].toLowerCase() + ' carcass that has gone off', kind: 'info' }); a.carry = null; }
       // focus (opt-in AGON_P.focus; Dyl: "allows agents to focus on specific tasks and not get distracted"): a colonist committed to
       // a task (carrying a kill home, taking a full pack to the store) sees it through; mild hunger, thirst and tiredness do not pull
       // them off. Only a need below their own urgent line does, and that line drops as the focus gene rises (focus 0.4: 0.24,
@@ -6680,8 +6680,11 @@ class Component extends DCLogic {
       let focusG = null;
       if ((window.AGON_P || {}).focus && !a.fac && a.build !== 'child' && !ordr) {
         const task = a.carry ? 'haul' : (a.inv.berries >= 3 && store.food < storeCapN && a.fcT > tick ? 'haul' : null);
-        if (task) { const fc = Math.max(0.4, Math.min(2, (a.g || {}).focus || 1)), crit = 0.2 - 0.06 * (fc - 1);
-          if (a.sat > crit && a.hyd > crit && a.ene > crit && !(a.temp < -0.6)) { focusG = task; needE = false; needD = false; a.eatM = false; a.drM = false; a.slpM = false; if (!a.focLog || a.focLog < tick - 100) { a.focLog = tick; if (a.carry) a.mind = (a.mind || []).concat({ t: tick, k: 2, text: 'Get this home first. I can eat after.' }).slice(-12); } } }
+        // focus is resistance to distraction, not neglect: a need that can be met without leaving the task is still met (food in the
+        // pack is eaten; at water a drink is taken), a tired colonist still sleeps at night, and cold that already hurts ends it.
+        const inPlace = (needE && a.inv.berries > 0 && a.sat < 0.45) || (needD && waterAdj(a.x, a.y)), nightTired = night && a.ene < 0.45;
+        if (task && !inPlace && !nightTired && !(a.temp < -0.3)) { const fc = Math.max(0.4, Math.min(2, (a.g || {}).focus || 1)), crit = 0.2 - 0.06 * (fc - 1);
+          if (a.sat > crit && a.hyd > crit && a.ene > crit) { focusG = task; needE = false; needD = false; a.eatM = false; a.drM = false; a.slpM = false; if (!a.focLog || a.focLog < tick - 100) { a.focLog = tick; if (a.carry) a.mind = (a.mind || []).concat({ t: tick, k: 2, text: 'Get this home first. I can eat after.' }).slice(-12); } } }
       }
       const homeOK = !a.fac && this.E.CAMPON.shelter && FLOORS.size > 0, rulesBusy = !!a.slpM || ((CAVES.length > 0 || homeOK) && (wthNow === 'storm' || (wthNow === 'cold snap' && a.temp < -0.3)));
       const clothNeed = !a.fac && !a.gear.clothing && tick >= 60 && a.sat > 0.4 && a.hyd > 0.35 && !a.slpM, farmNow = !(window.AGON_P || {}).noFarmShift && !a.fac && !clothNeed && a.sat > 0.15 && a.hyd > 0.25 && ((parseInt(a.id.slice(1), 10) || 0) + Math.floor(tick / 40)) % 4 === 0 && (plots.some((q) => q.g >= 1) || (Math.floor(tick / 500) % 4 !== 3 && plots.some((q) => q.g < 0))), reflexNow = (((needD || needE) && !clothNeed) && !farmNow) || rulesBusy, lrnV = s.learn && !a.fac && !G0 ? learnStep(a, reflexNow, pickWork) : null;
@@ -6885,10 +6888,10 @@ class Component extends DCLogic {
             if (r() >= ch) { a.strikeMiss = (a.strikeMiss || 0) + 1; if (a.strikeMiss >= 8 && a.sat < 0.4) { a.huntBan = tick + 50; a.strikeMiss = 0; } }
             if (r() < ch) {
               a.work.hunt += 1; apprShare(a, 'hunt'); apprLearn(a, 'hunt'); prey.dead = true; prey.dt = tick; at.delete(key(prey.x, prey.y)); a.sat = Math.min(1, a.sat + 0.45); act = 'eat'; a.bub = 'eat'; a.bubT = 2;
-              // huntHome (opt-in AGON_P.huntHome): the hunter eats at the kill, then shoulders what is left and carries it home to the
+              // huntHome (default; AGON_P.noHuntHome opts out): the hunter eats at the kill, then shoulders what is left and carries it home to the
               // table, where butchering puts it in the store for everyone. Left lying, a carcass waited for whoever next chose hauling,
               // and most went to scavengers and rot (temperate 21, a summer: 120 meat killed, 3 reached the store).
-              const HH = (window.AGON_P || {}).huntHome && !a.fac && !a.carry && (MEAT[prey.k] || 1) >= 2;
+              const HH = !(window.AGON_P || {}).noHuntHome && !a.fac && !a.carry && (MEAT[prey.k] || 1) >= 2;
               if (HH) { a.carry = { x: prey.x, y: prey.y, k: prey.k, meat: (MEAT[prey.k] || 1) - 1, dt: tick, by: a.id }; (window.__FF && (window.__FF.carried = (window.__FF.carried || 0) + 1)); }
               else carc.push(window.__FF ? { x: prey.x, y: prey.y, k: prey.k, meat: MEAT[prey.k] || 1, dt: tick, by: a.id } : { x: prey.x, y: prey.y, k: prey.k, meat: MEAT[prey.k] || 1, dt: tick }); (window.__FF && (window.__FF.kills = (window.__FF.kills || 0) + (1))); (window.__FF && (window.__FF.killMeat = (window.__FF.killMeat || 0) + (MEAT[prey.k] || 1))); 
               langExp(a, 'beast:' + prey.k); huntLearn(a, prey.k); log.push({ t: tick, text: a.id + ' kills a ' + ANK[prey.k].toLowerCase() + (w ? ' with a ' + w.label.toLowerCase() : '') + (a.carry && a.carry.dt === tick ? ' and carries it home' : ' (carcass left to haul)'), kind: 'info' });
