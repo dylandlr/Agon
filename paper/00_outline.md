@@ -211,3 +211,7 @@ I think that is just fine as long as we are clear about the differences and why 
 - [ ] Trimming pass: target is flexible (12 not a hard cap; 15–20 likely with Dylan's §6).
 - [ ] §7: one line on the utilitarian reading (α = 1 is average utilitarianism; it did worse by its
       own measure, a learning result, not an ethical one), next to the credit-assignment reading.
+- [ ] Trim §2 first (target ~1.5 pages, from ~750 words to ~550). In §2.2 keep Peysakhovich & Lerer
+      (same formula) and McKee et al. (lazy agents); cut Hughes and Jaques to one clause; the critic
+      explained-variance sentence moves to §5.4 or goes. In §2.1, Neural MMO and Melting Pot can
+      each shrink to one sentence.

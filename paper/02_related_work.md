@@ -53,7 +53,7 @@ cooperative setting where IPPO and parameter sharing were validated.
 
 Sunehag et al. (2018) name two failure modes of learning from a team reward: a "lazy" agent whose
 exploration would lower the team's return, and spurious reward signals that come from teammates'
-behaviour the agent cannot observe. Our α = 1 runs are the second case: local critics trained on a
+behavior the agent cannot observe. Our α = 1 runs are the second case: local critics trained on a
 group mean. Foerster et al. (2018) address it for actor-critic methods with a centralized critic and a
 counterfactual advantage that isolates each agent's contribution. We did not implement either; they
 frame our reading of the α = 1 result (Section 5.4) and the centralized critic we propose as the
