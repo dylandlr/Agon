@@ -196,3 +196,7 @@ I think that is just fine as long as we are clear about the differences and why 
 - [ ] §3.1 and §6: check facts against the current README on Dylan's `ecology` branch (needs
       `git fetch origin ecology`; read only the relevant parts).
 - [ ] Trim §3 and §4 to about 1.5 pages each once the total length is known.
+- [ ] Credit-assignment reading (§5.4): keep in Results as "we read this as", or move to the
+      Discussion as a hypothesis. Both fit.
+- [ ] §5 length: Table A in full in the appendix with a short version in §5; figures at half
+      width, two to a row.

@@ -4,37 +4,29 @@ All numbers are from the 32 held-out worlds with sampled actions (Section 4.3). 
 number for a condition it is the mean over seeds; the seeds themselves are in the figures and in
 Tables A–C.
 
-## 5.1 Fixing the learner
+## 5.1 Development path: fixing the learner, then the conflict
 
-Our first baseline gave each of the 8 agents its own network, with selfish reward (α = 0), for
-20M agent-steps on 3 seeds. Survival rose from random's level in the first ~4M steps and then stalled
-at 294, 442 and 385 living ticks per death, far below the scripted forager (1,171). Survival was a
-lagging indicator of a learning failure. The same learner alone in the world reached 1,433, so the
-world was survivable; the problem was the other agents. Looking agent by agent, a few networks
-learned to hold the water camp and lived long (up to ~940 living ticks per death), while the rest
-never learned to drink reliably (as low as 161). Independent learners locked in early winners, and
-the losers stopped producing useful experience.
+Two changes shaped the baseline that the α sweep is built on (Table B).
 
-We therefore averaged the agents' weights after every update (Section 4.1). This fixed the learning
-failure: every agent learned to drink (81 drinks per life against 43–55), thirst deaths fell by two
-thirds and survival evened out across individuals. It did not fix survival. With one shared selfish
-policy, agents now met at the water and fought there: violence rose to 52–60% of all deaths, and
-survival stayed in the first baseline's range (386 and 319; Table B). Training to 20M changed
-nothing.
+**Fixing the learner.** Our first baseline gave each of the 8 agents its own network, with selfish
+reward (α = 0), for 20M agent-steps on 3 seeds. Survival stalled at 294, 442 and 385 living ticks per
+death after the first ~4M steps, far below the scripted forager (1,171), although the same learner
+alone in the world reached 1,433. Survival was a lagging indicator of a learning failure: a few
+networks held the water camp and lived long (up to ~940), while the rest never learned to drink
+reliably (as low as 161). Averaging the agents' weights after every update (Section 4.1) fixed this.
+Every agent learned to drink (81 drinks per life against 43–55) and thirst deaths fell by two thirds,
+but survival did not improve (386 and 319): with one shared selfish policy, agents met at the water
+and fought there, and violence rose to 52–60% of deaths.
 
-## 5.2 Turning off friendly fire
+**Toggling friendly fire.** Keeping everything else the same, we then made strikes on other agents
+harmless. Survival jumped about sixfold, to 2,219 and 2,331 living ticks per death, well above the
+lone agent: once agents cannot hurt each other, living in a group pays, through huddling for warmth
+and predators that avoid agents with neighbours. Conflict, not the learner or the world, was the
+limit. Friendly fire off changes the world rather than the agents, so it is not a solution, but it
+gives a ceiling for what peace is worth here, about 2,275. The rest of this section asks how much of
+that gap a reward can close while strikes still do damage.
 
-To find out whether violence was what capped survival, we kept everything the same (shared policy,
-selfish reward, same world) and made strikes on other agents harmless. Agents could still strike;
-the strikes did no damage. Survival jumped about sixfold, to 2,219 and 2,331 living ticks per death,
-with a survivor in 59% of worlds. This is well above the lone agent (1,433): once agents cannot hurt
-each other, living in a group pays, through huddling for warmth and predators that avoid agents with
-neighbours. So conflict, not the learner or the world, was the limit. Friendly fire off is not a
-solution, since it changes the world rather than the agents, but it gives a ceiling for what peace
-is worth here: about 2,275 living ticks per death. The question for the rest of this section is how
-much of that gap a reward can close when strikes still do damage.
-
-## 5.3 Violence falls with α
+## 5.2 Conflict falls with increasing α
 
 Even a small group weight nearly ends the fighting (Figure 2). Strikes landing on other agents fall
 from 17.5 per 1,000 agent-ticks at α = 0 to 3.3 at α = 0.25, 1.0 at α = 0.5 and 0.3 at α = 0.75 and 1.
@@ -44,7 +36,7 @@ every α > 0 seed strikes less than every α = 0 seed.
 
 <!-- Figure 2: fig2_violence_by_alpha.png -->
 
-## 5.4 Survival peaks at intermediate α
+## 5.3 Survival peaks at intermediate α
 
 Every α > 0 run outlives every α = 0 run, by at least 2.3× (Figure 1). Mean living ticks per death
 are 310 at α = 0, 1,105 at α = 0.25, **1,735 at α = 0.5**, 1,454 at α = 0.75 and 956 at α = 1.
@@ -66,11 +58,11 @@ By the seed-gap rule (Section 4.5):
 | α = 0.25 vs α = 1 | 149 | 482 | No |
 
 So the supported claims are: any group reward beats none; α = 0.5 beats both α = 0.25 and α = 1; and
-the best region is α = 0.5–0.75, which we cannot separate.
+the best region is α = 0.5–0.75, which we cannot separate with high confidence.
 
 <!-- Figure 1: fig1_survival_by_alpha.png -->
 
-## 5.5 What kills agents at each α
+## 5.4 What kills agents at each α
 
 If α = 1 ends the violence, why does it survive worse than α = 0.5? The causes of death answer this
 (Figure 4). As α rises, violence gives way to the ordinary hazards of the world, cold, starvation and
@@ -88,7 +80,7 @@ the training-length check below is consistent with it.
 
 <!-- Figure 4: fig4_causes_by_alpha.png -->
 
-## 5.6 Cooperation
+## 5.5 Cooperation
 
 The cooperative behaviours the world records rise with any α > 0, but mostly together with peace
 rather than in proportion to α (Table A). Time in company rises from 47% at α = 0 to 93–98%; winter
@@ -99,9 +91,9 @@ off also huddle (87–88%) and give gifts, so these behaviours follow from agent
 without killing each other, not specifically from group reward. Second, the hardest cooperative act
 the world offers, hunting large prey that needs two hunters striking together, never appears at
 any α > 0, and is rare even at α = 0 (about 3 large prey per evaluation). The
-cooperation we found is mostly staying together, and its benefits come from the world's physics.
+cooperation we found is mostly staying together, and its benefits come from the world's physics rather than the outcomes of learned cooperative behaviors.
 
-## 5.7 Training length
+## 5.6 Training length
 
 Two of three α = 1 runs were still improving at 10M (Figure 3, left), so the drop at α = 1 might only
 mean it learns more slowly. We resumed all three α = 1 runs and, for a fair comparison, all three
