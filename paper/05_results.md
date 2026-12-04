@@ -91,7 +91,8 @@ off also huddle (87–88%) and give gifts, so these behaviours follow from agent
 without killing each other, not specifically from group reward. Second, the hardest cooperative act
 the world offers, hunting large prey that needs two hunters striking together, never appears at
 any α > 0, and is rare even at α = 0 (about 3 large prey per evaluation). The
-cooperation we found is mostly staying together, and its benefits come from the world's physics rather than the outcomes of learned cooperative behaviors.
+cooperation we found is mostly staying together, and its benefits come from the world's physics (warmth,
+deterrence) rather than from coordinated acts such as joint hunting.
 
 ## 5.6 Training length
 
