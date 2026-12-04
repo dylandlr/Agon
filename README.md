@@ -2052,8 +2052,17 @@ an RTX 5070:
   about once a day held women under a fertile weight and starved nursing mothers. With shocks off (the
   default since 3 December), the same policy on the 289-mating seed held food near 0.8 and no mating
   was blocked for thinness. That band still had no birth: 56 fertile matings failed by chance, four
-  members froze in the first winter, and the surviving woman was born infertile. The other three seeds
-  are being rerun.
+  members froze in the first winter, and the surviving woman was born infertile.
+- All four seeds rerun without shocks: 6 conceptions and 4 births, now spread over the whole run (two
+  births after day 58) instead of the first 13 days. No mother starved while nursing. One child grew
+  up: a boy born on day 31 lived 54 days, well past adulthood at 15, and outlived every founder. The
+  other three children died as infants (two of thirst, one of cold). No band was alive at day 120
+  except the infertile pair. Cold took 14 of the 32 founders, thirst 6.
+- Why they freeze: winter air in the open is past the damage line, and only forest or a cave is safe.
+  Founders who lived through a winter spent 95 to 100% of it under cover; those who froze were in
+  the open, 1 to 6 cells from forest. Nobody reacts to feeling cold (shelter is sought in 3 to 9% of
+  ticks, chilled or not). Living under cover is a habit some individuals have and others lack: the
+  same founder froze in her first winter in every run.
 - Cold kills more than anything else in training (326 of about 1,070 deaths between 10M and 20M
   steps, 299 of them in the open).
 
