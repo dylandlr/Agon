@@ -150,6 +150,12 @@ class EnvConfig:
     # mating then faded to 2-3 per 1,000, while every run without it climbed to 15-25 by update 1,200.
     desire_rate: float = 0.01
     desire_weight: float = 0.0
+    # The fix for the fade: desire felt only as shaping pays nothing over a whole cycle (the relief at mating is
+    # exactly the well-being lost while it built), so once the critic learned that, the pull was gone. desire_cost
+    # is a real cost per tick of unmet desire, cost x desire ** need_curve, like an ache that lasts until it is met.
+    # It cannot be farmed: mating only removes a cost, and desire rebuilds no faster than desire_rate. At 0.003 a
+    # never-mating adult loses 0.003 a tick against alive_reward 0.01. Either dial above 0 turns the drive on.
+    desire_cost: float = 0.0
     gestation_years: float = 0.75
     pregnancy_need: float = 0.3        # extra food and water while pregnant (share of normal)
     # The unborn count among one's genes (reward_mode "survival"): from conception the child's
@@ -843,7 +849,7 @@ _PER_TICK_AMOUNT = (       # added or lost per tick: x k
     "stress_from_threat", "stress_from_need", "stress_energy_cost", "loneliness_stress", "social_buffering",
     "trauma_recovery", "plant_regrow_forest", "plant_regrow_grass", "animal_hp_regen", "wood_regrow",
     "honey_regrow", "grubs_regrow", "cook_rate", "burn_damage", "burn_injury", "nurse_rate",
-    "inequity_weight", "care_inequity", "speak_cost", "alive_reward", "novelty_reward",
+    "inequity_weight", "care_inequity", "speak_cost", "alive_reward", "novelty_reward", "desire_cost",
     "sleep_pressure", "sleep_recovery", "sleep_energy", "sleep_stress_relief", "sleep_debt_stress",
     "attach_warmth", "attach_company", "attach_coparent", "attach_nurse", "attach_shared_threat",
     "attach_absence", "attach_calm", "dark_stress", "guano_rate", "evaporation", "rain_use", "rain_drink",

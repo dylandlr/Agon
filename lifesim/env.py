@@ -1157,7 +1157,7 @@ def reset(key: jax.Array, cfg: EnvConfig, genotype: gt.Genotype | None = None,
     return State(
         key=ks[8], t=jnp.int32(0), terrain=terrain, height=height, cliff=generate_cliffs(height), plants=plants,
         flora=flora, flora_patch=flora_patch, tree_kind=tree_kind, tree_age=tree_age, foul=jnp.zeros((g, g)), urge=jnp.zeros(n),
-        desire=jax.random.uniform(jax.random.fold_in(key, 83), (n,), maxval=0.5) * (cfg.reproduction & (cfg.desire_weight > 0)),
+        desire=jax.random.uniform(jax.random.fold_in(key, 83), (n,), maxval=0.5) * (cfg.reproduction & ((cfg.desire_weight > 0) | (cfg.desire_cost > 0))),
         marks=jnp.zeros((g, g, MSG_LEN), jnp.int32), mark_time=jnp.full((g, g), -1, jnp.int32),
         mark_kind=jnp.zeros((g, g), jnp.int32),
         meat=jnp.zeros((g, g)), cooked=jnp.zeros((g, g)),
@@ -2266,7 +2266,8 @@ def _survival_reward(state, cfg, geno, alive0, alive, dead_now, similarity,
     w1 = jnp.where(alive, wellbeing(health, satiety, hydration, energy, body_temp, stress, pain_aversion, cfg,
                                     sleepiness, desire), 0.0)
     own = jnp.where(alive0, jnp.where(alive, cfg.alive_reward, 0.0)
-                    - jnp.where(dead_now, cfg.death_penalty, 0.0) + g * w1 - w0, 0.0)
+                    - jnp.where(dead_now, cfg.death_penalty, 0.0) + g * w1 - w0
+                    - jnp.where(alive, cfg.desire_cost * jnp.clip(desire, 0.0, 1.0) ** cfg.need_curve, 0.0), 0.0)
     # Others are felt only through what one perceives of them: each agent keeps an impression of
     # how every other looked when last seen, and feels changes to that impression. Harm out of
     # sight is felt on the next sighting if it left visible marks; harm healed unseen is never
@@ -3521,7 +3522,7 @@ def step(state: State, actions: jnp.ndarray, cfg: EnvConfig, messages: jnp.ndarr
         stress = jnp.clip(stress - relief, 0.0, 1.0)
         # Desire builds in adults and mating empties it (cfg.desire_weight: felt like a need)
         built = jnp.where(alive0 & adult, state.desire + cfg.desire_rate * geno.libido, 0.0)
-        desire = jnp.where(mated | (cfg.desire_weight <= 0), 0.0, jnp.clip(built, 0.0, 1.0))
+        desire = jnp.where(mated | ((cfg.desire_weight <= 0) & (cfg.desire_cost <= 0)), 0.0, jnp.clip(built, 0.0, 1.0))
         gestation = jnp.where(conceive, 1, jnp.where((state.gestation > 0) & alive, state.gestation + 1, 0))
         birthing = alive & (state.gestation > 0) & (gestation >= int(cfg.gestation_years * tpy))
         risk = cfg.maternal_death * jnp.where(health < 0.5, 2.0, 1.0)

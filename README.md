@@ -1885,7 +1885,7 @@ Each question has a run script in `hprc/` (`bash hprc/arena_<name>.sh <lived-ste
 | `arena_needs.sh`, `arena_overfull.sh`, `arena_needs_shared.sh` | Why do choices not follow needs? Need shocks (low needs actually lived), a cost for acting on a full need, and a shared trunk |
 | `arena_behaviour.sh` | Does seeing animal behaviour teach a response to predators? |
 | `arena_mating.sh` | Do agents learn to offer and to answer a courting partner? |
-| `arena_desire.sh` | Does a felt drive to mate (`desire_weight`) produce more mating? |
+| `arena_desire.sh` | Does a felt drive to mate (`desire_weight`, `desire_cost`) produce mating that lasts? |
 | `arena_cold.sh` | Do agents learn to get under cover in a cold snap (`--cold`)? |
 
 **What the arenas changed in the full world**
@@ -1896,9 +1896,17 @@ Each question has a run script in `hprc/` (`bash hprc/arena_<name>.sh <lived-ste
   unless `--need-shock` is passed (see "Where training stands").
 - **An offer to mate counts as rest** (`EnvConfig.offer_rests`, on). Under the old rule an offer cost
   energy like work, and offers were not learned.
-- **The desire drive is off by default** (`EnvConfig.desire_weight` 0.0). With it on (0.3), mating came
-  early (22 per 1,000 ticks at update 100 against 1) and then faded to 2 to 3 per 1,000. Every run
-  without it climbed to 15 to 25 per 1,000 by update 1,200.
+- **The desire drive is being repaired, and stays off until the arena passes it** (`EnvConfig.desire_weight`
+  0.0, `desire_cost` 0.0). With the first version on (`desire_weight` 0.3), mating came early (22 per 1,000
+  ticks at update 100 against 1) and then faded to 2 to 3 per 1,000. Every run without it climbed to 15 to
+  25 per 1,000 by update 1,200. The cause is in how it was built: desire was felt only as potential-based
+  shaping, so the relief at mating equals the well-being lost while desire built, and a whole cycle pays
+  nothing. The relief is easy to learn from at first, and the pull goes once the critic has learned the
+  cycle. Hunger keeps its pull because unmet hunger kills; unmet desire cost nothing. The repair is
+  `desire_cost`: a real cost for each tick of unmet desire (cost x desire squared), which mating ends. It
+  cannot be farmed, because mating only removes a cost. `hprc/arena_desire.sh` now has four arms (none,
+  shaping only, cost only, both). This is the one reward term that is not survival or kin, so it goes into
+  the full world only if the arena shows mating that lasts.
 - **Cold (open).** In full-world training cold is the top cause of death, and agents seek shelter
   about as often in summer as in winter. In the cold arena the scripted rule that seeks shelter when
   chilled lives 2,667 ticks per death against 427 for the fixed routine, so there is something to learn.

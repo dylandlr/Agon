@@ -54,7 +54,7 @@ def arena_cfg(args) -> EnvConfig:
     cfg = with_time_scale(cfg, 4 * args.episode_days if args.cold > 0 else 40, 40.0)   # cold arena: one long spring (its extremes: drought, cold snap)
     if args.reproduction:      # adult founders in half the slots, the rest free for children; conception odds as society30
         cfg = with_reproduction(dataclasses.replace(cfg, n_agents=2 * args.agents), n_founders=args.agents, offer_rests=args.offer_rests,
-                                desire_weight=args.desire_weight)
+                                desire_weight=args.desire_weight, desire_cost=args.desire_cost)
     cfg = with_threats(cfg, disease=0.0, hazards=0.0, predator_rest=args.predator_rest, predator_kill_below=args.kill_below)
     cfg = with_tick_minutes(cfg, 30.0)
     n_pred = args.predators / (args.grid ** 2 / 1000.0)
@@ -149,6 +149,7 @@ def add_args(ap):
     ap.add_argument("--reproduction", action="store_true", help="births: --agents adult founders, as many free slots for children")
     ap.add_argument("--offer-rests", action=argparse.BooleanOptionalAction, default=True, help="an offer to mate rests the body (EnvConfig.offer_rests)")
     ap.add_argument("--desire-weight", type=float, default=0.0, help="desire felt like a need (EnvConfig.desire_weight); 0 off")
+    ap.add_argument("--desire-cost", type=float, default=0.0, help="real cost per tick of unmet desire (EnvConfig.desire_cost); 0 off")
     ap.add_argument("--cold", type=float, default=0.0, help="cold arena: degrees a cold snap drops the air (0 off; 14 is safe only under cover)")
     ap.add_argument("--base-temp", type=float, default=10.0, help="cold arena: air between snaps, C (10 is safe in the open)")
     ap.add_argument("--snap-chance", type=float, default=0.6, help="cold arena: chance a new weather spell is an extreme (half of them cold snaps)")
