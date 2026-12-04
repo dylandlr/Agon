@@ -9,8 +9,17 @@ exported to one PDF. Drafts are Markdown in `paper/`, one file per section; figu
 **First page must carry:** title; Preston Piercey (UIN), Dylan De La Rosa (UIN); GitHub link;
 unlisted YouTube link (5-minute video).
 
-**Central question:** how does α, the weight on group reward, change cooperation, violence and
-group survival under independent learning?
+**Central question (settled 2026-12-04):** In multi-agent reinforcement learning, how does α, the
+weight each agent places on the group's mean reward instead of its own, change inter-agent violence,
+cooperation and group survival?
+
+**Scope (stated right after the question in §1):** we answer it in a reduced survival world, with
+decentralized learners that share one policy by weight averaging. Sharing changes how the agents
+learn, not what they are rewarded for: at α = 0 they are still selfish learners. α is the only
+social term in the reward.
+
+**Terms:** "friendly fire off" = the harmless-strikes condition (strikes on other agents do no
+damage; 04). Used when describing the development path and as a reference policy.
 
 **One-sentence answer (from the results so far):** any group reward (α ≥ 0.25) nearly ends
 violence and multiplies survival by 3–6× over selfish agents; survival peaks at intermediate α
@@ -140,11 +149,11 @@ Condensed from the survey; **numbers corrected to the pooled values.**
 ## Open questions for you (and Dylan)
 1. Title: either of the above, or your own?
 
-Those are good, and here's what I came up with: "Agon: Eos — Final Paper — MARL Group Reward Dosing and Behavioral Impacts". Probably any of them will do, and we don't have to nail it down unless you strongly resonate with one.
+Those are good, and here's what I came up with: "Agon: Eos — Final Paper — A Study of MARL Group Reward Dosing and Behavioral Impacts". Probably any of them will do, and we don't have to nail it down unless you strongly resonate with one.
 
 2. Was `lifesim` written by the two of you, or adapted from existing code? (For appendix B.)
 
-I believe that it was created by Dylan using just PureJaxRL with AI assistance. After a while, I kept a fixed version and we whittled it down and added features to build the experiments that we have done. Mostly Dylan's creation though. 
+I believe that it was created by Dylan using just PureJaxRL with AI assistance. After a while, I kept a fixed version and we whittled it down and added features to build the experiments that we have done. Mostly Dylan's creation though, and he has continued to extend it with the exploratory work.
 
 3. "Common Ground" in the Minecraft summary: an older name for Agon? Use one name throughout.
 
@@ -161,13 +170,13 @@ I wouldn't worry about the references counting on the page limit, I feel like it
 6. Dylan's reward (well-being + kin term) differs from ours: §3.1 describes his world, §3.2–3.4
    state what our runs used. OK?
 
-I think that is just fine as long as we are clear about the differences. He was more focused on the collaborative aspect and more complex behaviors
+I think that is just fine as long as we are clear about the differences and why we did what we did. Ours was to maintain high signal between alpha dose and observed behaviors. He was more focused on the collaborative aspect and more complex behaviors.
 
 
 ## Preston's Thoughts
 
 ### Overall 
-- Overall structure & page budget is golden. That is extremely close to what I came up with myself when thinking about it. I allotted pages slightly differently to make it to 12 before refs and appendix, but I'm sure it will change as we go.
+- Overall structure & page budget is golden. That is extremely close to what I came up with myself when thinking about it and sketching offline. I allotted pages slightly differently to make it to 12 before refs and appendix, but I'm sure it will change as we go. Let me know if you want my page budgeting, but it is largely similar.
 
 - Could be worth adding a table of contents to give the grader easy navigation/reference structure for the doc. (Not counted towards page limit.)
 
@@ -179,3 +188,5 @@ I think that is just fine as long as we are clear about the differences. He was 
 - One sentence answer checks out. I think this is a solid claim and captures what we are trying to say. Could potentially add "interagent violence" instead of "violence", but that is particular.
 
 - I'd like to add a paragraph on the behavior and how performance changed after turning off friendly fire. Between this and fixing the learner, these were two highly influential things that shaped the way the baseline progressed.
+
+- One thing worth considering: we chose to fix the learner for a few reasons, but the primary one was weak survival. Survival was a lagging indicator of a lack of learning for the majority of agents, and we went from there to decide next steps.
