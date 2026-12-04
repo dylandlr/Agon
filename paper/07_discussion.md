@@ -1,9 +1,9 @@
 # 7 Discussion
 
-## 7.1 What the results say
+## 7.1 Interpreting the results
 
 The answer to our question has two parts. Any group reward changes behavior sharply, and most of the
-change has happened by α = 0.25: agents stop killing each other, stay together, huddle and deter
+change has happened by α = 0.25: agents kill each other far less, stay together, huddle and deter
 predators, and survive three to six times longer. Beyond that point, more sharing does not help, and
 full sharing hurts. The cost at α = 1 shows up as a failure of individual upkeep (thirst), not as a
 return of conflict.

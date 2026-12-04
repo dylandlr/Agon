@@ -215,3 +215,8 @@ I think that is just fine as long as we are clear about the differences and why 
       (same formula) and McKee et al. (lazy agents); cut Hughes and Jaques to one clause; the critic
       explained-variance sentence moves to §5.4 or goes. In §2.1, Neural MMO and Melting Pot can
       each shrink to one sentence.
+- [ ] Trim §7.1's utilitarian paragraph to one sentence or reword (Preston likes it; it does not
+      drive the paper).
+- [ ] Trim §7.3: less specific (drop the α = 0 seed-origin detail and the seed-reproducibility
+      detail unless space allows).
+- [ ] Trim §7.4: keep the call back to the hypothesis, drop the list of what moved.
