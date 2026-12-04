@@ -5812,7 +5812,7 @@ class Component extends DCLogic {
       if (a.mats.hide > 0) add('waterskin');
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const t = terAt(a.x + dx, a.y + dy); if (t === 2) add('tree'); else if (t === 3) add('rock'); else if (t === 4) add('water'); }
       if (bushes.some((b) => b.food >= 1 && cheb(a, b) <= 1)) add('bush');
-      if (!(window.AGON_P || {}).noCulture && !(window.AGON_P || {}).cultNoDigX && [0, 1, 10].includes(terAt(a.x, a.y)) && ((window.AGON_P || {}).digAny || agents.some((b) => !b.alive && !b.fac && b.dtick >= 0 && !b.buried && cheb(a, b) <= 8))) add('earth');   // culture: the ground becomes something to try things on when there is a reason: someone lies dead nearby (always offered, it crowded out early discoveries: 24 worlds 358 alive, 2 extinct, without any burial)
+      if (!(window.AGON_P || {}).noCulture && (window.AGON_P || {}).digAny && [0, 1, 10].includes(terAt(a.x, a.y))) add('earth');   // digging is no longer a tinkering experiment: offered there it took the place of the discoveries a colony lives by (tundra 21: 12 techs by tick 5000 against 21, then 12 dead of cold). It is worked out at need, below.
       const flame = a.torch > 0 || (techs.includes('firecraft') && cheb(a, { x: HEARTH[0], y: HEARTH[1] }) <= 2), cands = A.lore.cands(has, flame);
       if (!cands.length) return;
       const ctx = { id: a.id, tick, know: a.know, colony: store.know, xp: a.xp, front: A.lore.front(techs, store.know, null), need: { food: a.sat < 0.5, cold: (a.temp || 0) < -0.2, hurt: (a.inj || 0) > 0.2 }, intel: (a.g.intel || 1) * iK, curio: a.pers[2], bench: atBench, foc: ((window.AGON_P || {}).foc ?? 'gate') && ((window.AGON_P || {}).foc ?? 'gate') !== 'gate' ? focusOf(a) : null };
@@ -6835,6 +6835,9 @@ class Component extends DCLogic {
       const cSat = (window.AGON_P || {}).cultSat ?? 0.4;   // how well fed and watered someone must be to give time to the dead or a meeting
       if (CBURY && !a.fac && a.build !== 'child' && !focusG && !ordr && !night && a.sat > cSat && a.hyd > cSat && a.ene > 0.3 && !(a.temp < -0.3)) {
         const pj = (store.projects || []).find((p) => p.kind === 'bury' && p.mem.includes(a.id));
+        if (!canDig(a) && cultG !== 'meet' && tick % 3 === 0) { const bd = agents.find((b) => !b.alive && !b.fac && b.dtick >= 0 && !b.buried && cheb(a, b) <= 6 && (b.id === a.mother || b.id === a.father || b.mother === a.id || b.father === a.id || ((a.relc || {})[b.id] || 0) > 0.8));
+          if (bd && r() < 0.04 * iqOf(a)) { const sg = 'dig|person|earth'; a.know[sg] = tick; const first = !store.know[sg]; if (first) store.know[sg] = { by: a.id, t: tick }; const nm = langSig(a, sg); a.bub = 'craft'; a.bubT = 3;
+            log.push({ t: tick, text: a.id + ', beside ' + bd.id + ' who lies dead, scrapes at the earth with bare hands' + (first ? ': the band discovers digging' : ': works out digging') + (nm ? ", and calls it '" + nm + "'" : ''), kind: 'info' }); } }
         if (canDig(a) && cultG !== 'meet') { let best = null, bm = 0;
           for (const b of agents) { if (b.alive || b.fac || b.dtick < 0 || b.buried || cheb(a, b) > 20) continue;
             const kin = b.id === a.mother || b.id === a.father || b.mother === a.id || b.father === a.id;
@@ -7218,6 +7221,8 @@ class Component extends DCLogic {
           else if (!nearG) { const res = moveTo(a, (x, y) => Math.max(Math.abs(x - b.gs[0]), Math.abs(y - b.gs[1])) <= 1); act = res === 'moved' ? 'move' : 'idle'; }
           else {
             let pw = 0.3; for (const k of Object.keys(a.know)) { if (!k.startsWith('dig|')) continue; const u = k.split('|')[1].split(':').pop(), T = A.THINGS[u]; pw = Math.max(pw, u === 'person' || !T ? 0.3 : 0.3 + 0.5 * (T.p.hard || 0) + 0.3 * (T.p.sharp || 0)); }
+            if (r() < 0.04 * iqOf(a)) { const have = Object.keys(a.mats || {}).filter((m) => a.mats[m] > 0).map((m) => A.lore.MAT2T[m]).concat(a.gear && a.gear.weapon && a.gear.weapon.tplKey ? [a.gear.weapon.tplKey] : []).filter((t, ix, ar) => t && A.THINGS[t] && ar.indexOf(t) === ix && !a.know['dig|' + t + '|earth'] && A.interact('dig', t, 'earth').ok && 0.5 * (A.THINGS[t].p.hard || 0) + 0.3 * (A.THINGS[t].p.sharp || 0) > 0.15);
+              if (have.length) { const t = have[0], sg = 'dig|' + t + '|earth'; a.know[sg] = tick; if (!store.know[sg]) store.know[sg] = { by: a.id, t: tick }; const nm = langSig(a, sg); log.push({ t: tick, text: a.id + ' finds the digging goes faster with a ' + A.THINGS[t].label.toLowerCase() + (nm ? ", and calls it '" + nm + "'" : ''), kind: 'info' }); } }
             b.gp = Math.min(1, (b.gp || 0) + pw / 12); b.gby = (b.gby || []).includes(a.id) ? b.gby : (b.gby || []).concat(a.id); act = 'craft'; a.bub = 'craft'; a.bubT = 2; a.work.dig = (a.work.dig || 0) + 1;
             if (b.gp >= 1 && atSpot) { b.buried = tick; const who = b.gby.map((id) => agents.find((q) => q.id === id)).filter((q) => q && q.alive);
               for (const q of who) { q.stress = Math.max(0, (q.stress || 0) - 0.12); q.cus = Math.min(1, (q.cus || 0) + 0.3); if (q.grief) q.grief = Math.max(0, q.grief - 0.5);
