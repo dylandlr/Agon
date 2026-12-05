@@ -840,3 +840,28 @@ on there. Six colony seeds: 3.2 alive with the fix, 4.5 without (0 to 3 lower ea
 Savanna 3 also fell (17 -> 9), untraced. Jungle 21 unchanged at 13.
 Reference: tools/brains/ref_rules.json is this default (413). noCulture + noTrades no longer matches
 ref_rules_preculture.json unless noChildCarry is also set.
+
+## 44. Open items traced: forest 3, savanna 3, births (2026-12-04)
+
+Savanna 3 (17 -> 9 after section 43): a fishing bug. A hungry colonist with a pole or spear went to the bank whenever the
+water held any 3 fish. Once pole fishing was found the carp were fished out; the total stayed high on turtles, which a
+pole cannot take, and fishers waited there starving (1279 starving ticks in 500; 24 -> 9 beside 100+ plant food).
+First fix (own-method stock >= 3): savanna 3 9 -> 15 but 24 worlds 413 -> 400 (t -1.01); too strict, it stopped fishing
+that still paid (grassland 21 21 -> 13). Adopted instead (default):
+- fishCan: the bank counts only if the colonist's own method has 1.5+ catchable, the least fishTake yields from
+  (AGON_P.oldFishGate restores the any-3-fish test);
+- after 25 empty tries the fisher gives the bank up for 200 ticks (AGON_P.noFishQuit).
+24 worlds: 413 -> 417 (t +0.45; 4 better, 3 worse, 17 identical), no errors, no new extinction. Savanna 3 9 -> 16.
+Reference: tools/brains/ref_rules.json is this default (417).
+
+Forest 3 (extinct): not a bug. First-winter famine: 12 -> 24 in year one (13 children), store empty, the whole map holds
+70-150 edible units against about 90 eaten per 250 ticks; 15 starve within 200 ticks of winter. 40-60 prey on the map,
+kills 4-7 per 1000 ticks.
+
+Births, both opt-in settings measured on the section-43 build (413 alive, 507 deaths, 322 starved):
+- birthBrake: much worse (16 worlds down, 5 up; highlands 3 24 -> 6; alpine 21 extinct).
+- birthSeason: 367 alive (t -1.60), deaths 453, starved 245; jungle 21 13 -> 23, forest 3 0 -> 5; volcanic and tundra lose;
+  forest 21 extinct.
+Neither adopted. Alive-at-end counts heads, so fewer births scores lower even when fewer starve; a deaths-based or
+per-capita measure would rank birthSeason higher. Left for Dyl to decide.
+Minor, not fixed: a hauler may walk to a carcass already rotted on the ground, pick it up and drop it next tick.
