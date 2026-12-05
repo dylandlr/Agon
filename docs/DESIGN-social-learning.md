@@ -955,3 +955,24 @@ Reading:
 - The two hunting changes add nothing measurable on harsh worlds (alive t -0.33, deaths t +1.01 against 0.5 alone). Not
   tested alone on mild worlds.
 Nothing made default. Dyl's choice: growth (default), fewer famine deaths (0.5 or birthSeason), or a weak middle (0.4).
+
+## 49. Nourishment births made default; hunting changes left off (2026-12-05)
+
+Dyl chose option 2: birthNour 0.5 is default (AGON_P.noBirthNour off; AGON_P.birthNour = another bar). noBirthNour
+reproduces the previous reference exactly (kept as ref_rules_prenour.json); ref_rules.json regenerated on the new default.
+
+birthNour 0.5 alone, multi-seed, against the old default:
+  harsh, 30 runs   alive 216 -> 281   deaths 678 -> 558 (t -2.34)   born 534 -> 479   extinct 4 -> 2
+  mild, 28 runs    alive 594 -> 562 (t -1.46)   deaths 291 -> 265   born 549 -> 491 (t -2.21)   extinct 0 -> 0
+  all 58 runs      alive 810 -> 843   deaths 969 -> 823   born 1083 -> 970
+So alone it costs mild worlds less than section 48's figure (519), which had the hunting changes on as well.
+
+Against that, the single-seed 24-world reference set says the opposite: alive 417 -> 331, deaths 509 -> 535, extinct
+forest 3 -> alpine 21 (highlands 3 24 -> 8, alpine 3 24 -> 14, tundra 21 15 -> 5). 58 runs over several colony seeds
+outweigh 24 runs on one seed, and that set has reversed sign before (section 47), but the gap is noted, not explained.
+
+Hunting changes (escHuntOnly + woodShaping) on top of birthNour 0.5:
+  harsh  alive 281 -> 266 (t -0.33)   deaths 558 -> 597 (t +1.01)
+  mild   alive 562 -> 519 (t -1.39)   deaths 265 -> 284 (t +0.50)
+  all    alive 843 -> 785             deaths 823 -> 881
+Not significant on either set, but every measure leans the wrong way on both. Left off; Dyl to decide.
