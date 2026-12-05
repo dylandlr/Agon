@@ -885,3 +885,18 @@ Lesson: forest 3 alone suggested both were plain bugs (15 alive after the first 
 evidence; run the 24 before calling it.
 Jungle burial re-checked on the section-44 build: jungle 3 still none (26 unburied; 135 of 5184 chances fell while fed).
 Not fixed: a carcass set down near the table almost spoiled is picked up and dropped again; a wasted walk, no food lost.
+
+## 46. What the freed hunters do (2026-12-05)
+
+Traced escHuntOnly against default on the two worst losers of section 45.
+- Alpine 3 (24 -> 7): runs track each other to tick 5000 (24 alive in both; escHuntOnly brings in more meat), then in the
+  last winter 15 die of cold with the ban lifted, none with it. Unbanned hungry colonists go after prey in deep cold.
+- Volcanic 3 (18 -> 0): hungry hunting time barely differs (306 against 231 ticks). Both crash 18 -> 5 in the first
+  winter; default happens to recover through births, the other does not. Bottleneck luck, not hunting.
+The guess in section 45 (hopeless chases of large prey) is wrong: hunting time is under 2% of hungry time either way.
+Tried escHuntOnly = 2 (the cold, temp < -0.2, keep the blanket ban). One run each: alpine 3 10 (ref 24), tundra 3 7
+(ref 20), highlands 21 15 (ref 19), forest 3 6 (ref 0). No better than escHuntOnly = 1 on the cold worlds, so no 24-world
+run was spent on it. Third failed variant of this rule: stopped here. Default unchanged, matches ref_rules.json (417).
+What is left unexplained: why a rule that changes under 2% of hungry time moves cold worlds so much. Most likely these
+worlds pass through 5-10 person bottlenecks where any change of trajectory decides recovery; if so the 24-world score is
+measuring luck at the bottleneck, and more colony seeds per world would be needed to see a real effect of this size.
