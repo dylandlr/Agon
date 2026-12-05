@@ -1629,7 +1629,9 @@
     adornment:  { min: 1, p: [['craft', 'precious', 'fiber'], ['craft', 'shell', 'fiber'], ['craft', 'precious', 'hide'], ['craft', 'shell', 'hide']] },
     markmaking: { min: 2, p: [['cut', 'sharp', 'solid'], ['cut', 'sharp', 'hide'], ['burn', 'flame', 'wood'], ['hit', 'hard', 'solid']] },
     wells:      { min: 2, p: [['fill', 'liquid', 'container'], ['break', 'hard', 'solid'], ['hit', 'hard', 'hard'], ['hit', 'wood', 'hard']] },
-    shaping:    { min: 1, p: [['hit', 'hard', 'hard'], ['hit', 'hard', 'wood'], ['cut', 'sharp', 'wood']] },
+    // wood on wood counts too: a colony with no stone to hand could never start (forest 3: 277 wood stored, no weapon, no hunting, extinct).
+    // AGON_P.hardShaping restores the stone-only rule.
+    shaping:    { min: 1, p: (typeof window !== 'undefined' && (window.AGON_P || {}).hardShaping) ? [['hit', 'hard', 'hard'], ['hit', 'hard', 'wood'], ['cut', 'sharp', 'wood']] : [['hit', 'hard', 'hard'], ['hit', 'hard', 'wood'], ['cut', 'sharp', 'wood'], ['hit', 'wood', 'wood']] },
     metalwork:  { min: 2, p: [['hit', 'hard', 'metal'], ['burn', 'flame', 'metal'], ['cut', 'sharp', 'metal'], ['hit', 'metal', 'hard']] },
     // r69: binding was tinker-combo-only — the same thin-lore bug shelter had before its 'ev'
     // lines — and nothing depended on it until DAGFIX made it shelter's prerequisite, whereupon

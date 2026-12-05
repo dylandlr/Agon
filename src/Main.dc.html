@@ -6793,7 +6793,7 @@ class Component extends DCLogic {
       if (a.alive && (a.sat < 0.3 || a.hyd < 0.3)) {
         const pg = a.pg;
         if (!pg || tick - pg.t >= 16) {
-          if (pg && a.sat <= pg.sat + 0.01 && a.hyd <= pg.hyd + 0.01) { a.esc = tick + (PERS2 && !a.fac ? 12 + Math.round(24 * a.pers[3]) : 24); a.tg = null; a.tblStuck = 0; a.drStuck = 0; a.huntBan = tick + 50; if (needE0 && needD0 && a.nc) { a.nc = a.nc === 'eat' ? 'drink' : 'eat'; a.ncT = tick + 30; } (window.AGON_STATS = window.AGON_STATS || { esc: 0, escFix: 0 }).esc++; (window.AGON_LOG = window.AGON_LOG || []).push({ t: tick, id: a.id, ev: 'escalate', act: a.act, sat: +a.sat.toFixed(2), hyd: +a.hyd.toFixed(2), x: a.x, y: a.y }); if (window.AGON_LOG.length > 400) window.AGON_LOG.shift(); if (!(a.escLog > tick - 60)) { a.escLog = tick; log.push({ t: tick, text: a.id + (PERS2 && !a.fac ? (a.pers[3] < 0.3 ? ' loses patience and tries something else' : a.pers[3] > 0.7 ? ' calmly weighs another approach' : ' is getting nowhere and changes approach') : ' is getting nowhere and changes approach'), kind: 'warn' }); } }
+          if (pg && a.sat <= pg.sat + 0.01 && a.hyd <= pg.hyd + 0.01) { a.esc = tick + (PERS2 && !a.fac ? 12 + Math.round(24 * a.pers[3]) : 24); a.tg = null; a.tblStuck = 0; a.drStuck = 0; if ((window.AGON_P || {}).oldEscBan || a.huT > tick - 17) a.huntBan = tick + 50;   /* forbid hunting only if hunting is what just failed: the old blanket ban came round every 16 ticks and lasted 50, so in a famine with no plants left the starving were never allowed to hunt (forest 3: armed, prey within 4 tiles, banned 74% of hungry ticks) */ if (needE0 && needD0 && a.nc) { a.nc = a.nc === 'eat' ? 'drink' : 'eat'; a.ncT = tick + 30; } (window.AGON_STATS = window.AGON_STATS || { esc: 0, escFix: 0 }).esc++; (window.AGON_LOG = window.AGON_LOG || []).push({ t: tick, id: a.id, ev: 'escalate', act: a.act, sat: +a.sat.toFixed(2), hyd: +a.hyd.toFixed(2), x: a.x, y: a.y }); if (window.AGON_LOG.length > 400) window.AGON_LOG.shift(); if (!(a.escLog > tick - 60)) { a.escLog = tick; log.push({ t: tick, text: a.id + (PERS2 && !a.fac ? (a.pers[3] < 0.3 ? ' loses patience and tries something else' : a.pers[3] > 0.7 ? ' calmly weighs another approach' : ' is getting nowhere and changes approach') : ' is getting nowhere and changes approach'), kind: 'warn' }); } }
           a.pg = { t: tick, x: a.x, y: a.y, sat: a.sat, hyd: a.hyd };
         }
         if (a.esc > tick) { const kn = knw(a); for (const b of bushes) if (b.food >= 1 && cheb(a, b) <= 12) { kn.set(key(b.x, b.y), true); if (FRESH) KT(a).set(key(b.x, b.y), tick); } this._KC[a.id] = null; }
@@ -7050,7 +7050,7 @@ class Component extends DCLogic {
         })()) { }
         else if (prey && (G === 'hunt' || a.sat < 0.35 || r() < 0.5)) {
           const w = a.gear.weapon, buddy = agents.some((b) => b !== a && b.alive && cheb(b, a) <= 2), ranged = w && w.reach >= 5;
-          act = 'move'; a.bub = 'hunt'; a.bubT = 2;
+          act = 'move'; a.bub = 'hunt'; a.bubT = 2; a.huT = tick;
           if (cheb(a, prey) <= (ranged ? 5 : w && w.reach >= 2 ? 2 : 1)) {
             const big = SPX[prey.k].def >= 0.5 && !buddy && !w; if (big && window.AGON_P && window.AGON_P.groupHunt && a.sat > 0.15) { act = 'idle'; a.huntBan = tick + 20; } else {
             const ch = Math.min(0.9, (0.3 + (w ? w.dmg / 28 : 0) + (w && w.effects.some((e) => e.key === 'keen') ? 0.1 : 0)) * (big ? 0.4 : 1));
