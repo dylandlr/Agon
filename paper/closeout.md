@@ -83,12 +83,11 @@ Also fixed with the wording items: "results in a reward when executed" → "pays
 ## 3. Whole-draft sweep
 
 ### Revisit
-- [ ] §3 figure: one frame from the playback page (band, water, a predator); check that the
-      playback tool still loads our checkpoints. Optional; drop if time is short.
-- [ ] §3.1: check facts against the current README on Dylan's `ecology` branch (needs
-      `git fetch origin ecology`; read only the relevant parts).
-- [ ] Credit-assignment reading (§5.4): keep in Results as "we read this as", or move to the
-      Discussion as a hypothesis.
+- [x] ~~§3 figure: one frame from the playback page (band, water, a predator); check that the
+      playback tool still loads our checkpoints.~~ Dropped (21:10, time).
+- [x] ~~§3.1: check facts against the current README on Dylan's `ecology` branch (needs
+      `git fetch origin ecology`; read only the relevant parts).~~ Skipped (Dylan wrote and reviewed it).
+- [x] Credit-assignment reading: stays in §5.4 (hedged, next to Figure 4; §7.1 returns to it).
 
 ### Preflight checks
 - [x] References: every entry cited and every citation listed. Checked 21:10: 21 keys in
