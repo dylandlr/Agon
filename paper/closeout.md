@@ -16,29 +16,32 @@ Each item gets a check when done. "Owner" is who has to act; "Claude" items wait
 ### Placeholders (before the final build)
 - [ ] UINs for both authors on the title page. *Owner: Preston, Dylan*
 - [ ] Unlisted YouTube link on the title page. *Owner: Preston, Dylan*
-- [ ] Code link: point to the `minimal-baseline` branch (the experiments live there), not just the
+- [x] Code link: point to the `minimal-baseline` branch (the experiments live there), not just the
       repo. *Owner: Claude (edit), Preston (confirm URL)*
 - [ ] Push `minimal-baseline` (31 commits ahead of GitHub as of this list). *Owner: Preston*
 - [ ] Turn off the red draft notes for the final build: `\draftnotesfalse` in
       `preamble-common.tex`. *Owner: Claude, last step*
 
 ### Edits Claude can make in the .tex
-- [ ] Appendix A, "Seeds" (to confirm): 0, 1 and 2, three per condition as the proposal promised;
+- [x] Appendix A, "Seeds" (to confirm): 0, 1 and 2, three per condition as the proposal promised;
       none selected or discarded.
-- [ ] Appendix A, "Evaluation" (to confirm): 32 held-out worlds (seed 12345), the same worlds as
+- [x] Appendix A, "Evaluation" (to confirm): 32 held-out worlds (seed 12345), the same worlds as
       the reference policies in experiment 01.
-- [ ] Appendix A note "confirm that the sweep kept experiment 01's settings": yes, except weight
+- [x] Appendix A note "confirm that the sweep kept experiment 01's settings": yes, except weight
       averaging from experiment 02 onward. Say so and remove the note.
-- [ ] Appendix A, "Training length": add why 10M was chosen (earlier baselines plateaued by 3–4M;
+- [x] Appendix A, "Training length": add why 10M was chosen (earlier baselines plateaued by 3–4M;
       10M let a full set of seeds run in one night; §4.2).
-- [ ] Table D caption is not a sentence: "Settings shared by every run in the α sweep, and how each
+- [x] Table D caption is not a sentence: "Settings shared by every run in the α sweep, and how each
       value was chosen."
-- [ ] Figure captions:
-  - [ ] Drop "the first / second / third / final graph" wording (figures are numbered now).
-  - [ ] Survival figure: "some seeds are shown again at 20M" → all three α = 0.5 and α = 1 seeds,
+- [x] Figure captions:
+  - [x] Drop "the first / second / third / final graph" wording (figures are numbered now).
+  - [x] Survival figure: "some seeds are shown again at 20M" → all three α = 0.5 and α = 1 seeds,
         hollow markers.
-  - [ ] Violence figure: the left panel is strikes landing on other agents per 1,000 agent-ticks,
+  - [x] Violence figure: the left panel is strikes landing on other agents per 1,000 agent-ticks,
         not "violence".
+
+- [x] Also fixed: §5.2 "Even a small group weight nearly ends the fighting" → "sharply reduces"
+      (α = 0.25 still has 17% violent deaths; same fix as §1 and §7).
 
 ### Needs Preston's confirmation
 - [ ] Appendix B, Preston's role. As written: "cut it down to the minimal configuration and added
