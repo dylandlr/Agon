@@ -7509,10 +7509,10 @@ class Component extends DCLogic {
        (the boom-bust: colonies hit the 24 cap about half children, with nothing stored, and the first winter takes them) */
     if (s.births && tick % 20 === 0 && !((window.AGON_P || {}).birthSeason && Math.floor(tick / 500) % 4 >= 2) && agents.filter((a) => a.alive && !a.fac).length < 24) {
       const ok = (a) => a.alive && a.build !== 'child' && a.sat > 0.5 && a.hyd > 0.4 && !((a.birthT || 0) > tick);
-      /* birthNour (opt-in, AGON_P.birthNour = threshold): fertility follows a woman's own recent nourishment, not the calendar or the store. Each of our
+      /* birthNour (default, bar 0.5; AGON_P.birthNour = another bar, AGON_P.noBirthNour = off): fertility follows a woman's own recent nourishment, not the calendar or the store. Each of our
          adults keeps a running average of how fed they have been (about 200 ticks of memory); a woman who has averaged below the threshold does not
          conceive. Well-fed colonies grow as before, hungry ones stop having children they cannot feed. Rival camps are unaffected. */
-      const bN = +(window.AGON_P || {}).birthNour || 0;
+      const bN = (window.AGON_P || {}).noBirthNour ? 0 : ((window.AGON_P || {}).birthNour != null ? +(window.AGON_P || {}).birthNour : 0.5);   // default since 2026-12-05 (Dyl): bar 0.5
       if (bN) for (const a of agents) if (a.alive && !a.fac && a.build !== 'child') a.nour = a.nour == null ? a.sat : a.nour + (a.sat - a.nour) * 0.1;
       const moms = agents.filter((a) => ok(a) && a.sex === 'F' && !(bN && !a.fac && (a.nour == null ? a.sat : a.nour) < bN));
       if (moms.length) {
