@@ -976,3 +976,32 @@ Hunting changes (escHuntOnly + woodShaping) on top of birthNour 0.5:
   mild   alive 562 -> 519 (t -1.39)   deaths 265 -> 284 (t +0.50)
   all    alive 843 -> 785             deaths 823 -> 881
 Not significant on either set, but every measure leans the wrong way on both. Left off; Dyl to decide.
+
+## 50. Hunting enabled by default; three fixes tried; what the cold deaths are (2026-12-05)
+
+Dyl: keep hunting enabled and make sure it is done correctly. Default now: hunting ban only after a failed hunt
+(AGON_P.oldEscBan restores the blanket ban), wood-on-wood shaping (AGON_P.hardShaping restores stone-only), and nobody
+sets out after prey while cold, temp < -0.2 (AGON_P.huntCold removes). ref_rules_prehunt.json is the reference before
+this; oldEscBan + hardShaping reproduces it exactly.
+
+Against birthNour alone (843 alive, 823 deaths, 129 froze, 592 starved over 58 colonies):
+  ban lifted + wood, no rule      785 alive  881 deaths  183 froze  592 starved   (extra deaths all cold, mostly children)
+  + cold rule (the default)       802 alive  880 deaths  158 froze  626 starved   (t -0.89 / +1.26)
+  + plant-first (AGON_P.huntNear) harsh only: 225 alive, 618 deaths, 162 froze (cold rule alone: 267, 574, 133)
+  + plant-first, hardShaping      harsh only: 244 alive, 596 deaths, 173 froze (15 colonies more cold deaths, 4 fewer)
+Two separate measurements of hunting agree on size and direction (about 40-58 fewer alive, 57 more deaths per 58
+colonies), so the cost is probably real, about 6% more deaths, though no single comparison is significant.
+
+What was learned:
+- Mild worlds (volcanic 21, savanna 21, highlands 21; 6 colonies): wood is inert there, the lifted ban alone costs
+  115 -> 79 alive. Freed hunters with weapons chase 1-meat animals in their last ticks while plants give about 200 units
+  a season. Plant-first recovers it there (107) and fails on harsh worlds, so it is opt-in.
+- Harsh worlds: the extra deaths are cold, on alpine and tundra, where wood is inert. hardShaping makes no difference.
+  The guess that wood was diverted from fires is wrong.
+- Profile of every cold death, tundra 21 and alpine 3, three seeds, ban lifted against ban in place: 57 and 52 deaths;
+  kids 59% and 57%; without clothing 91% and 100%; asleep 43 and 26; more than 6 tiles from the hearth 43% and 40%;
+  mean sat 0.19 and 0.22; all in winter; none had chased prey in the last 100 ticks. The same death in both arms.
+  Lifting the ban does not create a new way to die; it shifts how many die the usual way.
+- So the lever on cold deaths is not hunting. It is clothing and where people sleep in winter: nearly everyone who
+  freezes is unclothed and hungry, most are asleep, and four in ten are away from the fire.
+Three fixes on one feature without reaching neutral: stopped. Recommendation to Dyl: the ban lift is the costly half.
