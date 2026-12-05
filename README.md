@@ -14,7 +14,7 @@ Each part of the project has its own folder. Nothing is shared between folders.
 | --- | --- | --- | --- |
 | `eos/` | **Research version.** The Agon: Eos simulator and training code (Python package `lifesim`, written in JAX). This is the current line: arena tests, the needs fix and the continuous world. | 3.1, 6.1 | `needs-arena` |
 | `eos-ecology-line/` | A second line of the research code that is not merged into `eos/` yet: staged conditions, a heritable sharing gene and measurement tooling. | none | `measurement` (contains `ecology`) |
-| `alpha-study/` | The reduced world and experiment 01 (the minimal baseline) of the α study. The α sweep itself (experiments 02 to 05) is not in this repository yet. | 3.2 to 5 | `minimal-baseline` |
+| `alpha-study/` | **The α study.** The reduced world and the four experiments behind the report's results: 01 the minimal baseline, 02 the shared policy, 04 conflict and group reward, and 05 the α sweep. Each has its design, its decisions and its committed results. The script that builds the report's figures and tables is here too. | 3.2 to 5 | `minimal-baseline` |
 | `colony-sim/` | **Game version.** A browser colony game: scripted survival rules with learned layers on top. | 6.2 | `brains` |
 | `demos/` | Pages you can open without installing anything. | none | built from `eos/` and `colony-sim/` |
 | `archive/` | Older lines kept for the record: the October prototype, the first colony-game source, and a two-engine workspace. | none | old `main`, `game/p14-r18-survival-walls`, `codex/reconcile-eos-colony` |
@@ -42,10 +42,12 @@ cd alpha-study
 bash setup_local.sh
 source .venv/bin/activate
 python experiments/01_minimal_baseline/train.py --baselines      # random and scripted reference policies, about 3 minutes
-python experiments/01_minimal_baseline/train.py --run-name s0    # 20M agent-steps, about 3.5 hours on a GTX 1660 Ti
+python experiments/05_alpha_dose/train.py --agent-steps 1e7 --alpha 0.5 --seed 0 --run-name alpha050_s0    # one run of the sweep, a little over an hour on a GTX 1660 Ti
+python experiments/01_minimal_baseline/evaluate.py --exp-dir experiments/05_alpha_dose --runs alpha050_s0   # the 32 held-out worlds
+python paper/figures.py                                          # rebuilds the report's figures and tables from the committed results
 ```
 
-`alpha-study/experiments/01_minimal_baseline/README.md` records the design, every setting and why it was chosen.
+`alpha-study/experiments/README.md` lists the experiments, and `alpha-study/experiments/STATUS.md` gives the overall picture. Each experiment's own README records its design, every setting and why it was chosen, and its results. The numbers the report uses are committed under each experiment's `results/`, so the figures and tables can be rebuilt without training anything. `alpha-study/paper/` holds the Markdown drafts of the report.
 
 ### Game version (`colony-sim/`)
 
