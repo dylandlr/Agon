@@ -900,3 +900,29 @@ run was spent on it. Third failed variant of this rule: stopped here. Default un
 What is left unexplained: why a rule that changes under 2% of hungry time moves cold worlds so much. Most likely these
 worlds pass through 5-10 person bottlenecks where any change of trajectory decides recovery; if so the 24-world score is
 measuring luck at the bottleneck, and more colony seeds per world would be needed to see a real effect of this size.
+
+## 47. Multi-seed test; survivors and deaths side by side (2026-12-05)
+
+tools/brains/multiseed.py: 10 harsh worlds x colony seeds 99, 7, 23 (30 runs per arm), or MS_SET=mild for the other 14
+reference worlds x seeds 99, 7 (28 runs). run_world.py now also returns our own deaths by cause, births, the smallest the
+colony got and person-ticks. multiseed_report.py pairs an arm against a base on every measure.
+
+Harsh worlds (default: alive 216, deaths 678, starved 463, froze 158, born 534, extinct 4):
+  birthSeason      alive 277 (t +2.28)  deaths 553 (t -3.52)  starved 377  froze 125  born 470  extinct 3
+  woodShaping      alive 201 (t -0.52)  deaths 715 (t +1.21)  starved 480  froze 177  born 556  extinct 4
+  escHuntOnly      alive 307 (t +2.42)  deaths 615 (t -1.58)  starved 433  froze 124  born 562  extinct 3
+  season + esc     alive 226 (t +0.41)  deaths 583 (t -3.61)  starved 365  froze 177  born 449  extinct 4
+Mild worlds (default: alive 594, deaths 291, starved 198, froze 32, born 549, extinct 0):
+  birthSeason      alive 530 (t -2.80)  deaths 267 (t -0.82)  starved 169  froze 11   born 461  extinct 0
+
+Reading:
+- Alive-at-end is not trustworthy even at 30 runs. escHuntOnly was -82 on the single-seed 24 worlds (t -2.30) and +91
+  here (t +2.42), with the same cold worlds the big losers there and the big winners here; and two changes worth +61 and
+  +91 alone give +10 together. Colony outcomes are all-or-nothing, so t overstates certainty. Single-seed verdicts on
+  harsh worlds in earlier sections (including the alpine 3 cold trace in 46) should be read with that in mind.
+- birthSeason lowers deaths consistently (harsh -125 and, with esc, -95; mild -24). Over all 24 worlds: alive 810 -> 807,
+  deaths 969 -> 820, births 1083 -> 931. But deaths per birth barely move (0.89 -> 0.88; harsh 1.27 -> 1.18, mild
+  0.53 -> 0.58): it mostly lowers turnover, fewer born and fewer dying, and does not make a given colonist much safer.
+  On mild worlds colonies end smaller (21 of 28 runs have less person-time).
+- escHuntOnly and woodShaping: no effect that holds up.
+Nothing made default. birthSeason is a design choice for Dyl: fewer deaths and less churn for slower growth.
