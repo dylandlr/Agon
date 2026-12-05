@@ -91,11 +91,12 @@ Also fixed with the wording items: "results in a reward when executed" → "pays
       Discussion as a hypothesis.
 
 ### Preflight checks
-- [ ] References: every entry cited and every citation listed (check `references.bib` against the
-      text, after Dylan's §6 edits).
-- [ ] American spelling throughout; titles keep their published spelling (Lu et al., 2022,
+- [x] References: every entry cited and every citation listed. Checked 21:10: 21 keys in
+      `references.bib`, all 21 cited, none missing; every `\ref` has a `\label`. Recheck if §6 changes.
+- [x] American spelling throughout (checked 21:10, none found); titles keep their published spelling (Lu et al., 2022,
       "Discovered policy optimisation").
-- [ ] Numbers in the text match the tables and figures.
+- [x] Numbers in the text match the tables and figures (§1–5, 7, 8: word-for-word equal to the
+      checked Markdown; Tables A–C equal to `tables.md`; figures byte-identical). §6 numbers are Dylan's.
 - [ ] Cross-references (`\ref`) resolve after trimming (no "??" in the PDF).
 - [ ] Guidelines: GitHub link and video link at the top; ≥10 citations; code credit; good and bad
       points; at least one experiment with a statistical measure; every parameter with how it was
