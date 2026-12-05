@@ -1,0 +1,64 @@
+% NEW (not in the Markdown draft). Section 4.2 promises Appendix A and the outline promises Appendix B.
+% Appendix A: values are those stated in Sections 3 and 4. Reasons come from the experiment 01 record
+% (alpha-study/experiments/01_minimal_baseline/README.md in the repository) and from Sections 4 and 5.
+% Text is the version Dylan supplied on 4 Dec at 19:39, with 5 corrections in Appendix A and 4 in Appendix B
+% (each one is listed in fact-corrections.md). His text exactly as sent is in build_tools/as_sent_1939.txt.
+\appendiceshere
+
+\section{Parameters}\label{app:A}
+
+Table~\ref{tab:params} shows the common settings for all runs in Section~\ref{sec:5} and the selection of each value. The reasons are based on the history of experiment 01, which was the first baseline; the world and learner settings of this experiment were kept in every later run, with one exception: from the second baseline on, the agents' weights were averaged after every update (Section~\ref{sec:4.1}).
+
+\begin{\widetab}[!t]
+\centering
+\caption{Settings shared by every run in the α sweep, and how each value was chosen.}\label{tab:params}
+\providecommand{\paramtabsetup}{\footnotesize\renewcommand{\arraystretch}{1.15}}% main-12pt.tex sets a smaller size so the table fits one page
+\paramtabsetup
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.29\linewidth}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Setting & Value & How it was chosen \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{World}} \\
+Map & 32 × 32 (grass, forest, rock, water) & They were not altered from initial baselines. With 8 agents on this size map the animal densities are the ones the world is tuned for. \\
+Agents per world & 8, fixed (no reproduction) & In experiment 01 using 8 agents gave more encounters and more opportunities for cooperation. \\
+Episode & one year of 40 days and 1,920 ticks; winter in the last 10 days & Simulator default (the compressed year). \\
+View & 11 × 11 by day, 5 × 5 at night & This is the default setting of the simulator. \\
+% CORRECTED: "Follow the configuration; do not choose." -> "Follow from the configuration; not chosen."
+Observation and actions & about 8,300 values; 84 discrete actions & Follow from the configuration; not chosen. \\
+Features switched off & sleep, minerals, extra animal species, bees and termites, animal byproducts, later ecology layers & From experiment 01 these features added choices but very little complexity to the social structure of the agent society. \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Reward}} \\
+Base reward & +0.01 per tick alive, −1 on death, potential-based shaping on felt well-being & Since no agent should be rewarded for performing a social action the simulator's survival reward was left unchanged. \\
+Social reward channels & all set to zero & Once again from experiment 01: otherwise each agent’s reward would depend on the fortunes of other agents. \\
+% CORRECTED: "which is about 330 ticks" -> "which is a horizon of about 330 ticks" (gamma is 0.997; 330 ticks is its horizon)
+Discount γ & 0.997 & Simulator default, which is a horizon of about 330 ticks. \\
+Group weight α & 0, 0.25, 0.5, 0.75, 1 & The three values of the proposal (0, 0.5, 1) and the two midpoints (Section~\ref{sec:7.4}). \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Learner}} \\
+Encoder & MLP & Of the two architectures tested, the MLP encoder was 30\% faster than the convolution-based encoder. \\
+% CORRECTED: "The simulator is set to its default configuration." -> "The simulator's default."
+% (six features are switched off above, so the simulator as a whole is not at its default configuration)
+Memory & GRU, 128 hidden units & The simulator's default. \\
+PPO settings & 128 ticks per update, 4 epochs of 4 minibatches, GAE λ = 0.95 & The simulator default settings were used, and none of them were tuned. \\
+Learning rate & $3 \times 10^{-4}$, constant & Initially set to this value by the simulator, it remains constant to enable easy stopping and starting of a run. \\
+Replica worlds & 8 & Increasing from 4 to 8 worlds used in training increased the speed of each agent step by a factor of 1.16 and 16 worlds exceeded the amount of video memory available. \\
+Policy sharing & weights and Adam moments averaged after every update & After the first baseline agents failed to learn to drink the agents' weights were averaged after every update in all later runs. \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Training and evaluation}} \\
+Training length & 10M agent-steps (1,220 updates); 20M for the check & Earlier baselines plateaued by 3--4M agent-steps, and 10M let a full set of seeds run in one night. Checked afterwards by extending two α values to 20M (Section~\ref{sec:5.6}). \\
+Seeds & 0, 1 and 2 & Three per condition, as the proposal promised; no seed was selected or discarded. \\
+% CORRECTED: "significantly worse" -> "far worse" (Section 4.5: "we do not call its results significant")
+% CORRECTED: "Word count and seed:" -> "World count and seed:"
+Evaluation & 32 held-out worlds (seed 12345), one year, sampled actions & Sampled play was chosen over greedy play because greedy play performed far worse under all conditions (Section~\ref{sec:4.3}). The 32 worlds (seed 12345) are the ones the reference policies were evaluated on in experiment 01, so every number is comparable. \\
+Hardware & one GTX 1660 Ti laptop GPU, about 1 h 15 min per run & We used the hardware that was available to us. \\
+\bottomrule
+\end{tabularx}
+\end{\widetab}
+
+\section{Code and assistance statement}\label{app:B}
+
+% CORRECTED: "shares the structure of" -> "follows the structure of" (same wording as Section 4.1; a credit line has to say which way the borrowing went)
+% CORRECTED: "kept a version of the code unchanged, cut down to the minimum requirements" -> "kept a fixed version of the code, cut it down to the minimal configuration"
+% CORRECTED: "copies RimWorld's ... wall drawing" -> "ports" (colony-sim/docs/walls-rimworld-linked-atlas.md: written from scratch from the algorithm; no RimWorld code or art is in the repository)
+% CORRECTED: last sentence did not say who directed the work; "by the authors" restored
+Dylan De La Rosa created the simulator and training code, the \texttt{lifesim} package. Its training loop follows the structure of PureJaxRL \citep{lu2022} and uses JAX, Flax, and Optax. Preston Piercey ran the α study (Sections~\ref{sec:3}–\ref{sec:5}) on a fixed version of the code (18 October), configuring it to the minimal configuration and writing the experiment scripts in \texttt{experiments/} without changing the simulator; Dylan De La Rosa kept working on the exploration of Section~\ref{sec:6}, extending the full world. The downed state and pain shock are two mechanics of the full world that are based on RimWorld, and the colony game of Section~\ref{sec:6.2} ports RimWorld's linked-texture wall drawing. The agents based on language models described in Section~\ref{sec:6.3} operate on Mindcraft, which is an open-source Minecraft agent controller (MIT license) with a patch applied locally, and connect to their models via OpenRouter. Under the direction of the authors, Anthropic's Claude AI wrote most of the code and drafted text for this report. The work was directed and the test decisions were made by the authors, who are responsible for all claims.

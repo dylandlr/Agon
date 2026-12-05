@@ -1,0 +1,8 @@
+% NEW (not in the Markdown draft, which marks the abstract "written last").
+% Text is the version Dylan supplied on 4 Dec at 19:39, with 2 corrections (listed in fact-corrections.md):
+%   1. His first sentence arrived cut off ("To answer whether social behavior can emerge from survival pressure
+%      alone, Agon..."). It is replaced by the first sentence of the Introduction, which it paraphrased.
+%   2. "Survival fails at α = 1" -> "Survival falls at α = 1" (α = 1 still beats α = 0 by about three times).
+\begin{abstract}
+Agon asks whether social behavior can emerge from survival pressure alone. We study the simplest lever on that question, the reward itself: in multi-agent reinforcement learning, how does the weight α each agent places on the group's mean reward instead of its own affect inter-agent violence, cooperation and group survival? We answer it in a reduced version of the Agon: Eos survival world with 8 agents, by using decentralized PPO learners that share one policy by averaging their weights after every update. With the rules for reading the results committed before the runs, we sweep α ∈ \{0, 0.25, 0.5, 0.75, 1\} with three seeds each and evaluate on held-out worlds. With any group reward (α ≥ 0.25), survival is multiplied by three to six times compared to selfish agents, while inter-agent violence is sharply reduced. Survival falls at α = 1, where agents die of thirst, but peaks at intermediate α (0.5–0.75); doubling the training narrows that drop, but does not close it. We interpret this as a credit-assignment cost of diluting an agent's own reward. For our learners, the most selfless reward is not always the best one.
+\end{abstract}

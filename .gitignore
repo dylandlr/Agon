@@ -222,3 +222,6 @@ runs/
 outputs/
 *.ckpt
 *.msgpack
+
+# Windows "downloaded from the internet" metadata (WSL)
+*:Zone.Identifier

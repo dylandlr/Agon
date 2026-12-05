@@ -1,0 +1,15 @@
+\begin{\widetab}[t]
+\centering
+\settabno{2}\caption{Shows results of experiments 01, 02 and 04 for each seed. References (living ticks per death): on average 190 with 8 random agents, 1,171 with 8 scripted foragers, 1,433 with 1 learner, and 2,275 with no harmful strikes.}\label{tab:B}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{4.4cm}*{4}{>{\centering\arraybackslash}p{2.5cm}}@{}}
+\toprule
+Condition & Living ticks per death & Worlds with a survivor & Deaths by violence & Global reward per world-day \\
+\midrule
+01 independent learners, α = 0 (20M) & 294 / 442 / 385 & 9\% / 38\% / 19\% & 36\% / 24\% / 29\% & -0.74 / -0.38 / -0.48 \\
+02 shared policy, α = 0 (s0 20M, s1 10M) & 386 / 319 & 22\% / 16\% & 60\% / 52\% & -0.50 / -0.72 \\
+04 shared policy, α = 1 (10M) & 773 / 1,255 & 16\% / 41\% & 1\% / 0\% & 0.07 / 0.31 \\
+04 harmless strikes, α = 0 (10M) & 2,219 / 2,331 & 59\% / 59\% & 0\% / 0\% & 0.77 / 0.63 \\
+\bottomrule
+\end{tabular}
+\end{\widetab}

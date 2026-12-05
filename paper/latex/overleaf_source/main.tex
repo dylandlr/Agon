@@ -1,0 +1,61 @@
+% Agon: Eos final paper, two-column conference style (IEEEtran), matching the PA5 reference paper.
+% Build:  latexmk -pdf main.tex      (or: pdflatex, bibtex, pdflatex, pdflatex)
+% The single-column 12 pt version is main-12pt.tex. Both read the same files in sections/.
+%
+% Sections 1-5, 7 and 8 are generated from the Markdown draft by build_tools/build.py and carry the
+% draft's wording unchanged. Section 6 holds Dylan's own text. The abstract, index terms, captions
+% and appendices are separate hand-written files.
+\documentclass[10pt,journal]{IEEEtran}
+\input{preamble-common}
+
+\newcommand{\widefig}{figure*}
+\newcommand{\widetab}{table*}
+\newcommand{\figscale}{0.82}
+\newcommand{\appendiceshere}{\appendices}
+\newcommand{\dropcap}[2]{\IEEEPARstart{#1}{#2}}
+
+% The text refers to "Section 5.4", so sections keep arabic numbers.
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thesectiondis}{\arabic{section}.}
+\renewcommand{\thesubsectiondis}{\thesection.\arabic{subsection}}
+
+% Allow two full-width floats at the top of a page.
+\setcounter{dbltopnumber}{2}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\bibfont}{\footnotesize}
+
+\markboth{CSCE 642 --- Final Project Report}{Piercey and De La Rosa: Reward Sharing in a Multi-Agent Survival World}
+
+\title{\papertitle\\ \LARGE \papersubtitle}
+% UINs are left out of the repository copy; the submitted PDF (Canvas) carries them.
+\author{Preston Piercey and Dylan De La Rosa\\[4pt]
+{\normalsize Code: \url{\codeurl}\qquad Video: \url{https://youtu.be/9i2RNgCASb0}}}%
+%\thanks{CSCE 642, Texas A\&M University, Fall 2026.}}
+
+\begin{document}
+\IEEEaftertitletext{\vspace{-1.5\baselineskip}}
+\maketitle
+\input{sections/00_abstract}
+
+\begin{IEEEkeywords}
+Multi-agent reinforcement learning, reward sharing, social dilemmas, credit assignment, parameter sharing, emergent cooperation.
+\end{IEEEkeywords}
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_environment}
+\input{sections/04_methods}
+\input{sections/05_results}
+\input{sections/06_exploratory_work}
+\input{sections/07_discussion}
+\input{sections/08_conclusion}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\input{sections/A_appendix}
+
+\end{document}

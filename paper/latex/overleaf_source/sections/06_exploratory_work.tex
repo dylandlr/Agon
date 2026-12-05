@@ -1,0 +1,45 @@
+% ---------------------------------------------------------------------------------------------
+% SECTION 6 (Dylan).
+% All running text below is the text Dylan supplied on 4 Dec at 19:39, with 4 word-level corrections
+% (each one is listed in fact-corrections.md). His text exactly as sent is in build_tools/as_sent_1939.txt;
+% his 18:56 version is in 06_exploratory_work_as_sent.tex.
+% The bold run-in labels and the subsection titles are from the 3 Dec skeleton.
+% Record used to check the numbers:
+%   6.1  eos/README.md and eos/docs/partner-summary.md (needs-arena, 3-4 Dec 2026)
+%   6.2  brains commits 9f06352, 8e51463, 5a291f6 and docs/DESIGN-social-learning.md
+%   6.3  results/baseline.md in github.com/dylandlr/marlcraft
+% ---------------------------------------------------------------------------------------------
+\section{Exploratory Work}\label{sec:6}
+
+In addition to the α study, three directions relevant to the broader Agon question were investigated. We report them as preliminary because none is part of the analytical core of this paper.
+
+\subsection{The full Agon world}\label{sec:6.1}
+
+The full world adds what our minimal configuration turns off: reproduction, traits inherited with mutation, a helpless infancy, nursing, and a richer ecology. Its reward is also different from ours: it is based on change in felt well-being, plus an additional term for living relatives, while ours is based only on the agent's own survival. We train on a 32 × 32 map with 8 founders, using the \texttt{society30} preset. A single run of 20M agent steps and the evaluation of its policy in a continuous world across four seeds yield the following results.
+
+\begin{itemize}
+% CORRECTED: "in the real world" -> "in the world" (the checks run in the simulated world)
+\item \textbf{Validation.} Nine mechanical checks establish that each target behavior is possible in the world and pays off when performed, among them group hunting, fire, cooking, huddling, predator deterrence and learning through observation. All nine pass.
+
+\item \textbf{Survival and mating are learned.} Trained agents live far longer than random agents, foraging, drinking, and fleeing predators. By 14M training steps, mating increases from approximately 0.5 to approximately 9 per 1,000 ticks, and then levels off to 5–7. An attempt to reward desire was abandoned because it led to a brief increase in mating followed by a decline, and runs without this reward resulted in five to eight times more mating. The failure stemmed from its construction. As the agent only experienced desire in the form of a potential based shaping function, there was zero net gain during each desire-mating cycle. Although we’ve written a small fix that charges a slight real cost for each time step with unsatisfied desire, we’ve left this turned off as of yet, and plan to enable it once mating lasts in a small test world.
+
+\item \textbf{First births in a continuous world.} We place a band in a world that never resets and monitor it for 120 days. Out of 4 runs, the 20M step policy produced 7 conceptions, 5 births, and 2 bands still alive on day 120. All conceptions, however, took place within the initial 13 days of the simulation. All 5 children eventually starved to death after their mothers died (3 of the mothers starved to death and 2 died of disease), since infants are unable to fend for themselves.
+
+\item \textbf{The cause was the test, not the policy.} After day 10, females fell below 85\% of their ideal weight and essentially all matings were unsuccessful. There were 289 unsuccessful matings for one seed. The world had need shocks turned on which gave agents a 2\% chance per step of having their food or water drop to a low level. Body fat is lost 8 times faster than it is regained. Thus, females remained thin and nursing mothers starved. With need shocks turned off, the same 4 seeds produced 6 conceptions, 4 births, 2 of which occurred after day 58. No mother starved while nursing. A child born on day 31 lived 54 days and outlived all of the world’s founders, though it died as a child. This was the first time this has happened in the project. The other 3 births died as infants, two of thirst and one of cold.
+
+% CORRECTED: "No rock group" -> "No band"
+\item \textbf{The open gate.} No band has yet persisted beyond its founders: the one child who outlived them died young, so no generation has replaced the first. On day 120 in the reruns there was only one infertile pair remaining of the original band. 14 of the 32 founders in the reruns died of exposure. Thirst killed six. Of the \textasciitilde{}1070 deaths in training between 10M and 20M steps, 326 were due to cold. Founders that survived a winter stayed under cover 95-100\% of that winter, whereas founders that froze to death died 1-6 cells from a forest in the open. Agents seek shelter 3-9\% of the time whether or not they are cold. In a ``cold arena'' environment where shelter is the only protection from cold snaps, a scripted agent that seeks shelter when cold lives 6.2 times longer than one that follows a schedule (2,667 vs 427 ticks per death). The learner was able to exceed the scripted agent in its two tests with no cold related deaths (3,166 and 5,176 ticks per death). This learner has shown that it is capable of staying warm. Why only certain agents do this in the main world is unknown.
+\end{itemize}
+
+The key experiment scheduled for this world is the crossing of reward sharing (α = 0, 0.5, 1) and food abundance (normal and scarce) across three seeds. It waits on bands persisting across generations.
+
+\subsection{A colony game}\label{sec:6.2}
+
+% CORRECTED: "8 member bands" -> "8-member bands" (bands of 8 that grow to about 24, not 8 bands)
+The second idea is a browser game on a single page, with 12 biomes and 8-member bands, expanding to about 24. Rival bands also exist. Instead of the end-to-end reinforcement learning that was previously used, survival relies on scripted rules with a personal layer that each colonist learns. Colonists can also learn beliefs, technologies, and other ideas and pass them on to others. Testing takes place on 24 fixed worlds, which are 12 different biomes with two seeds each. We then compare this to the baseline test. The number of surviving colonists across the worlds grew from 342 to 390 with these 24 worlds. This is with culture still to be implemented. Once culture was implemented with group projects, meetings, and burial, the number expanded to 413. One colony, however, perished entirely. The leading cause of death is still starvation, with 322 occurrences. Each comparison only tests one run on each world so further tests must be run to confirm these numbers.
+
+\subsection{Language-model agents in a shared world}\label{sec:6.3}
+
+% CORRECTED: "As Du et al. demonstrate, Goals are suggested to RL agents by (2023) using a language model"
+%            -> "As Du et al. (2023) demonstrate, goals can be suggested to RL agents using a language model"
+We ran three language-model agents (GPT-6.1 Sol, Gemini 3.8 Flash, and Claude Opus 5.5) in one shared Minecraft world through in-game day 10, as a contrast to Agon's rule of keeping language models out of the decision loop. While the models were generating responses, the world continued to run and agents could respawn. For the commands that could be scored, Claude had the highest completion rate (46 out of 58), Gemini had the most completions (74 out of 100) and the fewest deaths (3), and GPT had 43 out of 64 completions and 7 deaths; 170 more commands could not be scored. The sample size is too small to make these results anything more than descriptive. They make a point that is also true in our RL results: completing tasks and remaining alive are two distinct results and require distinct indicators. As \citet{du2023} demonstrate, goals can be suggested to RL agents using a language model; a planned follow-up here compares ten agents with private messages alone vs private messages plus a public board.

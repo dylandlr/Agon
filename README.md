@@ -1,3 +1,56 @@
+# Agon: Eos (CSCE 642 final project)
+
+**Paper:** *Agon: Eos — Multi-Agent Reinforcement Learning in Survival Simulation: How Reward
+Sharing Influences Violence and Agent Behavior* (Preston Piercey, Dylan De La Rosa). LaTeX source
+in [`paper/latex/overleaf_source/`](paper/latex/overleaf_source/) (build `main.tex`).
+
+**Question:** in multi-agent RL, how does α, the weight each agent places on the group's mean
+reward instead of its own, change inter-agent violence, cooperation and group survival? We sweep
+α ∈ {0, 0.25, 0.5, 0.75, 1} (3 seeds each, 10M agent-steps) with 8 PPO agents that share one policy
+by weight averaging, in a reduced survival world, and evaluate on 32 held-out worlds.
+
+## Where things are
+
+| Path | What it holds |
+| --- | --- |
+| [`experiments/`](experiments/README.md) | One folder per experiment (01–05), each with its README (question, decisions, results), training script and committed results. Start with [`experiments/README.md`](experiments/README.md) and [`experiments/STATUS.md`](experiments/STATUS.md). |
+| [`experiments/05_alpha_dose/`](experiments/05_alpha_dose/README.md) | The α sweep, the paper's main experiment |
+| `lifesim/` | The simulator and learners (unchanged by the experiments) |
+| `paper/` | `figures.py` (every figure and table, from committed results), `figures/`, `tables.md`, and the LaTeX source |
+
+## Running it
+
+Python 3.10+; a GPU is optional but makes a 10M-step run take about 1 h 15 min (GTX 1660 Ti)
+instead of many hours on a CPU.
+
+```bash
+bash setup_local.sh                 # creates .venv and installs JAX (CUDA 12 if an NVIDIA GPU is found)
+source .venv/bin/activate
+
+# Train one run of the sweep (alpha 0.5, seed 0); checkpoints go to experiments/05_alpha_dose/runs/
+python experiments/05_alpha_dose/train.py --agent-steps 1e7 --alpha 0.5 --seed 0 --run-name alpha050_s0
+
+# Evaluate it on the 32 held-out worlds, then compute the per-agent analysis
+python experiments/01_minimal_baseline/evaluate.py --exp-dir experiments/05_alpha_dose --runs alpha050_s0
+python experiments/01_minimal_baseline/analyze.py --exp-dir experiments/05_alpha_dose --policies alpha050_s0
+
+# Regenerate the paper's figures and tables from the committed results (no GPU needed)
+pip install matplotlib
+python paper/figures.py
+```
+
+Other conditions use the same scripts: `--alpha` sets the group weight; experiment 02's
+`train.py --harmless-strikes` is the friendly-fire-off condition; experiment 01's `train.py` is the
+independent-learner baseline. Each experiment's README lists its exact runs and commands.
+Checkpoints are not in the repository (about 120 MB each); every result the paper uses is.
+
+**Code credit:** the training loop follows the structure of PureJaxRL (Lu et al., 2022); see the
+paper's Appendix B.
+
+---
+
+*The original project README follows.*
+
 # lifesim: emergent early societies
 
 Phase 1 implementation of the project design: a deterministic JAX world, a

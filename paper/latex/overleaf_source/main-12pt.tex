@@ -1,0 +1,57 @@
+% Agon: Eos final paper, single column, 12 pt, 1.5 spacing (the format named in the draft outline).
+% Build:  latexmk -pdf main-12pt.tex
+% The two-column version is main.tex. Both read the same files in sections/.
+\documentclass[12pt]{article}
+\usepackage[margin=1in]{geometry}
+\input{preamble-common}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{bookmark}
+
+\newif\ifshowtoc \showtoctrue                % \showtocfalse drops the table of contents
+\newcommand{\widefig}{figure}
+\newcommand{\widetab}{table}
+\newcommand{\figscale}{1}
+\newcommand{\appendiceshere}{\appendix}
+\newcommand{\dropcap}[2]{#1#2}
+% Table D (Appendix A) is one page tall. At the default table size it ran 109 pt past the bottom margin in this
+% layout, so it is set in 9 pt here. The two-column layout keeps its own size (see \providecommand in A_appendix.tex).
+\newcommand{\paramtabsetup}{\fontsize{9}{10.8}\selectfont\renewcommand{\arraystretch}{1.08}}
+
+\title{\textbf{\papertitle}\\[4pt] \large \papersubtitle}
+\author{Preston Piercey \authornote{UIN}\\ \and Dylan De La Rosa \authornote{UIN}\\[6pt]
+\normalsize CSCE 642, Texas A\&M University}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.5em}
+\begin{center}
+\small Code: \url{\codeurl}\\
+Video: \authornote{unlisted YouTube link}
+\end{center}
+
+\input{sections/00_abstract}
+
+\ifshowtoc
+\clearpage
+{\singlespacing\small\tableofcontents}
+\clearpage
+\fi
+
+\input{sections/01_introduction}
+\input{sections/02_related_work}
+\input{sections/03_environment}
+\input{sections/04_methods}
+\input{sections/05_results}
+\input{sections/06_exploratory_work}
+\input{sections/07_discussion}
+\input{sections/08_conclusion}
+
+\bibliographystyle{plainnat}
+{\singlespacing\small \bibliography{references}}
+
+\input{sections/A_appendix}
+
+\end{document}

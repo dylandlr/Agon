@@ -1,0 +1,49 @@
+\section{Discussion}\label{sec:7}
+
+\subsection{Interpreting the results}\label{sec:7.1}
+
+The answer to our question has two parts. Any group reward changes behavior sharply, and most of the change has happened by α = 0.25: agents kill each other far less, stay together, huddle and deter predators, and survive three to six times longer. Beyond that point, more sharing does not help, and full sharing hurts. The cost at α = 1 shows up as a failure of individual upkeep (thirst), not as a return of conflict.
+
+We read the α = 1 result as a credit-assignment cost (Section~\ref{sec:5.4}): when an agent's own reward carries only one eighth of the weight it learns from, its own choices explain little of what it receives. This fits two observations: the cost falls on drinking, a behavior that benefits mostly the drinker, and it shrinks with more training. It is a reading, not a tested mechanism. A centralized critic or a counterfactual advantage (\citealp{foerster2018}) would test it directly.
+
+While one cannot expect the environment to fully reflect the real world, the result also has an interesting connection to ethical theory. α = 1 is average utilitarianism: every agent maximizes the group's mean welfare. Agents trained on that objective did worse by that same objective (global reward 0.14 at α = 1 against 0.61 at α = 0.5) than agents that kept some self-interest. This is a result about what a learner can learn from a reward, not about which reward is right: a better learner might close the gap.
+
+\subsection{Strengths}\label{sec:7.2}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{One question, cleanly varied.} α is the only social term in the reward, and every run in the sweep shares the same code, world, learner and settings.
+\item
+  \textbf{Reference points on both sides:} random and scripted policies below, a lone learner and friendly fire off above, so every number can be placed.
+\item
+  \textbf{Held-out evaluation} on 32 worlds never seen in training.
+\item
+  \textbf{Rules written before results.} The seed-gap rule and the questions for each batch of runs were committed before any of their results existed, and one claim (that α = 1 merely learns slower) was revised when the data required it.
+\item
+  \textbf{A diagnosed baseline.} We fixed the learner and measured the cost of conflict before varying the reward, so the α effects are not confounded with a learning failure.
+\end{itemize}
+
+\subsection{Limitations}\label{sec:7.3}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{A reduced world.} There is no reproduction, one map size and one food level, and a fixed population of 8. The full Agon world (Section~\ref{sec:6}) may behave differently.
+\item
+  \textbf{Three seeds.} Our rule is conservative but not a significance test; α = 0.5 and 0.75 cannot be separated, and some claims rest on gaps only slightly larger than a seed range (α = 0.75 vs 1).
+\item
+  \textbf{Training length.} 10M agent-steps is not fully converged for every α; only α = 0.5 and 1 were extended to 20M, and both were close to a plateau, so a much longer run could still change the gap.
+\item
+  \textbf{The learner.} Weight averaging approximates parameter sharing, and our critics are local. We did not test a centralized critic, the most direct remedy for the α = 1 cost.
+\item
+  \textbf{Same partners at test time.} Each population is evaluated with the partners it trained with; we test new worlds, not new partners (\citealp{leibo2021}).
+\item
+  \textbf{Coarse cooperation measures.} Huddling, company and deterrence rise with peace as much as with α, and the one strongly cooperative act, joint hunting, never appeared at any α \textgreater{} 0.
+\item
+  \textbf{The group mean includes the agent.} At α = 1 an agent's own reward still carries one eighth of the weight. An ``others only'' mean would make α = 1 fully selfless, and might behave differently.
+\end{itemize}
+
+\subsection{Relation to the proposal}\label{sec:7.4}
+
+The proposal hypothesized that selfish agents would form a surviving set that social reward would enlarge. The second part held at every α \textgreater{} 0. The first did not hold as stated: selfish agents left only a few survivors, in a minority of worlds. We delivered the promised α comparison, extended from three values to five, on three seeds.

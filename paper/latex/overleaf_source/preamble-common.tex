@@ -1,0 +1,46 @@
+% Shared by main.tex (two-column, IEEE style) and main-12pt.tex (single column, 12 pt, 1.5 spacing).
+
+% ---- switches --------------------------------------------------------------------------------
+\newif\ifdraftnotes \draftnotesfalse          % \draftnotesfalse hides the red notes for the final PDF
+% Figures and tables are numbered in the order they appear. The Markdown draft named them in a
+% different order (Figures 2, 1, 4, 3 and Tables B, A, C). \draftnumberingtrue restores the draft's
+% numbers. Every reference in the text is a \ref, so the text follows either way.
+\newif\ifdraftnumbering \draftnumberingfalse
+
+% ---- packages --------------------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage[round,authoryear]{natbib}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black,unicode]{hyperref}
+
+% ---- characters used directly in the text ----------------------------------------------------
+\DeclareUnicodeCharacter{03B1}{\texorpdfstring{\ensuremath{\alpha}}{alpha}}
+\DeclareUnicodeCharacter{03B3}{\ensuremath{\gamma}}
+\DeclareUnicodeCharacter{03BB}{\ensuremath{\lambda}}
+\DeclareUnicodeCharacter{00D7}{\ensuremath{\times}}
+\DeclareUnicodeCharacter{2212}{\ensuremath{-}}
+\DeclareUnicodeCharacter{00B7}{\ensuremath{\cdot}}
+\DeclareUnicodeCharacter{2208}{\ensuremath{\in}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{2265}{\ensuremath{\geq}}
+
+% ---- helpers ---------------------------------------------------------------------------------
+\providecommand{\tightlist}{\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+\newcommand{\setfigno}[1]{\ifdraftnumbering\setcounter{figure}{\numexpr#1-1\relax}\fi}
+\newcommand{\settabno}[1]{\ifdraftnumbering\setcounter{table}{\numexpr#1-1\relax}\fi}
+\renewcommand{\thetable}{\Alph{table}}
+\newcommand{\authornote}[1]{\ifdraftnotes{\color{red!70!black}\textbf{[#1]}}\fi}
+
+\newlength{\gapw}   % width of the small comparison table in Section 5.3
+
+\newcommand{\papertitle}{Agon: Eos --- Multi-Agent Reinforcement Learning in Survival Simulation}
+%How Much Should an Agent Care About the Group?}
+\newcommand{\papersubtitle}{How Reward Sharing Influences Violence and Agent Behavior}
+\newcommand{\codeurl}{https://github.com/dylandlr/Agon/tree/[main][minimal-baseline]}
