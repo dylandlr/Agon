@@ -865,3 +865,23 @@ Births, both opt-in settings measured on the section-43 build (413 alive, 507 de
 Neither adopted. Alive-at-end counts heads, so fewer births scores lower even when fewer starve; a deaths-based or
 per-capita measure would rank birthSeason higher. Left for Dyl to decide.
 Minor, not fixed: a hauler may walk to a carcass already rotted on the ground, pick it up and drop it next tick.
+
+## 45. Why the worst worlds do not hunt: two changes tried, neither adopted (2026-12-04)
+
+Forest 3, forest 21, jungle 21 and wetland 3 had no armed colonist after 3000 ticks, holding 170-550 wood. Every weapon
+needs shaping, and shaping needs a hard thing (stone, flint, bone); the tech tree hangs off it (10 discoveries against 42
+on grassland 3). Forest 3 found "hit stick on stick" at tick 118 and it counted for nothing.
+Separately, the stall escalation (hungry, 16 ticks without improvement) sets huntBan for 50 ticks whether or not the
+colonist was hunting: forest 3, armed colonists with prey within 4 tiles were banned 74% of hungry ticks.
+Tried, 24 worlds against the 417 reference:
+- AGON_P.escHuntOnly (ban only after a hunt): 335 (t -2.30). Forest 3 0 -> 4, jungle 3 9 -> 15, savanna 3 16 -> 23, but
+  volcanic 3 18 -> 0, alpine 3 24 -> 7, tundra 3 20 -> 5, volcanic 21 21 -> 8. The blanket ban protects cold and rocky
+  colonies; why is not traced (guess: the starving chase prey they cannot bring down in place of foraging).
+- AGON_P.woodShaping (hit wood on wood counts toward shaping): 412 (t -0.56), forest 3 still extinct. Colonists arm by
+  tick 500 but meat barely rises while the ban holds.
+- both: 336.
+Neither is default. Default is unchanged from section 44 and matches ref_rules.json (417).
+Lesson: forest 3 alone suggested both were plain bugs (15 alive after the first winter against 7-10). One world is not
+evidence; run the 24 before calling it.
+Jungle burial re-checked on the section-44 build: jungle 3 still none (26 unburied; 135 of 5184 chances fell while fed).
+Not fixed: a carcass set down near the table almost spoiled is picked up and dropped again; a wasted walk, no food lost.

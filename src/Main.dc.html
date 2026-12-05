@@ -7050,7 +7050,7 @@ class Component extends DCLogic {
         })()) { }
         else if (prey && (G === 'hunt' || a.sat < 0.35 || r() < 0.5)) {
           const w = a.gear.weapon, buddy = agents.some((b) => b !== a && b.alive && cheb(b, a) <= 2), ranged = w && w.reach >= 5;
-          act = 'move'; a.bub = 'hunt'; a.bubT = 2; a.huT = tick;
+          act = 'move'; a.bub = 'hunt'; a.bubT = 2; if ((window.AGON_P || {}).escHuntOnly) a.huT = tick;
           if (cheb(a, prey) <= (ranged ? 5 : w && w.reach >= 2 ? 2 : 1)) {
             const big = SPX[prey.k].def >= 0.5 && !buddy && !w; if (big && window.AGON_P && window.AGON_P.groupHunt && a.sat > 0.15) { act = 'idle'; a.huntBan = tick + 20; } else {
             const ch = Math.min(0.9, (0.3 + (w ? w.dmg / 28 : 0) + (w && w.effects.some((e) => e.key === 'keen') ? 0.1 : 0)) * (big ? 0.4 : 1));
