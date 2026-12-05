@@ -6,6 +6,9 @@ from concurrent.futures import ThreadPoolExecutor
 from run_world import run
 WORLDS = [('forest', 3), ('forest', 21), ('jungle', 3), ('jungle', 21), ('wetland', 3), ('alpine', 3), ('alpine', 21), ('tundra', 3), ('tundra', 21), ('volcanic', 3)]
 SEEDS = [99, 7, 23]
+import os
+if os.environ.get('MS_SET') == 'mild':   # the other 14 of the 24 reference worlds, two colony seeds: they vary less
+    WORLDS = [(b, sd) for b in ('badlands', 'desert', 'grassland', 'highlands', 'savanna', 'temperate') for sd in (3, 21)] + [('volcanic', 21), ('wetland', 21)]; SEEDS = [99, 7]
 out_path = sys.argv[1]; arms = [a.split('=', 1) for a in sys.argv[2:]]; out = []
 def one(job):
     name, src, (b, s), rs = job
