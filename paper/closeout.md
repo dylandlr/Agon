@@ -57,16 +57,23 @@ Each item gets a check when done. "Owner" is who has to act; "Claude" items wait
 
 ## 2. Dylan's correctness items (§6, from his `fact-corrections_1.md` and our review)
 
+**10 PM fallback (agreed):** if Dylan has not answered the contradiction and adulthood items by
+10 PM, remove "and outlived all of the world's founders" (§6.1) and any "grew up"/adulthood wording.
+Sent to Dylan by Preston at about 21:00.
+
+Also fixed with the wording items: "results in a reward when executed" → "pays off when performed"
+(the full world rewards well-being, not behaviors; "reward" contradicted §3).
+
 - [ ] §6.1, contradiction: "No band has lasted longer than its original members" vs "one of the
       births ... outlived all of the world's founders". Both cannot stand as written. *Owner: Dylan*
 - [ ] §6.1, adulthood check: read `args.days_per_bio_year` in the 20M run's `history.json`. If 40,
       the child was about 1.4 years old; the paper must not say it grew up. *Owner: Dylan*
-- [ ] §6.1, "Nine mechanical checks guarantee" → "establish". *Owner: Dylan (or Claude with OK)*
-- [ ] §6.1, "women remained thin" → "females remained thin" (the text says "females" just
+- [x] §6.1, "Nine mechanical checks guarantee" → "establish". *Owner: Dylan (or Claude with OK)*
+- [x] §6.1, "women remained thin" → "females remained thin" (the text says "females" just
       before). *Owner: Dylan (or Claude with OK)*
-- [ ] §6.1, "On day 31, one of the births survived for 54 days": the record says a child born on
+- [x] §6.1, "On day 31, one of the births survived for 54 days": the record says a child born on
       day 31 lived 54 days. *Owner: Dylan*
-- [ ] §6.1, grammar left untouched: "A single run ... and the evaluation ... yields"; "etc. with
+- [x] §6.1, grammar left untouched: "A single run ... and the evaluation ... yields"; "etc. with
       all nine passing"; "monitor them". *Owner: Dylan (or Claude with OK)*
 - [ ] §6.3, project name: "Common Ground" / "MARLCraft", or leave unnamed (currently unnamed).
       *Owner: Dylan*
