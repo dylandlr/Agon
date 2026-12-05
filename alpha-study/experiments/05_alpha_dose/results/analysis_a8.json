@@ -1,0 +1,3048 @@
+{
+ "code_version": "32b65fbbdc97",
+ "agents": 8,
+ "worlds": 32,
+ "seed": 12345,
+ "analyses": [
+  {
+   "policy": "alpha050_s0",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.291,
+    "move": 0.234,
+    "grasp": 0.087,
+    "eat": 0.062,
+    "drink": 0.177,
+    "strike": 0.001,
+    "touch": 0.112,
+    "select": 0.02,
+    "place": 0.014,
+    "release": 0.001,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.291,
+    "move": 0.225,
+    "gather": 0.078,
+    "gather_lost": 0.009,
+    "eat": 0.062,
+    "drink": 0.177,
+    "strike_agent": 0.001,
+    "move_failed": 0.009,
+    "release": 0.001,
+    "touch": 0.112,
+    "select": 0.02,
+    "place": 0.014
+   },
+   "per_agent": {
+    "lifespan": [
+     2090.5,
+     1303.3,
+     2024.2,
+     1837.9,
+     1525.2,
+     1334.6,
+     1719.8,
+     2336.7
+    ],
+    "deaths": [
+     21,
+     27,
+     23,
+     24,
+     25,
+     29,
+     24,
+     19
+    ],
+    "violence_deaths": [
+     2,
+     2,
+     1,
+     2,
+     0,
+     2,
+     3,
+     1
+    ],
+    "thirst_deaths": [
+     3,
+     3,
+     2,
+     2,
+     3,
+     1,
+     3,
+     2
+    ],
+    "strikes_made": [
+     52,
+     38,
+     55,
+     25,
+     51,
+     38,
+     40,
+     61
+    ]
+   },
+   "population": {
+    "health": 0.705,
+    "hydration": 0.948,
+    "share_at_water": 0.827,
+    "share_weak": 0.109,
+    "drinks_per_life": 192.34
+   },
+   "thirst_deaths": {
+    "count": 19,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.053,
+     0.0,
+     0.105,
+     0.737,
+     0.105
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.053,
+     0.0,
+     0.0,
+     0.368,
+     0.579
+    ],
+    "remembered_no_water": 0.526,
+    "never_drank": 0.632,
+    "mean_ticks_since_drink": 212.4,
+    "mean_drinks_in_life": 7.47
+   },
+   "strikes": {
+    "count": 360,
+    "victim_health": 0.696,
+    "victim_hydration": 0.948,
+    "victim_at_water": 0.619,
+    "victim_weak": 0.114,
+    "striker_health": 0.712,
+    "striker_hydration": 0.967,
+    "striker_at_water": 0.925,
+    "share_that_killed": 0.036,
+    "violent_deaths": 13
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 1220,
+   "critic": {
+    "explained_variance": 0.128,
+    "corr": 0.359,
+    "mean_return": 0.814,
+    "mean_value": 0.712,
+    "n": 205120
+   },
+   "seconds": 94.3
+  },
+  {
+   "policy": "alpha025_s0",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.355,
+    "move": 0.149,
+    "grasp": 0.087,
+    "eat": 0.061,
+    "drink": 0.236,
+    "strike": 0.008,
+    "touch": 0.068,
+    "select": 0.025,
+    "place": 0.008,
+    "release": 0.003,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.355,
+    "move": 0.136,
+    "gather": 0.073,
+    "gather_lost": 0.014,
+    "eat": 0.061,
+    "drink": 0.236,
+    "strike_miss": 0.003,
+    "strike_animal": 0.002,
+    "strike_agent": 0.003,
+    "move_failed": 0.013,
+    "release": 0.003,
+    "touch": 0.068,
+    "select": 0.025,
+    "place": 0.008
+   },
+   "per_agent": {
+    "lifespan": [
+     1037.7,
+     908.4,
+     1104.3,
+     1170.1,
+     956.6,
+     564.2,
+     727.9,
+     980.8
+    ],
+    "deaths": [
+     29,
+     29,
+     28,
+     27,
+     29,
+     32,
+     31,
+     27
+    ],
+    "violence_deaths": [
+     4,
+     3,
+     14,
+     5,
+     5,
+     9,
+     9,
+     8
+    ],
+    "thirst_deaths": [
+     3,
+     0,
+     1,
+     0,
+     1,
+     1,
+     1,
+     2
+    ],
+    "strikes_made": [
+     119,
+     128,
+     100,
+     135,
+     117,
+     81,
+     121,
+     127
+    ]
+   },
+   "population": {
+    "health": 0.599,
+    "hydration": 0.964,
+    "share_at_water": 0.943,
+    "share_weak": 0.216,
+    "drinks_per_life": 167.16
+   },
+   "thirst_deaths": {
+    "count": 9,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.111,
+     0.0,
+     0.556,
+     0.333,
+     0.0
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.111,
+     0.0,
+     0.222,
+     0.333,
+     0.333
+    ],
+    "remembered_no_water": 0.333,
+    "never_drank": 0.889,
+    "mean_ticks_since_drink": 202.8,
+    "mean_drinks_in_life": 0.33
+   },
+   "strikes": {
+    "count": 928,
+    "victim_health": 0.663,
+    "victim_hydration": 0.945,
+    "victim_at_water": 0.777,
+    "victim_weak": 0.145,
+    "striker_health": 0.693,
+    "striker_hydration": 0.951,
+    "striker_at_water": 0.878,
+    "share_that_killed": 0.071,
+    "violent_deaths": 57
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 1220,
+   "critic": {
+    "explained_variance": 0.064,
+    "corr": 0.254,
+    "mean_return": 0.261,
+    "mean_value": 0.39,
+    "n": 158661
+   },
+   "seconds": 99.6
+  },
+  {
+   "policy": "alpha075_s0",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.285,
+    "move": 0.193,
+    "grasp": 0.115,
+    "eat": 0.065,
+    "drink": 0.201,
+    "strike": 0.001,
+    "touch": 0.089,
+    "select": 0.028,
+    "place": 0.013,
+    "release": 0.01,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.285,
+    "move": 0.182,
+    "gather": 0.09,
+    "gather_lost": 0.025,
+    "eat": 0.065,
+    "drink": 0.201,
+    "move_failed": 0.011,
+    "release": 0.01,
+    "touch": 0.089,
+    "select": 0.028,
+    "place": 0.013
+   },
+   "per_agent": {
+    "lifespan": [
+     1141.3,
+     1129.4,
+     1294.5,
+     1239.4,
+     1058.0,
+     1017.0,
+     1126.4,
+     1211.6
+    ],
+    "deaths": [
+     28,
+     28,
+     28,
+     27,
+     30,
+     30,
+     30,
+     28
+    ],
+    "violence_deaths": [
+     0,
+     0,
+     1,
+     1,
+     3,
+     1,
+     1,
+     1
+    ],
+    "thirst_deaths": [
+     7,
+     7,
+     6,
+     6,
+     5,
+     4,
+     5,
+     6
+    ],
+    "strikes_made": [
+     30,
+     21,
+     14,
+     17,
+     17,
+     12,
+     26,
+     19
+    ]
+   },
+   "population": {
+    "health": 0.658,
+    "hydration": 0.931,
+    "share_at_water": 0.815,
+    "share_weak": 0.132,
+    "drinks_per_life": 185.89
+   },
+   "thirst_deaths": {
+    "count": 46,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.043,
+     0.239,
+     0.326,
+     0.348,
+     0.043
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.043,
+     0.239,
+     0.239,
+     0.196,
+     0.283
+    ],
+    "remembered_no_water": 0.261,
+    "never_drank": 0.587,
+    "mean_ticks_since_drink": 194.9,
+    "mean_drinks_in_life": 8.93
+   },
+   "strikes": {
+    "count": 156,
+    "victim_health": 0.644,
+    "victim_hydration": 0.964,
+    "victim_at_water": 0.59,
+    "victim_weak": 0.135,
+    "striker_health": 0.679,
+    "striker_hydration": 0.971,
+    "striker_at_water": 0.936,
+    "share_that_killed": 0.051,
+    "violent_deaths": 8
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 1220,
+   "critic": {
+    "explained_variance": 0.143,
+    "corr": 0.378,
+    "mean_return": 0.54,
+    "mean_value": 0.756,
+    "n": 182179
+   },
+   "seconds": 102.1
+  },
+  {
+   "policy": "alpha050_s1",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.271,
+    "move": 0.216,
+    "grasp": 0.12,
+    "eat": 0.066,
+    "drink": 0.199,
+    "strike": 0.001,
+    "touch": 0.089,
+    "select": 0.018,
+    "place": 0.019,
+    "release": 0.001,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.271,
+    "move": 0.207,
+    "gather": 0.089,
+    "gather_lost": 0.031,
+    "eat": 0.066,
+    "drink": 0.199,
+    "move_failed": 0.009,
+    "release": 0.001,
+    "touch": 0.089,
+    "select": 0.018,
+    "place": 0.019
+   },
+   "per_agent": {
+    "lifespan": [
+     1546.6,
+     1778.8,
+     1413.1,
+     1252.5,
+     1534.5,
+     1342.6,
+     1673.0,
+     1903.1
+    ],
+    "deaths": [
+     25,
+     24,
+     27,
+     28,
+     25,
+     27,
+     26,
+     23
+    ],
+    "violence_deaths": [
+     2,
+     0,
+     1,
+     1,
+     3,
+     0,
+     2,
+     1
+    ],
+    "thirst_deaths": [
+     1,
+     1,
+     2,
+     0,
+     1,
+     1,
+     0,
+     0
+    ],
+    "strikes_made": [
+     22,
+     29,
+     22,
+     15,
+     27,
+     22,
+     34,
+     23
+    ]
+   },
+   "population": {
+    "health": 0.657,
+    "hydration": 0.956,
+    "share_at_water": 0.851,
+    "share_weak": 0.135,
+    "drinks_per_life": 220.86
+   },
+   "thirst_deaths": {
+    "count": 6,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.833,
+     0.167
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "remembered_no_water": 1.0,
+    "never_drank": 1.0,
+    "mean_ticks_since_drink": 213.7,
+    "mean_drinks_in_life": 0.0
+   },
+   "strikes": {
+    "count": 194,
+    "victim_health": 0.671,
+    "victim_hydration": 0.945,
+    "victim_at_water": 0.649,
+    "victim_weak": 0.098,
+    "striker_health": 0.703,
+    "striker_hydration": 0.961,
+    "striker_at_water": 0.959,
+    "share_that_killed": 0.052,
+    "violent_deaths": 10
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 1220,
+   "critic": {
+    "explained_variance": 0.1,
+    "corr": 0.341,
+    "mean_return": 0.662,
+    "mean_value": 0.71,
+    "n": 205630
+   },
+   "seconds": 103.0
+  },
+  {
+   "policy": "alpha025_s1",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.395,
+    "move": 0.132,
+    "grasp": 0.118,
+    "eat": 0.069,
+    "drink": 0.22,
+    "strike": 0.002,
+    "touch": 0.033,
+    "select": 0.014,
+    "place": 0.013,
+    "release": 0.004,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.395,
+    "move": 0.124,
+    "gather": 0.088,
+    "gather_lost": 0.03,
+    "eat": 0.069,
+    "drink": 0.22,
+    "strike_agent": 0.001,
+    "move_failed": 0.008,
+    "release": 0.004,
+    "touch": 0.033,
+    "select": 0.014,
+    "place": 0.013
+   },
+   "per_agent": {
+    "lifespan": [
+     1316.8,
+     1446.7,
+     1216.5,
+     930.4,
+     1125.7,
+     1724.6,
+     1205.1,
+     1548.7
+    ],
+    "deaths": [
+     26,
+     25,
+     26,
+     30,
+     25,
+     25,
+     27,
+     24
+    ],
+    "violence_deaths": [
+     1,
+     3,
+     2,
+     2,
+     3,
+     1,
+     3,
+     1
+    ],
+    "thirst_deaths": [
+     2,
+     2,
+     3,
+     3,
+     4,
+     1,
+     1,
+     3
+    ],
+    "strikes_made": [
+     55,
+     70,
+     59,
+     67,
+     61,
+     63,
+     57,
+     90
+    ]
+   },
+   "population": {
+    "health": 0.61,
+    "hydration": 0.96,
+    "share_at_water": 0.941,
+    "share_weak": 0.185,
+    "drinks_per_life": 194.89
+   },
+   "thirst_deaths": {
+    "count": 19,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.0,
+     0.053,
+     0.526,
+     0.368,
+     0.053
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.0,
+     0.053,
+     0.368,
+     0.053,
+     0.526
+    ],
+    "remembered_no_water": 0.526,
+    "never_drank": 0.737,
+    "mean_ticks_since_drink": 206.9,
+    "mean_drinks_in_life": 35.63
+   },
+   "strikes": {
+    "count": 522,
+    "victim_health": 0.689,
+    "victim_hydration": 0.956,
+    "victim_at_water": 0.864,
+    "victim_weak": 0.103,
+    "striker_health": 0.68,
+    "striker_hydration": 0.969,
+    "striker_at_water": 0.897,
+    "share_that_killed": 0.031,
+    "violent_deaths": 16
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 1220,
+   "critic": {
+    "explained_variance": 0.106,
+    "corr": 0.326,
+    "mean_return": 0.437,
+    "mean_value": 0.324,
+    "n": 183698
+   },
+   "seconds": 102.0
+  },
+  {
+   "policy": "alpha075_s1",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.344,
+    "move": 0.232,
+    "grasp": 0.1,
+    "eat": 0.054,
+    "drink": 0.136,
+    "strike": 0.0,
+    "touch": 0.087,
+    "select": 0.02,
+    "place": 0.024,
+    "release": 0.003,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.344,
+    "move": 0.222,
+    "gather": 0.085,
+    "gather_lost": 0.015,
+    "eat": 0.054,
+    "drink": 0.136,
+    "move_failed": 0.009,
+    "release": 0.003,
+    "touch": 0.087,
+    "select": 0.02,
+    "place": 0.024
+   },
+   "per_agent": {
+    "lifespan": [
+     1925.0,
+     1503.7,
+     1917.5,
+     1089.4,
+     1385.5,
+     1923.1,
+     1717.6,
+     1757.2
+    ],
+    "deaths": [
+     22,
+     26,
+     22,
+     32,
+     26,
+     23,
+     24,
+     23
+    ],
+    "violence_deaths": [
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0
+    ],
+    "thirst_deaths": [
+     3,
+     4,
+     3,
+     2,
+     4,
+     2,
+     1,
+     3
+    ],
+    "strikes_made": [
+     7,
+     10,
+     5,
+     5,
+     4,
+     12,
+     7,
+     10
+    ]
+   },
+   "population": {
+    "health": 0.718,
+    "hydration": 0.93,
+    "share_at_water": 0.802,
+    "share_weak": 0.09,
+    "drinks_per_life": 149.06
+   },
+   "thirst_deaths": {
+    "count": 22,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.0,
+     0.318,
+     0.5,
+     0.182,
+     0.0
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.0,
+     0.318,
+     0.5,
+     0.182,
+     0.0
+    ],
+    "remembered_no_water": 0.0,
+    "never_drank": 0.0,
+    "mean_ticks_since_drink": 190.6,
+    "mean_drinks_in_life": 43.95
+   },
+   "strikes": {
+    "count": 60,
+    "victim_health": 0.748,
+    "victim_hydration": 0.922,
+    "victim_at_water": 0.65,
+    "victim_weak": 0.017,
+    "striker_health": 0.746,
+    "striker_hydration": 0.924,
+    "striker_at_water": 0.833,
+    "share_that_killed": 0.017,
+    "violent_deaths": 1
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 1220,
+   "critic": {
+    "explained_variance": 0.086,
+    "corr": 0.306,
+    "mean_return": 0.633,
+    "mean_value": 0.485,
+    "n": 202174
+   },
+   "seconds": 103.3
+  },
+  {
+   "policy": "alpha000_s0",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.363,
+    "move": 0.188,
+    "grasp": 0.083,
+    "eat": 0.054,
+    "drink": 0.187,
+    "strike": 0.066,
+    "touch": 0.0,
+    "select": 0.034,
+    "place": 0.023,
+    "release": 0.002,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.363,
+    "move": 0.169,
+    "gather": 0.08,
+    "gather_lost": 0.003,
+    "eat": 0.054,
+    "drink": 0.187,
+    "strike_miss": 0.034,
+    "strike_animal": 0.011,
+    "strike_agent": 0.019,
+    "kill": 0.002,
+    "move_failed": 0.019,
+    "release": 0.002,
+    "select": 0.034,
+    "place": 0.023
+   },
+   "per_agent": {
+    "lifespan": [
+     391.7,
+     307.5,
+     227.1,
+     235.4,
+     519.7,
+     212.3,
+     234.9,
+     197.5
+    ],
+    "deaths": [
+     30,
+     31,
+     31,
+     31,
+     29,
+     31,
+     31,
+     32
+    ],
+    "violence_deaths": [
+     21,
+     21,
+     22,
+     23,
+     11,
+     22,
+     21,
+     23
+    ],
+    "thirst_deaths": [
+     2,
+     6,
+     3,
+     3,
+     8,
+     5,
+     2,
+     3
+    ],
+    "strikes_made": [
+     212,
+     160,
+     184,
+     158,
+     224,
+     151,
+     201,
+     152
+    ]
+   },
+   "population": {
+    "health": 0.661,
+    "hydration": 0.89,
+    "share_at_water": 0.734,
+    "share_weak": 0.157,
+    "drinks_per_life": 37.71
+   },
+   "thirst_deaths": {
+    "count": 32,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.0,
+     0.062,
+     0.281,
+     0.469,
+     0.188
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.0,
+     0.062,
+     0.156,
+     0.25,
+     0.531
+    ],
+    "remembered_no_water": 0.281,
+    "never_drank": 0.656,
+    "mean_ticks_since_drink": 187.3,
+    "mean_drinks_in_life": 16.03
+   },
+   "strikes": {
+    "count": 1442,
+    "victim_health": 0.559,
+    "victim_hydration": 0.878,
+    "victim_at_water": 0.619,
+    "victim_weak": 0.244,
+    "striker_health": 0.742,
+    "striker_hydration": 0.858,
+    "striker_at_water": 0.545,
+    "share_that_killed": 0.13,
+    "violent_deaths": 164
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 1220,
+   "critic": {
+    "explained_variance": 0.294,
+    "corr": 0.587,
+    "mean_return": -0.304,
+    "mean_value": -1.074,
+    "n": 54164
+   },
+   "seconds": 102.2
+  },
+  {
+   "policy": "alpha050_s2",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.27,
+    "move": 0.191,
+    "grasp": 0.105,
+    "eat": 0.063,
+    "drink": 0.19,
+    "strike": 0.001,
+    "touch": 0.137,
+    "select": 0.025,
+    "place": 0.015,
+    "release": 0.003,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.27,
+    "move": 0.181,
+    "gather": 0.083,
+    "gather_lost": 0.022,
+    "eat": 0.063,
+    "drink": 0.19,
+    "strike_agent": 0.001,
+    "move_failed": 0.01,
+    "release": 0.003,
+    "touch": 0.137,
+    "select": 0.025,
+    "place": 0.015
+   },
+   "per_agent": {
+    "lifespan": [
+     1594.5,
+     1541.8,
+     2469.9,
+     2409.1,
+     1990.4,
+     1897.2,
+     3077.5,
+     1212.5
+    ],
+    "deaths": [
+     24,
+     26,
+     19,
+     19,
+     21,
+     24,
+     16,
+     28
+    ],
+    "violence_deaths": [
+     2,
+     1,
+     1,
+     0,
+     3,
+     2,
+     0,
+     2
+    ],
+    "thirst_deaths": [
+     4,
+     1,
+     4,
+     1,
+     4,
+     0,
+     3,
+     2
+    ],
+    "strikes_made": [
+     59,
+     41,
+     59,
+     63,
+     62,
+     68,
+     51,
+     34
+    ]
+   },
+   "population": {
+    "health": 0.688,
+    "hydration": 0.952,
+    "share_at_water": 0.878,
+    "share_weak": 0.116,
+    "drinks_per_life": 208.18
+   },
+   "thirst_deaths": {
+    "count": 19,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.0,
+     0.053,
+     0.368,
+     0.579,
+     0.0
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.0,
+     0.053,
+     0.211,
+     0.421,
+     0.316
+    ],
+    "remembered_no_water": 0.316,
+    "never_drank": 0.895,
+    "mean_ticks_since_drink": 214.1,
+    "mean_drinks_in_life": 0.32
+   },
+   "strikes": {
+    "count": 437,
+    "victim_health": 0.733,
+    "victim_hydration": 0.958,
+    "victim_at_water": 0.76,
+    "victim_weak": 0.101,
+    "striker_health": 0.729,
+    "striker_hydration": 0.959,
+    "striker_at_water": 0.95,
+    "share_that_killed": 0.027,
+    "violent_deaths": 11
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 1220,
+   "critic": {
+    "explained_variance": 0.106,
+    "corr": 0.386,
+    "mean_return": 0.783,
+    "mean_value": 0.698,
+    "n": 205583
+   },
+   "seconds": 121.1
+  },
+  {
+   "policy": "alpha100_s2",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.176,
+    "move": 0.274,
+    "grasp": 0.097,
+    "eat": 0.055,
+    "drink": 0.153,
+    "strike": 0.0,
+    "touch": 0.132,
+    "select": 0.08,
+    "place": 0.025,
+    "release": 0.008,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.176,
+    "move": 0.26,
+    "gather": 0.092,
+    "gather_lost": 0.005,
+    "eat": 0.055,
+    "drink": 0.153,
+    "move_failed": 0.014,
+    "release": 0.008,
+    "touch": 0.132,
+    "select": 0.08,
+    "place": 0.025
+   },
+   "per_agent": {
+    "lifespan": [
+     918.4,
+     803.1,
+     920.3,
+     849.6,
+     843.7,
+     759.2,
+     830.8,
+     793.5
+    ],
+    "deaths": [
+     28,
+     30,
+     29,
+     30,
+     30,
+     30,
+     29,
+     31
+    ],
+    "violence_deaths": [
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "thirst_deaths": [
+     12,
+     12,
+     10,
+     12,
+     14,
+     11,
+     13,
+     10
+    ],
+    "strikes_made": [
+     7,
+     2,
+     2,
+     6,
+     9,
+     3,
+     4,
+     4
+    ]
+   },
+   "population": {
+    "health": 0.744,
+    "hydration": 0.87,
+    "share_at_water": 0.639,
+    "share_weak": 0.115,
+    "drinks_per_life": 100.53
+   },
+   "thirst_deaths": {
+    "count": 94,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.0,
+     0.064,
+     0.372,
+     0.372,
+     0.191
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.0,
+     0.064,
+     0.266,
+     0.277,
+     0.394
+    ],
+    "remembered_no_water": 0.128,
+    "never_drank": 0.415,
+    "mean_ticks_since_drink": 200.3,
+    "mean_drinks_in_life": 25.94
+   },
+   "strikes": {
+    "count": 37,
+    "victim_health": 0.723,
+    "victim_hydration": 0.887,
+    "victim_at_water": 0.351,
+    "victim_weak": 0.108,
+    "striker_health": 0.643,
+    "striker_hydration": 0.918,
+    "striker_at_water": 0.784,
+    "share_that_killed": 0.054,
+    "violent_deaths": 2
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 1220,
+   "critic": {
+    "explained_variance": 0.067,
+    "corr": 0.374,
+    "mean_return": 0.191,
+    "mean_value": 0.143,
+    "n": 145718
+   },
+   "seconds": 111.7
+  },
+  {
+   "policy": "alpha075_s2",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.282,
+    "move": 0.288,
+    "grasp": 0.09,
+    "eat": 0.054,
+    "drink": 0.167,
+    "strike": 0.0,
+    "touch": 0.075,
+    "select": 0.025,
+    "place": 0.016,
+    "release": 0.003,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.282,
+    "move": 0.279,
+    "gather": 0.075,
+    "gather_lost": 0.015,
+    "eat": 0.054,
+    "drink": 0.167,
+    "move_failed": 0.009,
+    "release": 0.003,
+    "touch": 0.075,
+    "select": 0.025,
+    "place": 0.016
+   },
+   "per_agent": {
+    "lifespan": [
+     1451.5,
+     1591.7,
+     1758.3,
+     1590.3,
+     1632.9,
+     1442.5,
+     1776.5,
+     1530.8
+    ],
+    "deaths": [
+     24,
+     22,
+     23,
+     24,
+     24,
+     25,
+     24,
+     24
+    ],
+    "violence_deaths": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0
+    ],
+    "thirst_deaths": [
+     10,
+     4,
+     8,
+     2,
+     9,
+     5,
+     8,
+     3
+    ],
+    "strikes_made": [
+     8,
+     11,
+     10,
+     9,
+     8,
+     5,
+     5,
+     12
+    ]
+   },
+   "population": {
+    "health": 0.776,
+    "hydration": 0.922,
+    "share_at_water": 0.784,
+    "share_weak": 0.064,
+    "drinks_per_life": 169.62
+   },
+   "thirst_deaths": {
+    "count": 49,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.0,
+     0.02,
+     0.184,
+     0.551,
+     0.245
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.0,
+     0.02,
+     0.163,
+     0.429,
+     0.388
+    ],
+    "remembered_no_water": 0.204,
+    "never_drank": 0.388,
+    "mean_ticks_since_drink": 202.5,
+    "mean_drinks_in_life": 55.84
+   },
+   "strikes": {
+    "count": 68,
+    "victim_health": 0.75,
+    "victim_hydration": 0.941,
+    "victim_at_water": 0.75,
+    "victim_weak": 0.074,
+    "striker_health": 0.776,
+    "striker_hydration": 0.958,
+    "striker_at_water": 0.897,
+    "share_that_killed": 0.029,
+    "violent_deaths": 2
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 1220,
+   "critic": {
+    "explained_variance": 0.206,
+    "corr": 0.51,
+    "mean_return": 0.617,
+    "mean_value": 0.569,
+    "n": 191697
+   },
+   "seconds": 113.0
+  },
+  {
+   "policy": "alpha025_s2",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.37,
+    "move": 0.124,
+    "grasp": 0.096,
+    "eat": 0.052,
+    "drink": 0.24,
+    "strike": 0.005,
+    "touch": 0.064,
+    "select": 0.026,
+    "place": 0.015,
+    "release": 0.008,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.37,
+    "move": 0.116,
+    "gather": 0.076,
+    "gather_lost": 0.019,
+    "eat": 0.052,
+    "drink": 0.24,
+    "strike_miss": 0.001,
+    "strike_animal": 0.001,
+    "strike_agent": 0.003,
+    "move_failed": 0.008,
+    "release": 0.008,
+    "touch": 0.064,
+    "select": 0.026,
+    "place": 0.015
+   },
+   "per_agent": {
+    "lifespan": [
+     1157.0,
+     865.8,
+     1748.9,
+     1021.2,
+     1068.3,
+     1024.2,
+     1234.4,
+     740.8
+    ],
+    "deaths": [
+     27,
+     31,
+     24,
+     29,
+     29,
+     29,
+     27,
+     29
+    ],
+    "violence_deaths": [
+     4,
+     8,
+     5,
+     7,
+     7,
+     5,
+     6,
+     3
+    ],
+    "thirst_deaths": [
+     3,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0
+    ],
+    "strikes_made": [
+     98,
+     121,
+     107,
+     116,
+     133,
+     122,
+     118,
+     75
+    ]
+   },
+   "population": {
+    "health": 0.634,
+    "hydration": 0.963,
+    "share_at_water": 0.909,
+    "share_weak": 0.183,
+    "drinks_per_life": 201.8
+   },
+   "thirst_deaths": {
+    "count": 7,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.0,
+     0.0,
+     0.571,
+     0.429,
+     0.0
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.0,
+     0.0,
+     0.286,
+     0.0,
+     0.714
+    ],
+    "remembered_no_water": 0.714,
+    "never_drank": 0.857,
+    "mean_ticks_since_drink": 217.0,
+    "mean_drinks_in_life": 27.0
+   },
+   "strikes": {
+    "count": 890,
+    "victim_health": 0.67,
+    "victim_hydration": 0.956,
+    "victim_at_water": 0.826,
+    "victim_weak": 0.128,
+    "striker_health": 0.692,
+    "striker_hydration": 0.957,
+    "striker_at_water": 0.888,
+    "share_that_killed": 0.053,
+    "violent_deaths": 45
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 1220,
+   "critic": {
+    "explained_variance": 0.091,
+    "corr": 0.304,
+    "mean_return": 0.327,
+    "mean_value": 0.396,
+    "n": 176414
+   },
+   "seconds": 112.2
+  },
+  {
+   "policy": "alpha100_s0_20m",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.246,
+    "move": 0.235,
+    "grasp": 0.085,
+    "eat": 0.049,
+    "drink": 0.185,
+    "strike": 0.0,
+    "touch": 0.134,
+    "select": 0.043,
+    "place": 0.015,
+    "release": 0.007,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.246,
+    "move": 0.224,
+    "gather": 0.072,
+    "gather_lost": 0.013,
+    "eat": 0.049,
+    "drink": 0.185,
+    "move_failed": 0.011,
+    "release": 0.007,
+    "touch": 0.134,
+    "select": 0.043,
+    "place": 0.015
+   },
+   "per_agent": {
+    "lifespan": [
+     1728.0,
+     1183.2,
+     1624.8,
+     1530.5,
+     1040.0,
+     1049.6,
+     1247.2,
+     1362.0
+    ],
+    "deaths": [
+     23,
+     27,
+     24,
+     26,
+     30,
+     29,
+     28,
+     25
+    ],
+    "violence_deaths": [
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0
+    ],
+    "thirst_deaths": [
+     4,
+     6,
+     3,
+     3,
+     6,
+     4,
+     4,
+     6
+    ],
+    "strikes_made": [
+     8,
+     4,
+     4,
+     6,
+     4,
+     2,
+     6,
+     10
+    ]
+   },
+   "population": {
+    "health": 0.737,
+    "hydration": 0.933,
+    "share_at_water": 0.843,
+    "share_weak": 0.089,
+    "drinks_per_life": 175.06
+   },
+   "thirst_deaths": {
+    "count": 36,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.056,
+     0.139,
+     0.306,
+     0.417,
+     0.083
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.056,
+     0.139,
+     0.167,
+     0.278,
+     0.361
+    ],
+    "remembered_no_water": 0.139,
+    "never_drank": 0.25,
+    "mean_ticks_since_drink": 198.4,
+    "mean_drinks_in_life": 26.33
+   },
+   "strikes": {
+    "count": 44,
+    "victim_health": 0.773,
+    "victim_hydration": 0.917,
+    "victim_at_water": 0.75,
+    "victim_weak": 0.045,
+    "striker_health": 0.71,
+    "striker_hydration": 0.953,
+    "striker_at_water": 0.977,
+    "share_that_killed": 0.045,
+    "violent_deaths": 2
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 2441,
+   "critic": {
+    "explained_variance": 0.136,
+    "corr": 0.496,
+    "mean_return": 0.626,
+    "mean_value": 0.52,
+    "n": 185865
+   },
+   "seconds": 112.2
+  },
+  {
+   "policy": "alpha050_s0_20m",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.316,
+    "move": 0.174,
+    "grasp": 0.111,
+    "eat": 0.065,
+    "drink": 0.216,
+    "strike": 0.003,
+    "touch": 0.075,
+    "select": 0.019,
+    "place": 0.017,
+    "release": 0.002,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.316,
+    "move": 0.165,
+    "gather": 0.086,
+    "gather_lost": 0.025,
+    "eat": 0.065,
+    "drink": 0.216,
+    "strike_miss": 0.002,
+    "move_failed": 0.009,
+    "release": 0.002,
+    "touch": 0.075,
+    "select": 0.019,
+    "place": 0.017
+   },
+   "per_agent": {
+    "lifespan": [
+     2426.3,
+     1492.2,
+     2729.8,
+     1800.3,
+     1376.9,
+     1381.4,
+     1580.6,
+     1660.8
+    ],
+    "deaths": [
+     18,
+     26,
+     18,
+     23,
+     26,
+     27,
+     25,
+     26
+    ],
+    "violence_deaths": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0
+    ],
+    "thirst_deaths": [
+     3,
+     3,
+     2,
+     2,
+     3,
+     3,
+     5,
+     1
+    ],
+    "strikes_made": [
+     19,
+     27,
+     28,
+     10,
+     21,
+     17,
+     25,
+     23
+    ]
+   },
+   "population": {
+    "health": 0.712,
+    "hydration": 0.948,
+    "share_at_water": 0.855,
+    "share_weak": 0.088,
+    "drinks_per_life": 226.94
+   },
+   "thirst_deaths": {
+    "count": 22,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.045,
+     0.091,
+     0.5,
+     0.318,
+     0.045
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.045,
+     0.091,
+     0.318,
+     0.136,
+     0.409
+    ],
+    "remembered_no_water": 0.409,
+    "never_drank": 0.409,
+    "mean_ticks_since_drink": 208.3,
+    "mean_drinks_in_life": 32.09
+   },
+   "strikes": {
+    "count": 170,
+    "victim_health": 0.715,
+    "victim_hydration": 0.936,
+    "victim_at_water": 0.594,
+    "victim_weak": 0.053,
+    "striker_health": 0.724,
+    "striker_hydration": 0.948,
+    "striker_at_water": 0.841,
+    "share_that_killed": 0.006,
+    "violent_deaths": 1
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 2441,
+   "critic": {
+    "explained_variance": 0.119,
+    "corr": 0.356,
+    "mean_return": 0.8,
+    "mean_value": 0.85,
+    "n": 200616
+   },
+   "seconds": 270.1
+  },
+  {
+   "policy": "alpha100_s1_20m",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.215,
+    "move": 0.276,
+    "grasp": 0.067,
+    "eat": 0.042,
+    "drink": 0.191,
+    "strike": 0.0,
+    "touch": 0.111,
+    "select": 0.079,
+    "place": 0.007,
+    "release": 0.013,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.215,
+    "move": 0.266,
+    "gather": 0.063,
+    "gather_lost": 0.004,
+    "eat": 0.042,
+    "drink": 0.191,
+    "move_failed": 0.01,
+    "release": 0.013,
+    "touch": 0.111,
+    "select": 0.079,
+    "place": 0.007
+   },
+   "per_agent": {
+    "lifespan": [
+     1689.5,
+     1818.0,
+     1443.4,
+     1070.9,
+     1304.2,
+     1806.3,
+     1678.2,
+     1736.2
+    ],
+    "deaths": [
+     24,
+     24,
+     26,
+     30,
+     27,
+     23,
+     23,
+     24
+    ],
+    "violence_deaths": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0
+    ],
+    "thirst_deaths": [
+     4,
+     1,
+     4,
+     4,
+     5,
+     2,
+     4,
+     1
+    ],
+    "strikes_made": [
+     0,
+     0,
+     0,
+     3,
+     0,
+     3,
+     2,
+     4
+    ]
+   },
+   "population": {
+    "health": 0.698,
+    "hydration": 0.94,
+    "share_at_water": 0.784,
+    "share_weak": 0.103,
+    "drinks_per_life": 182.68
+   },
+   "thirst_deaths": {
+    "count": 25,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.0,
+     0.2,
+     0.6,
+     0.2,
+     0.0
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.0,
+     0.2,
+     0.48,
+     0.16,
+     0.16
+    ],
+    "remembered_no_water": 0.16,
+    "never_drank": 0.28,
+    "mean_ticks_since_drink": 197.2,
+    "mean_drinks_in_life": 16.64
+   },
+   "strikes": {
+    "count": 12,
+    "victim_health": 0.723,
+    "victim_hydration": 0.936,
+    "victim_at_water": 0.833,
+    "victim_weak": 0.083,
+    "striker_health": 0.748,
+    "striker_hydration": 0.926,
+    "striker_at_water": 0.833,
+    "share_that_killed": 0.083,
+    "violent_deaths": 1
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 2441,
+   "critic": {
+    "explained_variance": 0.047,
+    "corr": 0.3,
+    "mean_return": 0.608,
+    "mean_value": 0.205,
+    "n": 193577
+   },
+   "seconds": 125.8
+  },
+  {
+   "policy": "alpha050_s1_20m",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.248,
+    "move": 0.19,
+    "grasp": 0.097,
+    "eat": 0.066,
+    "drink": 0.208,
+    "strike": 0.001,
+    "touch": 0.119,
+    "select": 0.049,
+    "place": 0.022,
+    "release": 0.001,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.248,
+    "move": 0.182,
+    "gather": 0.091,
+    "gather_lost": 0.006,
+    "eat": 0.066,
+    "drink": 0.208,
+    "move_failed": 0.008,
+    "release": 0.001,
+    "touch": 0.119,
+    "select": 0.049,
+    "place": 0.022
+   },
+   "per_agent": {
+    "lifespan": [
+     1706.9,
+     2157.1,
+     2043.0,
+     1717.1,
+     1337.4,
+     2452.6,
+     2179.4,
+     2526.7
+    ],
+    "deaths": [
+     23,
+     20,
+     21,
+     22,
+     26,
+     18,
+     19,
+     18
+    ],
+    "violence_deaths": [
+     1,
+     1,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0
+    ],
+    "thirst_deaths": [
+     5,
+     6,
+     4,
+     4,
+     5,
+     4,
+     6,
+     2
+    ],
+    "strikes_made": [
+     21,
+     23,
+     21,
+     25,
+     22,
+     22,
+     22,
+     22
+    ]
+   },
+   "population": {
+    "health": 0.688,
+    "hydration": 0.935,
+    "share_at_water": 0.723,
+    "share_weak": 0.107,
+    "drinks_per_life": 198.94
+   },
+   "thirst_deaths": {
+    "count": 36,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.0,
+     0.194,
+     0.528,
+     0.278,
+     0.0
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.0,
+     0.194,
+     0.361,
+     0.167,
+     0.278
+    ],
+    "remembered_no_water": 0.278,
+    "never_drank": 0.417,
+    "mean_ticks_since_drink": 203.5,
+    "mean_drinks_in_life": 45.47
+   },
+   "strikes": {
+    "count": 178,
+    "victim_health": 0.716,
+    "victim_hydration": 0.96,
+    "victim_at_water": 0.747,
+    "victim_weak": 0.056,
+    "striker_health": 0.74,
+    "striker_hydration": 0.952,
+    "striker_at_water": 0.904,
+    "share_that_killed": 0.017,
+    "violent_deaths": 3
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 2441,
+   "critic": {
+    "explained_variance": 0.184,
+    "corr": 0.456,
+    "mean_return": 0.698,
+    "mean_value": 0.613,
+    "n": 200761
+   },
+   "seconds": 143.6
+  },
+  {
+   "policy": "alpha000_s2",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.435,
+    "move": 0.187,
+    "grasp": 0.066,
+    "eat": 0.041,
+    "drink": 0.156,
+    "strike": 0.067,
+    "touch": 0.0,
+    "select": 0.023,
+    "place": 0.017,
+    "release": 0.008,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.435,
+    "move": 0.162,
+    "gather": 0.066,
+    "eat": 0.041,
+    "drink": 0.156,
+    "strike_miss": 0.038,
+    "strike_animal": 0.012,
+    "strike_agent": 0.016,
+    "kill": 0.002,
+    "move_failed": 0.025,
+    "release": 0.008,
+    "select": 0.023,
+    "place": 0.017
+   },
+   "per_agent": {
+    "lifespan": [
+     253.7,
+     372.2,
+     468.3,
+     323.5,
+     208.7,
+     416.3,
+     425.0,
+     139.2
+    ],
+    "deaths": [
+     32,
+     32,
+     30,
+     31,
+     32,
+     31,
+     30,
+     32
+    ],
+    "violence_deaths": [
+     14,
+     17,
+     13,
+     15,
+     18,
+     19,
+     14,
+     21
+    ],
+    "thirst_deaths": [
+     11,
+     3,
+     4,
+     8,
+     7,
+     4,
+     7,
+     5
+    ],
+    "strikes_made": [
+     165,
+     177,
+     154,
+     143,
+     174,
+     157,
+     208,
+     143
+    ]
+   },
+   "population": {
+    "health": 0.62,
+    "hydration": 0.853,
+    "share_at_water": 0.7,
+    "share_weak": 0.2,
+    "drinks_per_life": 40.61
+   },
+   "thirst_deaths": {
+    "count": 49,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.0,
+     0.061,
+     0.449,
+     0.388,
+     0.102
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.0,
+     0.061,
+     0.367,
+     0.265,
+     0.306
+    ],
+    "remembered_no_water": 0.245,
+    "never_drank": 0.796,
+    "mean_ticks_since_drink": 190.5,
+    "mean_drinks_in_life": 4.84
+   },
+   "strikes": {
+    "count": 1321,
+    "victim_health": 0.582,
+    "victim_hydration": 0.859,
+    "victim_at_water": 0.526,
+    "victim_weak": 0.226,
+    "striker_health": 0.662,
+    "striker_hydration": 0.843,
+    "striker_at_water": 0.458,
+    "share_that_killed": 0.114,
+    "violent_deaths": 131
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 1220,
+   "critic": {
+    "explained_variance": 0.215,
+    "corr": 0.48,
+    "mean_return": -0.446,
+    "mean_value": -1.168,
+    "n": 66869
+   },
+   "seconds": 97.0
+  },
+  {
+   "policy": "alpha100_s2_20m",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.178,
+    "move": 0.427,
+    "grasp": 0.07,
+    "eat": 0.046,
+    "drink": 0.114,
+    "strike": 0.0,
+    "touch": 0.109,
+    "select": 0.037,
+    "place": 0.014,
+    "release": 0.005,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.178,
+    "move": 0.403,
+    "gather": 0.066,
+    "gather_lost": 0.003,
+    "eat": 0.046,
+    "drink": 0.114,
+    "move_failed": 0.024,
+    "release": 0.005,
+    "touch": 0.109,
+    "select": 0.037,
+    "place": 0.014
+   },
+   "per_agent": {
+    "lifespan": [
+     898.3,
+     894.2,
+     893.4,
+     958.1,
+     1084.8,
+     819.5,
+     1098.0,
+     883.2
+    ],
+    "deaths": [
+     30,
+     30,
+     30,
+     31,
+     30,
+     32,
+     28,
+     32
+    ],
+    "violence_deaths": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "thirst_deaths": [
+     9,
+     7,
+     8,
+     9,
+     6,
+     8,
+     6,
+     9
+    ],
+    "strikes_made": [
+     0,
+     0,
+     3,
+     1,
+     0,
+     0,
+     2,
+     2
+    ]
+   },
+   "population": {
+    "health": 0.766,
+    "hydration": 0.859,
+    "share_at_water": 0.56,
+    "share_weak": 0.1,
+    "drinks_per_life": 88.74
+   },
+   "thirst_deaths": {
+    "count": 62,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.065,
+     0.016,
+     0.339,
+     0.306,
+     0.274
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.065,
+     0.016,
+     0.339,
+     0.177,
+     0.403
+    ],
+    "remembered_no_water": 0.242,
+    "never_drank": 0.5,
+    "mean_ticks_since_drink": 199.4,
+    "mean_drinks_in_life": 18.47
+   },
+   "strikes": {
+    "count": 8,
+    "victim_health": 0.71,
+    "victim_hydration": 0.922,
+    "victim_at_water": 0.75,
+    "victim_weak": 0.125,
+    "striker_health": 0.56,
+    "striker_hydration": 0.922,
+    "striker_at_water": 0.5,
+    "share_that_killed": 0.0,
+    "violent_deaths": 0
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 2441,
+   "critic": {
+    "explained_variance": 0.195,
+    "corr": 0.502,
+    "mean_return": 0.306,
+    "mean_value": 0.318,
+    "n": 168450
+   },
+   "seconds": 100.9
+  },
+  {
+   "policy": "alpha050_s2_20m",
+   "agents": 8,
+   "actions_share": {
+    "rest": 0.258,
+    "move": 0.227,
+    "grasp": 0.078,
+    "eat": 0.054,
+    "drink": 0.197,
+    "strike": 0.001,
+    "touch": 0.12,
+    "select": 0.051,
+    "place": 0.013,
+    "release": 0.001,
+    "other": 0.0
+   },
+   "outcomes_share": {
+    "rest": 0.258,
+    "move": 0.216,
+    "gather": 0.069,
+    "gather_lost": 0.009,
+    "eat": 0.054,
+    "drink": 0.197,
+    "strike_agent": 0.001,
+    "move_failed": 0.01,
+    "release": 0.001,
+    "touch": 0.12,
+    "select": 0.051,
+    "place": 0.013
+   },
+   "per_agent": {
+    "lifespan": [
+     2567.4,
+     1851.1,
+     2472.3,
+     2123.0,
+     2716.5,
+     1983.8,
+     2834.7,
+     1254.1
+    ],
+    "deaths": [
+     18,
+     23,
+     20,
+     22,
+     18,
+     22,
+     18,
+     27
+    ],
+    "violence_deaths": [
+     0,
+     2,
+     1,
+     0,
+     1,
+     0,
+     0,
+     4
+    ],
+    "thirst_deaths": [
+     0,
+     0,
+     2,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "strikes_made": [
+     38,
+     40,
+     39,
+     37,
+     27,
+     41,
+     52,
+     24
+    ]
+   },
+   "population": {
+    "health": 0.719,
+    "hydration": 0.951,
+    "share_at_water": 0.848,
+    "share_weak": 0.102,
+    "drinks_per_life": 245.34
+   },
+   "thirst_deaths": {
+    "count": 3,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "to_nearest_water": [
+     0.0,
+     0.0,
+     0.333,
+     0.667,
+     0.0,
+     0.0
+    ],
+    "to_nearest_remembered_water": [
+     0.0,
+     0.0,
+     0.333,
+     0.667,
+     0.0,
+     0.0
+    ],
+    "remembered_no_water": 0.0,
+    "never_drank": 0.333,
+    "mean_ticks_since_drink": 211.0,
+    "mean_drinks_in_life": 61.67
+   },
+   "strikes": {
+    "count": 298,
+    "victim_health": 0.759,
+    "victim_hydration": 0.93,
+    "victim_at_water": 0.638,
+    "victim_weak": 0.077,
+    "striker_health": 0.78,
+    "striker_hydration": 0.936,
+    "striker_at_water": 0.758,
+    "share_that_killed": 0.03,
+    "violent_deaths": 8
+   },
+   "map": {
+    "water_cells_per_world": 82.2,
+    "distance_bins": [
+     "0",
+     "1",
+     "2-3",
+     "4-7",
+     "8-15",
+     "16+"
+    ],
+    "start_distance_to_water": [
+     0.0,
+     0.121,
+     0.387,
+     0.492,
+     0.0,
+     0.0
+    ],
+    "land_distance_to_water": [
+     0.0,
+     0.074,
+     0.189,
+     0.375,
+     0.304,
+     0.058
+    ]
+   },
+   "update": 2441,
+   "critic": {
+    "explained_variance": 0.127,
+    "corr": 0.356,
+    "mean_return": 0.868,
+    "mean_value": 0.803,
+    "n": 214080
+   },
+   "seconds": 100.8
+  }
+ ]
+}
