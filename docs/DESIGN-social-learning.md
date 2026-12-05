@@ -926,3 +926,32 @@ Reading:
   On mild worlds colonies end smaller (21 of 28 runs have less person-time).
 - escHuntOnly and woodShaping: no effect that holds up.
 Nothing made default. birthSeason is a design choice for Dyl: fewer deaths and less churn for slower growth.
+
+## 48. A middle option for births: fertility from nourishment (2026-12-05)
+
+AGON_P.birthNour = threshold (opt-in). Each of our adults keeps a running average of sat (updated every 20 ticks, rate 0.1,
+about 200 ticks of memory); a woman below the threshold does not conceive. No calendar, no colony-wide count. Tested with
+multiseed.py against the section-47 default; "hunt" = escHuntOnly + woodShaping, as Dyl asked.
+
+Harsh worlds, 30 runs (default: alive 216, deaths 678, starved 463, born 534, extinct 4):
+  birthSeason          alive 277  deaths 553 (t -3.52)  starved 377  born 470  extinct 3
+  birthNour 0.5        alive 281  deaths 558 (t -2.34)  starved 415  born 479  extinct 2   (20 runs up, 7 down)
+  birthNour 0.5 + hunt alive 266  deaths 597 (t -1.96)  starved 409  born 503  extinct 2
+  birthNour 0.4        alive 247  deaths 630 (t -1.33)  starved 427  born 517  extinct 3
+Mild worlds, 28 runs (default: alive 594, deaths 291, starved 198, born 549, extinct 0):
+  birthSeason          alive 530 (t -2.80)  deaths 267  starved 169  born 461
+  birthNour 0.5 + hunt alive 519 (t -2.54)  deaths 284  starved 183  born 467
+  birthNour 0.4        alive 568 (t -0.94)  deaths 310  starved 237 (t +1.79)  born 542  extinct 1
+All 24 worlds: default alive 810 deaths 969 born 1083; birthSeason 807 / 820 / 931; birthNour 0.5 + hunt 785 / 881 / 970;
+birthNour 0.4 815 / 940 / 1059.
+
+Reading:
+- The deaths saved track the births prevented, in every arm. 0.5 cuts births about as much as the calendar rule and saves
+  about as many deaths; 0.4 cuts few births and saves few deaths (not distinguishable from no effect). There is no bar
+  that keeps mild-world growth and the harsh-world saving: the "mild" worlds are hungry too (typical adult about half
+  fed), so a bar that bites on harsh worlds bites on them.
+- 0.5 alone is the most consistent arm on harsh worlds and takes forest 3 from 16 to 41 over three seeds; jungle 21 drops
+  (56 -> 34) under it.
+- The two hunting changes add nothing measurable on harsh worlds (alive t -0.33, deaths t +1.01 against 0.5 alone). Not
+  tested alone on mild worlds.
+Nothing made default. Dyl's choice: growth (default), fewer famine deaths (0.5 or birthSeason), or a weak middle (0.4).
