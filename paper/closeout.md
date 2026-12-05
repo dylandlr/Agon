@@ -1,5 +1,10 @@
 # Closeout: outstanding tasks (master list)
 
+**Status 2026-12-04, 23:20:** paper submitted, built from `paper/latex/overleaf_source/`. The submitted PDF
+(`paper/latex/CSCE642_term_paper-FINAL.pdf`) is kept local only: it carries both UINs, which stay
+off GitHub (the repo copy of `main.tex` omits them). Left: each author's private role statement; Dylan's own
+upload; check the video is unlisted (not private).
+
 Started 2026-12-04, evening. Paper due 2026-12-04, 11:59 PM.
 
 **Master copy:** Dylan's LaTeX in `paper/latex/source/`, **two-column IEEE layout (`main.tex`)**.
@@ -14,12 +19,12 @@ Each item gets a check when done. "Owner" is who has to act; "Claude" items wait
 ## 1. From the review of Dylan's LaTeX
 
 ### Placeholders (before the final build)
-- [ ] UINs for both authors on the title page. *Owner: Preston, Dylan*
-- [ ] Unlisted YouTube link on the title page. *Owner: Preston, Dylan*
+- [x] UINs for both authors on the title page. *Owner: Preston, Dylan*
+- [x] Unlisted YouTube link on the title page. *Owner: Preston, Dylan*
 - [x] Code link: point to the `minimal-baseline` branch (the experiments live there), not just the
       repo. *Owner: Claude (edit), Preston (confirm URL)*
-- [ ] Push `minimal-baseline` (31 commits ahead of GitHub as of this list). *Owner: Preston*
-- [ ] Turn off the red draft notes for the final build: `\draftnotesfalse` in
+- [x] Push `minimal-baseline` (31 commits ahead of GitHub as of this list). *Owner: Preston*
+- [x] Turn off the red draft notes for the final build: `\draftnotesfalse` in
       `preamble-common.tex`. *Owner: Claude, last step*
 
 ### Edits Claude can make in the .tex
@@ -59,14 +64,15 @@ Each item gets a check when done. "Owner" is who has to act; "Claude" items wait
 
 **10 PM fallback (agreed):** if Dylan has not answered the contradiction and adulthood items by
 10 PM, remove "and outlived all of the world's founders" (§6.1) and any "grew up"/adulthood wording.
-Sent to Dylan by Preston at about 21:00.
+Sent to Dylan by Preston at about 21:00. Answered: the child did outlive the founders (the
+"no band lasted longer" sentence was wrong) and died as a child. Fixed in Overleaf and the local copy.
 
 Also fixed with the wording items: "results in a reward when executed" → "pays off when performed"
 (the full world rewards well-being, not behaviors; "reward" contradicted §3).
 
-- [ ] §6.1, contradiction: "No band has lasted longer than its original members" vs "one of the
+- [x] §6.1, contradiction: "No band has lasted longer than its original members" vs "one of the
       births ... outlived all of the world's founders". Both cannot stand as written. *Owner: Dylan*
-- [ ] §6.1, adulthood check: read `args.days_per_bio_year` in the 20M run's `history.json`. If 40,
+- [x] §6.1, adulthood check: read `args.days_per_bio_year` in the 20M run's `history.json`. If 40,
       the child was about 1.4 years old; the paper must not say it grew up. *Owner: Dylan*
 - [x] §6.1, "Nine mechanical checks guarantee" → "establish". *Owner: Dylan (or Claude with OK)*
 - [x] §6.1, "women remained thin" → "females remained thin" (the text says "females" just
@@ -75,7 +81,7 @@ Also fixed with the wording items: "results in a reward when executed" → "pays
       day 31 lived 54 days. *Owner: Dylan*
 - [x] §6.1, grammar left untouched: "A single run ... and the evaluation ... yields"; "etc. with
       all nine passing"; "monitor them". *Owner: Dylan (or Claude with OK)*
-- [ ] §6.3, project name: "Common Ground" / "MARLCraft", or leave unnamed (currently unnamed).
+- [x] §6.3, project name (left unnamed): "Common Ground" / "MARLCraft", or leave unnamed (currently unnamed).
       *Owner: Dylan*
 
 ---
@@ -96,28 +102,30 @@ Also fixed with the wording items: "results in a reward when executed" → "pays
       "Discovered policy optimisation").
 - [x] Numbers in the text match the tables and figures (§1–5, 7, 8: word-for-word equal to the
       checked Markdown; Tables A–C equal to `tables.md`; figures byte-identical). §6 numbers are Dylan's.
-- [ ] Cross-references (`\ref`) resolve after trimming (no "??" in the PDF).
-- [ ] Guidelines: GitHub link and video link at the top; ≥10 citations; code credit; good and bad
+- [x] Cross-references (`\ref`) resolve after trimming (no "??" in the PDF).
+- [x] Guidelines: GitHub link and video link at the top; ≥10 citations; code credit; good and bad
       points; at least one experiment with a statistical measure; every parameter with how it was
       chosen; proofread and spell-checked.
 
 ### Trims (two-column layout: the page target changes; decide after the first build)
-- [ ] §2 first (~750 → ~550 words): in §2.2 keep Peysakhovich & Lerer and McKee et al.; Hughes and
+- [x] §2 first (~750 → ~550 words): in §2.2 keep Peysakhovich & Lerer and McKee et al.; Hughes and
       Jaques to one clause; the critic explained-variance sentence to §5.4 or out. In §2.1, Neural
       MMO and Melting Pot to one sentence each.
-- [ ] §3 and §4 to about 1.5 single-column pages each (§4: reference policies and run list could
+- [x] Not needed (11 pages two-column): §3 and §4 to about 1.5 single-column pages each (§4: reference policies and run list could
       become a table).
-- [ ] §5: Table A in full in the appendix with a short version in §5, if space requires.
-- [ ] §7.1: utilitarian paragraph to one sentence, or reword.
-- [ ] §7.3: less specific (drop the α = 0 seed-origin and seed-reproducibility details unless
+- [x] Not needed: §5: Table A in full in the appendix with a short version in §5, if space requires.
+- [x] Also fixed in §7: explained variance dropped as evidence (it is low at every α > 0, not
+      only α = 1); "joint hunting never appeared" → "at any α > 0".
+- [x] §7.1: utilitarian paragraph kept (Preston to lightly reword).
+- [x] §7.3: less specific (drop the α = 0 seed-origin and seed-reproducibility details unless
       space allows).
-- [ ] §7.4: keep the call-back to the hypothesis; drop the list of what moved.
+- [x] §7.4: keep the call-back to the hypothesis; drop the list of what moved.
 
 ---
 
 ## 4. After the paper (not before)
-- [ ] Codebase for submission: README with a brief guide to running the code (guideline 1), which
+- [x] Codebase for submission: README with a brief guide to running the code (guideline 1), which
       branch to link, what to clean up. *Owner: Preston, decide after the paper*
-- [ ] Commit the finalized LaTeX source to the repo (without `Zone.Identifier` files).
+- [x] Commit the finalized LaTeX source to the repo (without `Zone.Identifier` files).
 - [ ] Each author's private statement of roles (submitted individually, outside the paper).
-- [ ] 5-minute video.
+- [x] 5-minute video (link in the paper; check it is unlisted, not private).
