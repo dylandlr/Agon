@@ -65,6 +65,13 @@ MAINONLY=1 node pack/build.js src /tmp/ab/app_zoom    # writes /tmp/ab/app_zoom/
 | `demos/Agon-colony-game.html` | The colony game, built from `colony-sim/`. |
 | `demos/Eos-playback-untrained.html` | Two days in the full Eos world with untrained agents. It shows the world and the playback tool, not a result. |
 
+## Related repositories
+
+Two side projects from the report's Section 6.3 live in their own repositories:
+
+- [MARLCraft](https://github.com/dylandlr/marlcraft): language-model agents in a shared Minecraft world.
+- [Common Ground information experiment](https://github.com/dylandlr/common-ground-information-experiment): language-model residents in a village simulation.
+
 ## Outside code and ideas
 
 - The training loop follows the structure of PureJaxRL (Lu et al., 2022). The code is built on JAX, Flax and Optax.
