@@ -1,0 +1,842 @@
+# Social learning, personality and learned decisions (design v2, 2026-12-01)
+
+Dyl's direction: real social behaviour from MARL and intelligent-agent techniques, "in a reduced and
+less emergent way than Agon: Eos"; some rules are fine. Then: "need more in-depth social learning and
+personality and learning-based decision making using RL and intelligent agent design."
+Decisions taken: social learning + reputation first; learning live in the browser first, offline
+starting brains later; model-free (no LLM) for now.
+
+RL method choices follow Sutton & Barto (2nd ed.); chapter refs are given as S&B ch. N.
+
+---------------------------------------------------------------------------------------------------
+## 0. What exists today (from the code, not assumed)
+- Colonists are rule-based agents. Social behaviour is hand-tuned formulas over warmth `relc`
+  (proximity warming, r80 affronts, r79 teaching, r78 apprenticeship, r64 crews, r81 defection).
+- Personality: 8 traits in [0,1]: 0 brave, 1 sociable, 2 curious, 3 patient, 4 aggressive,
+  5 industrious, 6 kind, 7 prudent (pack size); `A.TRAITS` (e.g. Coward) shift them.
+- Memory: REM sorts a daily diary into long-term memories (`a.ltm`) and softens unruminated grudges.
+- Nothing learns. All randomness is one seeded generator; a world replays exactly, which is what
+  makes inertness checks and paired 24-world panels work. Everything below keeps that property.
+
+---------------------------------------------------------------------------------------------------
+## 1. Agent architecture (intelligent-agent design: layered BDI)
+
+Each colonist is a layered agent (reactive body under a deliberative social mind):
+
+| Layer | Holds | Runs | Learned? |
+|---|---|---|---|
+| Body (reactive) | needs, injuries, position | every tick: eat, drink, sleep, flee, path | no (rules) |
+| Beliefs | world facts it has seen; a model of each partner | updated on each observation | yes (counts) |
+| Desires | drives with personality weights (survival, affiliation, status, competence, autonomy) | evaluated at decision points | weights fixed by personality |
+| Intentions | at most 2 committed options (e.g. "apprentice under A07", "avoid A12", "leave") | persist until done, impossible, or reconsidered | option values learned |
+| Social policy | the choice at each social decision point | event-triggered | yes (value learning) |
+
+- Commitment (Bratman/BDI): an intention is reconsidered only on a trigger (new strong evidence,
+  a need crisis, a daily review). How bold the reconsideration is depends on `patient`.
+- Only observed information enters beliefs (partial observability, S&B ch. 17). No colonist reads
+  the true state of another's mind.
+
+---------------------------------------------------------------------------------------------------
+## 2. Beliefs about others (theory of mind, level 1)
+
+Per partner j, colonist i keeps a small model built ONLY from what i saw j do:
+- Reputation counts per dilemma type d in {share, help, teach, work}: cooperations c_d and
+  defections f_d, observed directly (done to i) or seen nearby (done to others, weight 0.5).
+- Trust_d(j) = (c_d + 1) / (c_d + f_d + 2): a Beta-posterior mean, i.e. "how likely j is to
+  cooperate with me in situation d". Overall trust = evidence-weighted mean over d.
+- Partner response model: P(j reciprocates | i cooperated with j recently). This is level-1 theory
+  of mind: i models j as an agent who responds to i, not as weather.
+- Forgetting: counts decay with a constant rate (nonstationary partners; S&B ch. 2 constant alpha).
+- Gossip (indirect reciprocity, image scoring): when k tells i about j (existing evening teaching/story
+  channel), i adds k's report weighted by trust(k) x 0.3. Lies are not modelled in v1.
+
+Warmth (`relc`) stays as the FEELING; reputation is the BELIEF. They can disagree (you can like
+someone you do not trust), and the Bonds panel will show both.
+
+---------------------------------------------------------------------------------------------------
+## 3. Personality shapes HOW each colonist learns, not just where it starts
+
+Each trait maps to a learning or reward parameter (all per-colonist, no shared brain):
+
+| Trait | Learning role | Range |
+|---|---|---|
+| curious | exploration: epsilon (and optimistic initial values) | eps 0.02 .. 0.20 |
+| patient | discount gamma (horizon) and intention commitment | gamma 0.80 .. 0.97 |
+| kind | other-regarding reward weight: partner's wellbeing gain counts toward own reward | 0 .. 0.6 |
+| sociable | affiliation reward for positive contact; loneliness cost | 0 .. 1 |
+| aggressive | retaliation tendency (prior on punishing defectors), status reward | 0 .. 1 |
+| brave | risk attitude: penalty on variance / injury in outcomes | 0.3 .. 1.5 |
+| industrious | competence reward for work done | 0 .. 1 |
+| prudent | weight on future food security (also sets bootstrapping lambda) | lambda 0.5 .. 0.9 |
+
+- Inequity aversion (Fehr-Schmidt): reward includes -alpha*max(other_gain - own_gain, 0)
+  - beta*max(own_gain - other_gain, 0), with alpha from aggressive and beta from kind. This gives
+  envy and guilt as learned pressures rather than scripted moods.
+- Personality is the PRIOR (initial values and parameters). Experience then moves the values, so two
+  equally kind colonists diverge if one keeps getting exploited.
+- Slow trait drift (optional, S6): repeated outcomes nudge traits by tiny steps (kind people who are
+  repeatedly betrayed grow warier).
+
+---------------------------------------------------------------------------------------------------
+## 4. Learning-based decisions (RL, browser-sized)
+
+### 4.1 Social decision points (repeated games)
+| Decision | When it fires | Game shape | Actions |
+|---|---|---|---|
+| SHARE | a hungry neighbour within 2 asks, I hold food | donation game / prisoner's dilemma | give / refuse |
+| HELP | a colonist within 6 is attacked | volunteer's dilemma | go help / stay |
+| TEACH | idle near someone who lacks a recipe I know | public good | show / keep |
+| JOIN | someone nearby is building or hunting | stag hunt | join / work alone |
+| PUNISH | someone defected on me or my friend | costly punishment | confront / avoid / ignore |
+| LEAVE | evening review (r81) | outside option | stay / join group / go alone |
+
+Each replaces the matching hand-tuned formula behind its own flag.
+
+### 4.2 State features (coarse, tabular)
+trust in the partner (3 buckets), warmth (3), own need (3), partner need (2), outcome of the last
+dealing with this partner (3: none / they cooperated / they defected). About 160 states per decision
+type, so a per-colonist table is a few hundred numbers.
+
+### 4.3 Algorithm
+- Expected Sarsa with constant alpha (S&B ch. 6): on-policy, low variance, safe while exploring,
+  and constant alpha because the other colonists are learning too (non-stationary multi-agent
+  setting; S&B ch. 2).
+- Delayed credit: the payoff of sharing arrives days later (reciprocity), so each decision opens an
+  eligibility trace (S&B ch. 12) that decays with gamma*lambda; outcomes credit recent decisions with
+  that partner. lambda from `prudent`, intermediate by design (S&B: go toward MC, never all the way).
+- Model-based look-ahead (Dyna-lite, S&B ch. 8): before a social choice, the colonist runs 1-step
+  planning with its partner model: Q_plan = immediate cost + gamma * P(reciprocate) * expected return.
+  The decision uses the max of learned and planned values blended by experience count (little
+  experience means trust the model).
+- Exploration: epsilon-greedy from `curious`, using the seeded generator. Optimistic start for the
+  curious, pessimistic for the prudent.
+
+### 4.4 Rewards (what, never how; S&B ch. 3)
+Per-colonist reward each day = personality-weighted sum of:
+need satisfaction delta (food, water, warmth, health) + affiliation (positive contacts) + status
+(being sought out, taught from) + competence (work done) + other-regarding term (kind) +
+inequity term (Fehr-Schmidt) - injury and fear. No reward for any specific social action itself:
+cooperation must pay off through its consequences, or it will not be learned.
+
+### 4.5 Intentions as options (temporal abstraction, S&B ch. 17)
+Long-running intentions are options with an initiation set, a rule-based policy and a termination
+condition: APPRENTICE under X, COURT / bond with X, AVOID X, LEAVE the colony, FOUND a group, RETURN.
+Option values are learned with SMDP Q-learning from how each option turned out (for the colonist
+and, through social learning below, for those who watched). r81's evening weighing becomes the LEAVE
+option's initiation and its learned value replaces the fixed threshold.
+
+---------------------------------------------------------------------------------------------------
+## 5. Social learning (cultural transmission, as in Eos but reduced)
+- Payoff-biased imitation: each evening a colonist may copy part of a respected neighbour's values
+  for one decision type: Q_i <- Q_i + eta * (Q_j - Q_i), where eta is set by how much better j has
+  fared (seen wellbeing) and by i's trust in j. Copy only what paid off for the demonstrator
+  (the Eos rule).
+- Prestige and conformity: who is watched depends on visible success (health, food, being sought
+  out) and on similarity; a weak conformity pull toward the camp's majority choice.
+- Gossip feeds reputation (section 2), so defectors can become known by colonists they never met.
+
+---------------------------------------------------------------------------------------------------
+## 6. Evolution and offline brains
+- S6: personality is inherited from both parents with small mutation (births exist). Over
+  generations, which profiles do the biomes select for? (cooperation vs exploitation)
+- S7: offline starting brains (Eos-style): export (state, action, reward) logs from panel runs, train
+  in Python (same Expected Sarsa or fitted Q), load as JSON priors for founders. Compared against
+  personality-only priors in a panel.
+
+---------------------------------------------------------------------------------------------------
+## 7. What we measure (each phase pre-registers one primary)
+- Trust differentiation: spread of a colonist's trust across partners (beliefs carry information).
+- Personality to behaviour: correlation of trait with choice rate (kind -> SHARE). Should be
+  positive but well below 1 (experience matters).
+- Learning: rate of cooperation with partners who reciprocate vs with those who do not, over time.
+  The gap should open (colonists learn whom to trust).
+- Reciprocity index: per pair, correlation of help given and help received.
+- Exclusion: colonists with low reputation get refused more (indirect reciprocity works).
+- Strategy census: classify colonists' learned policies (always-give, tit-for-tat-like, always-refuse)
+  and watch the mix change across a run and across generations.
+- Guards on every round: alive, techs, extinctions not significantly worse (24 worlds, paired).
+
+---------------------------------------------------------------------------------------------------
+## 8. Phases (one flag and one panel each)
+| Phase | Builds | Primary |
+|---|---|---|
+| S1 | reputation counts, trust, partner response model, Bonds shows trust | trust differentiation > 0 (render + belief only; decisions unchanged) |
+| S2 | personality -> learning parameters and reward weights (no decisions use them yet) | parameters logged; inert |
+| S3 | SHARE and HELP become learned (Expected Sarsa + traces + 1-step model look-ahead) | learning gap opens (cooperation with reciprocators > with defectors) |
+| S4 | TEACH, JOIN, PUNISH learned | reciprocity index rises |
+| S5 | intentions as options (APPRENTICE, AVOID, LEAVE, FOUND, RETURN); r81 becomes LEAVE | option values differentiate by outcome |
+| S6 | social learning (imitation) + gossip | exclusion of low-reputation colonists |
+| S7 | inheritance + mutation of personality | strategy mix shifts across generations |
+| S8 | offline starting brains | founders' early choices better than personality-only priors |
+
+## 9. Later layers (queued, Dyl-ordered)
+- Agent-planned building: walls raised one at a time where a colonist feels a need (wind on its bed,
+  a predator's approach, an exposed store); rooms only when walls close a loop. Replaces the fixed
+  per-world blueprint (which contradicts the earlier ruling that shelter must come from agents).
+  The same option machinery (BUILD option) and the planner (section 4.3) carry over.
+- Combinatorial making: items as compositions of functions (point, edge, mass, binding, handle) over
+  material properties via the existing interaction layer; colonists invent methods, physics-like
+  rules say what works, working methods spread through teaching. Replaces fixed templates.
+
+## 10. Not doing (now)
+- No shared brain (Eos: test-bed condition only); no LLM; no deep networks live in the browser.
+- No learning for movement or basic needs (rules are fine there, as Dyl said).
+- No deception or lying in gossip in v1 (needs beliefs about beliefs; revisit after S6).
+
+## 11. Risks
+- Too slow to learn within a lifetime: social events are sparse. Mitigations: model look-ahead,
+  imitation, personality priors, offline brains (S8).
+- Learning makes runs noisier; panels may need 48 worlds to see effects. Decide per phase.
+- Reward mis-specification (agents optimise a proxy): rewards are outcomes only (section 4.4).
+
+---------------------------------------------------------------------------------------------------
+## 12. Decisions after review (Dyl, 2026-12-01 evening)
+- Agents must be competent at tick 0: brains are TRAINED BEFORE a world starts (behaviour cloning of
+  today's rules first, then RL improvement offline), then keep learning live.
+- The WHY of actions should come from real signals (hunger, thirst, fatigue, cold, pain, fear,
+  loneliness) feeding learned choices; rules carry out the HOW. BUT survival was only just made stable,
+  so: today's eat/drink/sleep/warmth/flee rules stay as REFLEXES that always win when a need is
+  critical; learning chooses only when nothing is critical; a survival choice moves to learning only
+  after a panel shows it beats the rule, one need at a time.
+- Training: Python learner + the headless game (Eos-style).
+- Uniqueness: genome = 8 traits + ~6 seeded QUIRKS per colonist (yes); one trained base brain that
+  takes the genome as input (trained over thousands of random genomes, no presets); children get a
+  mixed, mutated genome and pick up habits by WATCHING PARENTS (upbringing), not by inheritance.
+- Frozen base + personal layer: liked, under refinement (section 13 pending).
+
+## 13. Survival-learning experiment A-D (Dyl 18:14: "test A through D to see if we can get around hard coding basic survival skills")
+Arms on the 24 canonical worlds, base brain trained on held-out seeds:
+- R  today's rules (reference)          Z  trained base only (no personal layer)
+- A  frozen base + personal layer       B  each colonist fine-tunes a full copy
+- C  frozen base + ~12 personal knobs   D  A with an experience-earned handover
+- A+ A with FALLIBLE reflexes (a reflex fires only if the colonist notices in time)
+Learned arms have no hard-coded triggers. Rules still carry out the chosen action.
+Observation: hunger, thirst, fatigue, cold, pain, fear (nearest predator), distance to known food,
+water and shelter, time of day, carrying food, genome (8 traits + quirks). Options: eat, drink,
+sleep, warm, flee, carry on. Reward: homeostatic drive reduction (Keramati & Gutkin 2014), cost for
+any need near danger, large cost for death. Training: Python learner + headless game; behaviour
+cloning of today's rules first, then batch value learning (Expected-Sarsa / fitted Q) over
+iterations of seeded rollouts. Staged: prove the pipeline on 4 worlds (A, D), then the full set.
+
+## 14. Fallibility (Dyl 18:2x: agents should still make mistakes / dumb decisions)
+Mistakes must have causes a viewer can trace, and must not collapse survival:
+- intelligence sets decision noise (softmax temperature): duller colonists choose worse more often;
+- absorption: industrious/curious colonists notice hunger and thirst late while working or exploring;
+- stress and fear narrow attention (needs register late);
+- habit slips: an older habit sometimes wins over a newer learned choice;
+- reflexes (in A+) fire only if the colonist notices in time.
+New metric for every survival round: deaths by NEGLECT (starved or died of thirst with food or water
+within reach), reported beside alive and extinctions.
+
+## 15. Provenance note
+Commit 800f9aa (opt-in `sl` share-or-keep/trust/gossip) carries this session's ID but quotes Dyl
+messages this conversation never received; it broke the build (SL name collision, fixed in 9cfc2e7).
+No Agon: Eos content is on colony-sim; the only Eos-named commits are Dyl's own October README edits on
+ecology / measurement / minimal-baseline / body-model.
+
+## 16. Brains experiment, stage 1 results (branch `brains`)
+Alive at tick 6000 on temperate21 / desert21 / tundra21 / alpine3 (rules: 23 / 24 / 11 / 8 = 66):
+- linear copy of the rules (95% match on rules' own states): 9 / 9 / 2 / 0 = 20 (tau 1.0)
+- small neural net + 3 DAgger rounds (93% match on its own states): 8 / 7 / 0 / 9 = 24 (tau 1.0); 10 / 15 / 4 / 5 = 34 (tau 0.5)
+- same + 6-tick commitment: 9 / 9 / 2 / 10 = 30 (no gain: per-tick flicker is not the cause)
+Verdict: copying the rules plateaus at about half the rules' survival; starvation dominates. Learning by copying does not get
+around hard-coded survival. Next: reinforcement learning from homeostatic reward, initialised from this brain.
+Speed (correction): a world takes about a minute alone; "6 minutes" was two worlds sharing 2 cores. Profiling found the
+per-tick rewind snapshot (46% of advance's own time) and blocked()'s triple key build (~20%). AGON_P.headless skips the
+snapshot; blocked() builds one key. Ticks ~30% faster, hashes identical (temperate21, alpine3). A Node runner was not built:
+the sim cost is the same outside Chromium, and 2 cores cap parallelism.
+
+## 17. Stage 2: reinforcement learning, and follow-through (options)
+PPO run 1 (40 iterations x 4 one-year episodes, per-tick decisions, from the 34-survivor brain): no learning. Survivors on
+the same training worlds were 176 in the first 18-iteration cycle and 175 in the second; the action mix did not move;
+weights moved ~6%. Reference point missed before training: the rules keep 59/101 and 66/104 alive on the first two
+training batches over one year, while the brain kept 7/47 and 5/47 adults.
+Root cause (measured on forest5): the brain re-chose every tick and its choice overrode the rules' sticky flags, so drink
+runs lasted ~2 ticks and eat runs ~7-11: trips were abandoned half-way. Per-tick exploration noise makes completing a trip
+(and so ever seeing its reward) rare; the 6-tick hold was far shorter than a trip.
+Fix, BN.follow (options with the rules' own termination): a started meal / drink / sleep runs to fed (pEF) / watered
+(0.85) / rested (0.9), dropped early only when another need is critical (<0.15). The brain decides WHEN to start and WHICH
+need first, from perceived (absorbed / frightened) needs and personality; it still starts late (median fullness 0.14 at
+the start of a meal vs the rules' 0.2-0.55), which is the fallible part.
+Result, no further training (4 canonical worlds, 6000 ticks):
+- rules: 66 alive, 73 dead, starvation 43, thirst 2
+- follow brain tau 1.0: 53 alive, 87 dead, starvation 43, thirst 26 (tau 0.5: 51)
+Starvation equals the rules; the whole gap is thirst. Brain off: hashes still match.
+PPO run 2: decision-level (semi-MDP) credit; only ticks where the brain chose are policy samples, each credited with the
+discounted reward until the next decision, GAE over decisions; Adam step counts split per network (bug in run 1).
+PPO run 2 result (30 iterations, ~55 min): training worlds revisited in iterations 18-29 kept 282 alive vs 241 in 0-11
+(+17%, one-year episodes, noisy). Held-out 4 worlds, tau 1.0: 55 alive (21 / 18 / 10 / 6), 94 dead, starvation 51,
+thirst 20 (follow brain before RL: 53 alive, starvation 43, thirst 26). Thirst fell, starvation rose; +2 alive is inside
+single-seed noise. Verdict: follow-through closed most of the gap (34 -> 53 of 66); RL on top gave no measurable gain at
+this budget. Weights: tools/brains/brain_rl_opt30.json.
+
+## 18. All 24 held-out worlds (12 biomes x seeds 3, 21), 6000 ticks, tau 1.0
+Rules rerun hash-matched the shipped reference on 24/24.
+| arm | alive | dead | starvation | thirst |
+|---|---|---|---|---|
+| rules | 349 | 568 | 366 | 32 |
+| follow brain (Z, no RL) | 259 (74%) | 595 | 305 | 153 |
+| follow + PPO run 2 | 270 (77%) | 626 | 353 | 117 |
+The brain starves LESS than the rules; its whole deficit is thirst. RL's +11 is inside per-world noise (single worlds
+swing by 10+, e.g. wetland follow 26 vs RL 13). Follow >= rules on 6 of 24 worlds (alpine, forest, highlands).
+The follow brain is the shared base (Z) for the A-D arms.
+
+## 19. In-life personal layer (arms A and C), BN.personal
+C = 7 knobs per colonist (bias per option + felt hunger / thirst / tiredness pull); A = linear correction on all 30
+features. Learned during life by REINFORCE on drive REDUCTION over each finished option, own running baseline, learning
+rate x intel gene. (Reward on drive level instead would teach that eating is bad: one only eats when hungry.)
+Smoke, temperate21 3000 ticks, plr 0.05: no errors; 60-500 updates per colonist; C colonists raised drink bias and
+thirst pull most (they learn to drink more, the base's weakness), but |w| <= 0.2. Panel: A, C at plr 0.05 and 0.25.
+Panel result (24 worlds, tau 1.0; one run per world, per-world sd of the difference ~4.5, so +-2/world is the bar):
+| arm | alive | vs follow, mean/world | starvation | thirst |
+|---|---|---|---|---|
+| C, plr 0.05 | 235 | -1.0 | 328 | 139 |
+| C, plr 0.25 | 224 | -1.5 | 334 | 128 |
+| A, plr 0.05 | 252 | -0.3 | 322 | 133 |
+| A, plr 0.25 | 268 | +0.4 | 358 | 140 |
+No arm moves survival measurably. Every brain trades a few thirst deaths for starvation; needs deaths stay ~460 for all
+brains vs 398 for the rules. In-life learning gets too weak a signal: the cost of drinking late accrues over many
+one-tick 'carry on' options, each only slightly worse.
+Likelier root cause of the thirst gap: the base was cloned PER TICK (labels mostly "keep doing what you are doing"),
+while under follow-through only START decisions matter. Next: DAgger on start decisions only (dagger_follow.py: the
+brain plays with follow on; kept ticks are not logged).
+DAgger on start decisions (3 iterations x 8 training worlds, follow on): held-out recall none 0.97 / eat 0.95 / drink
+0.87 / sleep 0.97. 24 worlds: 251 alive, starvation 290, thirst 151 (follow base 259 / 305 / 153). No gain: imitation of
+the rules' decisions is no longer the limit.
+Remaining suspect: the designed fallibility. The brain acts on PERCEIVED needs (absorption up to +0.12, fear up to +0.1
+on felt fullness and hydration) with intel-scaled noise; the rules see true needs, deterministically. Ablation running:
+same brain with absorb = fear = 0 (tau 1.0), and also tau 0.3.
+Fallibility ablation (24 worlds, start-decision brain): absorb = fear = 0, tau 1.0: 230 alive, thirst 130; same with
+tau 0.3: 268 alive, thirst 136. The built-in mistakes are NOT the cause of the thirst gap.
+Structural cause found (temperate21, 3000 ticks, adult-ticks): the rules want food AND water at once 12.5% of the time,
+41% of all wanting-water time; the brain never does (one option at a time) and wants water 18% of the time vs 30%.
+The DAgger label also hid it: label = sleep ? 3 : eat ? 1 : drink ? 2 : 0, so "both" was taught as "eat".
+Fix: fifth option 'both' (eat and drink on the way, kept until fed AND watered), label 4 when the rules want both. Still
+learned, no hard-coded trigger. Personal layer stays 4-option only. Training: DAgger 3 iterations from the start-decision
+brain, then 24 worlds.
+'Both' result: 0 'both' labels in ~40k decisions, so the brain stayed 4-output (253 alive = no change). Reason: the rules
+do NOT serve food and water together. When both flags are on they commit to the LOWER need and re-check every 12 ticks
+(a.nc / a.ncT), interleaving a few bites and a few sips. Follow-through instead kept a meal to fed and only broke off for
+water at hydration 0.15. 'Both' removed. Fix: the rules' own switch as a follow-through stop: a meal ends after >= 12
+ticks if thirst has become the lower need by 0.05 (and below pD), a drink likewise; the brain then re-decides.
+Switch result (24 worlds): 261 alive, thirst 138 (start-decision brain 251 / 151). Inside noise. Rules hashes still match.
+Four guessed fixes (RL, personal layer, fallibility off, food-and-water switch) each moved thirst little, so the next step
+was evidence: trace the last 200 ticks of every brain colonist who died of thirst (grassland21: brain 14 thirst deaths,
+rules 1). Finding: in the final ~100 ticks with hydration < 0.3, ~70 were in the SLEEP option. Follow-through woke a
+sleeper only at need < 0.15; the rules wake at < 0.25 (if energy >= 0.15). Fixed to the rules' wake rule: grassland21
+thirst deaths 11 -> 7.
+The remaining deaths follow a chain: a long walk to food while fullness hits 0, energy collapses to ~0, sleep never
+restores it, and the exhausted are exempt from waking (also true in the rules). So what is left is edge-case plumbing
+between the brain's choice and the game's execution, not the decisions themselves (95% agreement with the rules).
+Wake fix result (24 worlds): 231 alive, thirst 153 (switch: 261 / 138). No gain; the grassland21 drop was that world's
+noise. Kept, since it is the rules' own wake rule, but it is not the answer.
+
+## 20. Where the learned-survival experiment stands (stop point for Dyl's decision)
+Five fixes after follow-through (RL, in-life personal layer, fallibility off, start-decision DAgger, lower-need switch,
+wake rule) each landed inside per-world noise. Every brain sits at 231-270 alive vs the rules' 349 (66-77%), needs deaths
+~440-480 vs 398. The brain agrees with the rules' decisions ~95% of the time; the loss lives in the hand-off between a
+learned choice and the rules' execution machinery (one-need commitment, failing-approach monitor, wake rules, emergency
+overrides), each of which has to be re-derived inside follow-through, and each recovers little alone.
+Options:
+1. Learned TIMING inside the rules (recommended): keep every rule mechanism; the brain (or each colonist's personal
+   knobs) sets only WHEN to start: the eat / drink / sleep thresholds pE, pD, slpThr. Personality and fallibility act on
+   those thresholds. PNEED (r82, opt-in, never paneled) is the hand-set version of this. Expected survival near the rules;
+   personality-dependent; mistakes traceable (late thresholds, absorption, fear). Gives up "no hard-coded survival skill":
+   the skill's structure stays hand-written, only its timing is learned.
+2. Keep the full learned replacement and accept ~25-30% fewer survivors (could be offset elsewhere, e.g. food abundance).
+3. Keep debugging the hand-off: diminishing returns; no single fix found >2 colonists/world.
+
+## 21. Option 1: learned / personal TIMING inside the rules (iterate-refine, max 3 rounds)
+Criteria (24 worlds): (1) alive >= 90% of rules (>= 314); (2) per-colonist meal-start fullness sd >= 0.05 and some trait
+|r| >= 0.3; (3) needs deaths > 398 and <= 458, the extra coming from distracted / dull colonists; (4) rules-off hashes
+match; (5) no errors.
+Round 1 build: PNEED (prudence sets margin and meal size, r82) + PFALL (opt-in AGON_P.pfall): the START of eating or
+drinking uses perceived fullness / hydration (absorption while busy, fear above stress 0.5, dullness 0.1 x (1 - intel));
+stopping, waking and the emergency switch use the true body state. Arms: pneed, pneed + pfall.
+Round 1 (24 worlds): pneed 334 alive (96%), needs deaths 385; pneed + pfall 337 (97%), needs deaths 461 (starvation 428,
+thirst 33). Rules-off hashes match; no errors. Personality (temperate21 + desert21, 18 colonists with >= 3 starts):
+meal-start fullness sd 0.043, drink-start sd 0.078; industrious r = -0.51 with meal start (absorption); prudence r = 0.07.
+Scorecard: (1) pass; (2) borderline, small sample, and the intended prudence effect is invisible; (3) 461 vs cap 458 and
+attribution unmeasured; (4) pass; (5) pass. The 3-death overshoot is noise-sized: not tuned for.
+Round 2: widen prudence (AGON_P.prudW margin spread 0.5 -> 1.0, prudWE meal-size spread 0.1 -> 0.2; defaults = r82);
+measure on 6 worlds; attribution = traits of colonists who died of hunger / thirst vs everyone else.
+Round 2 (prudW 1.0, prudWE 0.2): 287 alive (82%): FAIL (1). The careless' halved margin costs too much. Personality, 6
+worlds, 58 colonists: meal-start sd 0.029 (fail), drink-start sd 0.087; industrious r -0.41 (meal), prudence r +0.31
+(drink). Needs deaths 435 (within cap) but NOT attributable: needs-dead vs others intel 1.022 / 1.020, slip potential
+0.067 / 0.070, prudence 0.49 / 0.48.
+Finding: meals start at fullness ~0.15 whatever the personality, because the planner's last-call floor (0.2) binds
+almost always (drE x (k x dE + margin) is ~0.1 for near food). Personality on the margin barely touches food timing; and
+starvation is environmental (food runs out), not a timing mistake, under these rules and the base rules alike.
+Round 3 (last): prudence spread back to r82; AGON_P.prudFloor 0.12 raises the floor for the prudent only (0.2 .. 0.32
+for food, 0.15 .. 0.27 for water); the careless keep the shared floor.
+Round 3 (pneed + pfall + prudFloor 0.12): 321 alive (92%), needs deaths 412 (starvation 382, thirst 30); rules-off
+hashes match; no errors. Personality, 6 worlds, 61 colonists: meal-start fullness mean 0.189 sd 0.056, drink-start sd
+0.100; prudence r +0.67 (meal) / +0.30 (drink); industrious -0.35 (meal); curious -0.33 (drink); intel +0.31 (meal).
+Attribution: needs-dead vs others intel 0.998 / 1.039, slip potential 0.066 / 0.072, prudence 0.48 / 0.49: the late
+starters are NOT the ones who die.
+Final (iterate-refine, 3 rounds, stopped on budget):
+| # | criterion | round 3 |
+|---|---|---|
+| 1 | alive >= 90% of rules | pass, 92% (round 1: 97%; the gap is inside per-world noise) |
+| 2 | timing depends on personality | pass, sd 0.056, prudence r +0.67 |
+| 3 | mistakes add deaths, from the fallible | count pass (412); attribution FAIL |
+| 4 | rules-off unchanged | pass |
+| 5 | no errors | pass |
+Open: in today's worlds hunger deaths come from food running out, not from starting late, so fallibility shows in
+behaviour but not in who dies. Making "dumb" deaths traceable needs deaths that were avoidable (died with food or water
+in reach: the neglect metric of section 14), which is a world-design question, not a timing one.
+Settings to ship if Dyl agrees: AGON_P pneed = 1, pfall = 1, prudFloor = 0.12 (all opt-in today).
+Dyl 2026-12-02: make pneed / pfall / prudFloor default only AFTER watching a full run with them and confirming results.
+Watch builds (tools/brains/make_watch.py): same build, settings injected, opening on temperate21 (new survival / plain
+rules). Per-world spread behind the 92%: -12 jungle3, -12 temperate21 (rules 23 alive, 3 starved; new 11 alive, 24
+starved), -11 savanna3 ... +8 alpine3, +8 highlands3. Temperate21 is the most informative watch: a mild world where the
+new timing collapses.
+
+## 22. Collision: trading places (r?, default on)
+Walls, boulders, loose stones, furniture, temporary rubble, water, mountain, lava, cliff and ravine block movement;
+one creature per tile; diagonal steps cannot squeeze between two blocked tiles (canStep and the pathfinder both check);
+cliffs are climbable by ability. Gap fixed: when a walker traded places with a standing colonist or shoved a calm animal,
+the walker's stamina / injury climb check and the displaced creature's step back were never checked, so a creature could
+be pushed up a slope it cannot climb. Now both moves must be legal steps (tradeOK; canStep gained a `free` flag that
+skips only the occupied-tile test). Refused trades over 6000 ticks: temperate21 1, alpine3 11, highlands3 46, jungle3 11.
+24 worlds: 321 alive vs 349 before (-1.2 / world, per-world sd 4.7: inside noise); needs deaths 403 vs 398; no errors.
+21 of 24 worlds now play out differently, so tools/brains/ref_rules.json replaces the old /tmp reference; scripts read it.
+
+## 23. Walk animation stopping mid-game (render), and animation coverage
+Cause: the frame-rate governor (Main ~4805) raised the quality tier one step after two 3-second windows averaging over
+22 ms per frame, and never lowered it. Tier 5 (.agq5 svg *) stopped every SVG animation, colonists' legs included, so
+one slow stretch froze the walk cycle for the rest of the game while pawns kept sliding between tiles. Measured in a
+4x game: leg animations 16 at tick 10, 0 from tick 111 to 571 with 4-16 colonists walking. (Not the sim: 99% of tile
+changes happen while act === 'move', the act that drives the gait; and leg animations are not restarted per tick.)
+Fixes: recovery (three windows under 60% of the budget restore one step; measured 5 -> 2 in 36 s); tier 5 keeps the
+pawn walk cycle (ag-step*, ag-arm*): 12 leg animations running at tier 5 for 11 walkers, other SVG animation 136 -> 32.
+Combat footwork primitive 'step' had no pose and no gait (glided); now walks. Sim hashes unchanged.
+Coverage: every combat primitive has a pose (jab swing thrust slash bash shove grapple shoot throw wind feint guard
+taunt dash side back, plus stun / held states). Everyday acts drawn: move (walk / run / carry), eat, drink, sleep,
+strike, build and craft (work; cheer on success), gather (forage), tame (wave), hurt, stumble, dead. Fall back to the
+idle stand: shelter, share (giving food), down (incapacitated), rest. All crafting verbs share the one 'work' loop.
+
+## 24. Run audit, temperate21 with pneed + pfall + prudFloor (6000 ticks, screenshots every 150)
+"Half a house appears": wall artwork is per-tile SCENERY tagged with its room's build group, and the renderer drew it
+when the room OPENED (shelter learned; later rooms on carpentry + markmaking), not when each wall stood. Shelter at tick
+240, first wall raised at 813: from 300 to 800 the screen showed a finished room with 0 walls built, and colonists
+walked through the drawn walls. Fix: each wall piece (and each corner piece, via every wall it joins) carries wks and is
+drawn only while those tiles are in WALLS. Verified: tick 300 shows no walls; tick 1100 shows exactly the 3 standing
+segments plus build sites. Render only; sim hashes unchanged.
+Open findings (evidence, not yet fixed):
+- Floors, the rug and the bench appear when a room opens, before any wall (by design per the tileOn comment).
+- Famine, year 2 winter: 18 of 24 colonists starve in ticks 3694-3917 (5 rivals too). Food store sat at 0-2 meals from
+  tick 900; births grew the colony 15 -> 24 with no reserve. No brake on growth without stores; winter foraging collapse.
+- Thirst with water in store: 2-4 colonists thirsty and A28 died of thirst (3724) while the store held 28-46 water.
+- Downed colonists get no help: A02 downed and injured at tick ~300, died of thirst at 336; no rescue / tend behaviour.
+
+## 25. Game menu; downed-colonist care; birth brake; house drawing (2026-12-02)
+Game menu (top right, Esc): Resume, Save game, Load game, New colony, Video / Audio / Game settings (the existing
+settings tabs), Exit to main menu (confirm: save and exit / exit without saving / cancel; exit leaves a fresh tick-0
+world behind the menu, so it offers New colony first and no Resume). Opening pauses; Resume restores play. Esc used to
+jump straight to the full-screen main menu.
+"Thirst with water in store" and "downed colonists get no help" were one bug. A02 (temperate21) lay DOWNED (the log
+shows act 'down' as 'sleep') from tick ~257 after a fight and died of thirst at 336, 3 tiles from water, with its skin
+half full. Tending meant bandaging only. Now: a downed colonist conscious >= 0.2 sips its own skin / eats its own
+berries; careNeed (downed and hyd < 0.5 or sat < 0.4) joins tendNeed; the carer fills a skin at the nearest water or
+fetches stored food and brings it (log "X brings water to Y, who is downed"). AGON_P.noCare turns it off.
+24 worlds: thirst deaths 28 -> 8, starvation 375 -> 352, deaths 570 -> 545, alive 321 -> 342 (+0.9 / world, sd 5.7).
+tools/brains/ref_rules.json regenerated; the final build matches it.
+Birth brake (AGON_P.birthBrake, off by default, no extra random draws): birth chance x min(1, 0.2 + stored meals per
+colonist / 2), our colony only. Panel running.
+House drawing: a room's floor and furniture are drawn once all its walls stand (they exist for the sim at room open); a
+door is drawn once a wall beside it stands. The storage rug and plank floor are a standalone area, unchanged.
+
+## 26. Why colonies feel deterministic: code audit (2026-12-02)
+What decides each system's outcome, from the code:
+1. Colony random stream: FIXED. this.rng = mulberry(99) in the constructor and in setWorld (Main ~4164, ~4763): every
+   colony on every map drew one identical decision sequence, so the same map replayed the same colony. Fixed: real
+   games draw a fresh seed (state.rseed, kept in saves); harnesses keep 99 unless AGON_P.rseed is set.
+2. House design: MAP-SEED TEMPLATE. CAMP (Main ~1273) generates 1-3 rooms, widths, height, doors, beds and every
+   furniture position from mulberry(SEED...) at world build. Colonists never design; they only build the queued
+   tiles (campTodo, nearest tile first). Same map = same house, whatever the colony is like.
+3. Object placement: MAP-SEED TEMPLATE. Hearth, table, shelves, crates, stools, barrels, bench, rug are fixed in the
+   same CAMP plan; crop plots are generated with the map (makeWorld ~3648).
+4. Technology: DECISION-DRIVEN by design. LORE (art.js ~1600) unlocks each tech from accumulated experience patterns
+   (verb x material, or event counts such as 14 hunts) behind fixed prerequisites. Variety depends on what colonists
+   do; early needs (fire, cooking, binding, shelter) likely push every colony the same way first. To measure.
+5. Hunting: STATE-DRIVEN, NO PREFERENCE. A hunter takes the NEAREST eligible animal (Main ~6631). No species preference
+   by personality, culture or experience.
+6. Social: STATE-DRIVEN. relc ties grow from contact and events; varies with positions and history. To measure.
+7. Language: ABSENT. Each colonist gets one of 4 fixed name phonologies (tongue) at birth, inherited from the mother.
+   No words, no drift, no dialects.
+Measured test: tools/brains/diversity.py (same map x 6 colony seeds, and 6 maps).
+
+## 27. Famine, iterate-refine rounds 1-3 (2026-12-02)
+Round 1, birth brake (opt-in): starvation 352 -> 304, deaths 545 -> 500, but alive 342 -> 298 (-1.8 / world): fewer
+children, not a fed colony. Off by default.
+Round 2, pack >= 5 berries when the colony is short: no measurable change in carried food or store (both near 0 all
+game either way); deaths moved only because the random stream shifted. Reverted.
+Diagnosis (temperate21 / forest3 traces): food is never scarce in aggregate (40-80 bushes, 110-220 food, winter
+included); the store sits at 0 all game; colonists eat at the bush and carry 1-3. forest3: 17 -> 24 colonists by tick
+800 (13 children); first winter 21 of 22 starve in ticks 1800-2000 beside loaded bushes.
+Mechanism: kbW keeps winter foraging within 12 tiles of camp unless fullness < 0.3; one berry lifts a starving colonist
+past 0.3, the far patch drops out, it walks home starving and back, and exhaustion and cold kill it.
+Round 3 (AGON_P.winterStay, keep the patch while still eating): forest3 first winter 1 -> 15 survivors, forest21 4 -> 11,
+tundra3 4 -> 11, alpine3 12 -> 20; but 24 worlds: alive 342 -> 320, starvation 352 -> 445, die-off sum 222 -> 255.
+Opt-in only.
+Die-off (most of our colonists dead in any 300 ticks, now in run_world): 15 of 24 worlds already have a die-off >= 8
+under the rules. The famine is a systemic boom-bust: growth to the 24 cap (about half children) with no store, then
+winter. Single-behaviour patches move deaths around without breaking the cycle.
+
+## 28. Diversity test, measured (tools/brains/diversity.py, 6000 ticks)
+Same map (temperate21) x 6 colony seeds | 6 temperate maps x one colony seed (pairwise):
+- Tech opening: firecraft > cooking > binding > shelter > shaping in all 12 runs (2 swap one pair). Fixed by early needs.
+- Tech after the opening: diverges (wells, bedding, markmaking, hafting, adornment, footwork ...); set overlap 0.72 | 0.57.
+- House plan: identical on the same map (template); build progress differs (first-20 build order overlap 0.39) | maps 0.02.
+- Friendships: strong-tie counts 15-60; shared friend pairs 0.05 | 0.02. Emergent.
+- Hunts: species mixes differ (grouse / bison / beaver heavy) but only via proximity; no preference.
+- Language: none (4 inherited name styles).
+- Survivors: 8-23 on one map | 5-17 across maps.
+Before the colony-seed fix the six same-map runs were identical. Remaining scripted systems: house and furniture plan,
+tech opening, nearest-prey hunting, absent language.
+Round 4 (birthSeason, opt-in): alive 342 -> 326, starvation 352 -> 345, die-off >= 8 worlds 15 -> 13 (noise).
+birthSeason + birthBrake: alive 342 -> 244. Stop rule: rounds 2-4 moved no criterion. The unblock is a behaviour the
+colony lacks: laying in food before winter as a colony decision; folded into the decision-driven work (section 29).
+
+## 29. Decision-driven systems (Dyl, 2026-12-03)
+Chosen: houses planned by the colony as it grows; language as words that spread socially; tech opening varying with the
+environment. Order by risk: language (additive, own random stream), hunting preference, tech opening, house planning.
+
+## 30. Language and hunting, first builds (2026-12-03)
+Language: there was already a colony-wide SIGN layer (about 20 fixed glyph meanings such as hunger, the camp, "leads to",
+coined in conversation). New: spoken WORDS. Colonists coin words in their own tongue (art.js coinWord) for foods eaten,
+animals hunted and crafts learned; every talk passes a word, adopted more readily from a friend, until the colony shares
+one (naming game); children inherit with 8% copying error (driftWord); camps borrow at 6% of contacts. Own random stream,
+state in s.lang: references still MATCH. Same map, two colony seeds: 0 of 10-15 colony words shared; our camp vs its rival
+neighbour: 5 of 13 / 8 of 12 shared (borrowing). Inspector: Words (gold = the colony's word).
+Hunting: preference per species = personality (bold + fierce lean to big game) + kills (+0.4, others x0.95) + teaching
+(learner moves 20% toward the teacher's favourite). 24 worlds: alive 316 vs 342 (-1.1 / world, sd 4.9), starvation 352 ->
+377. Test bug found: the state keeps only the last 5 log lines per tick and diversity.py sampled every 25 ticks, so every
+log-derived diversity number (hunts, fights) was undercounted; fixed (read every tick) and rerun queued, with an
+AGON_P.nearPrey comparison and 8 biomes for the tech-opening question.
+Tech opening: experiments use materials at hand (wood, stone, fibre, flame are everywhere); environment-specific paths are
+gated on events (spearfishing: 3 fishing trips, tactics: 14 hunts), and bare-hand fishing succeeds ~2.5% per try (pole
+16%, spear 13%), so the fishing path is locked behind itself.
+Rerun with the log read every tick (6 colony seeds on temperate21, 20-64 kills per colony): hunting-mix similarity between
+colonies 0.75 with nearest-first and 0.75 with preferences. Preference only breaks ties among animals already in reach, so
+it rarely changes the choice; the mix is what lives near camp (bison, boar, rabbit). Made opt-in (AGON_P.huntPref).
+Tech opening across 8 biomes (one colony seed): 3 distinct first-five sets of 8; fire always first; biome shows mostly in
+when wells and storage come.
+Founders (fixed): intelligence, genes, traits and mutations came from mulberry(500 + i*7) / mulberry(900 + i*13), and
+personality and looks (so names) from the map stream: A01 was one person per slot everywhere. Now drawn from the colony's
+founder seed (window.__AGON_FSEED, set before makeWorld; personality and looks re-rolled after the map's draws so the map
+is unchanged). Two colony seeds on one map: different names, traits, intelligence and personality; same 46 bushes and 44
+animals; references MATCH (founder seed 0).
+
+## 31. Colony-planned house: design (Dyl chose "the colony plans as it grows")
+Constraints found: CAMP is generated at engine build from the MAP seed and cached per map; the camp clearing follows THIS
+plan's footprint (CAMPPTS / campDist), inside a fixed oval window (local x 7..23, y 3..15); the hearth (burning from tick
+0) is part of the plan; ~250 references read plan-derived sets (WALLS, FLOORS, doors, BEDS, TABLE, BENCH, ROOMX, NROOM,
+CAMPW0/F0/K, CAMPBOX, wall SCENERY and furniture OBJS).
+Phase 1, replan at shelter (no walls exist yet): inputs from the colony: beds from band size; hall vs rooms from mean
+sociability (pers[1]); a storage room from prudence (pers[7]); placement and details from the colony seed. ~40 candidate
+plans from the existing generator, each shifted so its hearth sits on the burning fire; keep those inside the camp
+window and off water / boulders / blocking terrain; pick the best match to the colony; rebuild every plan-derived
+structure in place (sets cleared and refilled, wall art and furniture regenerated, clearing recomputed).
+Phase 2: the next room opens when sleepers outnumber beds, not only on carpentry + markmaking.
+Phase 1 built (opt-in AGON_P.colonyHouse; flag off = byte-identical, speed_check MATCH on temperate21 and alpine3):
+- Trigger: the tick shelter is learned (store.shelterT set), only if no wall is built and bedding/storage/carpentry are
+  not yet known (nothing of the drawn plan stands). The plan is kept in store.plan and re-applied on load.
+- pickHouse(colony seed, band, bushes+plots): ~40 generator candidates; the hearth may move up to 3 tiles (nearest
+  fitting offset wins, 0.25 penalty per tile), because aligning it exactly fit only 1-30 of 40 plans and jungle often
+  none; with the slack every tested world fits 10-34. Footprint must be inside the levelled camp ground (inCamp), on
+  soil or grass, off boulders, water, bushes, plots, rival walls and blocking things. Score: -2 x |rooms - target|
+  (sociability > 0.55 -> 1 hall, < 0.45 -> 3 rooms, else 2) + greed/prudence x floor area / 6 - shortfall in beds
+  + 1.5 x seeded noise.
+- replanCamp(P): refills every container in place (CAMP fields, ANX, NROOM, CAMPBOX, CAMPPTS, then reanchorCamp for
+  doors/sets/furniture/beds), rebuilds the camp tiles (TILES/TILES0/TILESX), and redraws the house art through
+  buildCampArt (the old art section, made a function; its items carry _ca so a rebuild replaces them), then reruns the
+  one-time passes the art gets at load (scenery defaults, sun shadows, light heights: missing light heights crashed
+  the hearth-light draw on the first try). NROOM is exported as E.nroom() since the value can now change.
+- Log line: "The colony lays out its house: 2 rooms, room for 11 to sleep".
+- Found on the way, unverified: a camp move (reanchorCamp after migration) looks not to be restored on load (the load path has no anchor restore). Needs a check.
+Phase 1 results (8 colonies, 3000 ticks, flag on; 6 on temperate 21 with colony seeds 11-16, plus alpine 3 and desert 21):
+- Every colony lays out its own house; 0 of 15 same-map pairs identical. Rooms follow sociability blurred by the seed:
+  5 x 2 rooms, 1 x one hall (seed 16). Same-map overlap: outline 89% (the house must fit the ground worldgen cleared
+  for the template house), walls 51%, furniture and beds 36%, windows 12%, doors 2%.
+- Fixes on the way: halls never fit (one bed row; now beds on both long walls); alpine skipped the replan (carpentry
+  came before shelter; furniture now moves into the new house); a room's floor boards were drawn as soon as the room
+  opened, before any wall (pre-existing, template house too; TILESX now waits for the room's walls, drawing only).
+- Open: beds, crates, shelves and table still show when their tech is known even if their room has no walls; colonists
+  already sleep in those beds, so hiding them is a design choice, not a drawing fix. Outline variety is capped by the
+  cleared ground; more would need colonists to clear land for their house.
+
+## 32. Crafted furniture (Dyl: "they shouldn't just appear as the tech is discovered. it needs to be crafted too")
+Built (opt-in AGON_P.craftFurn): beds, crates, shelves, barrels, table, stools and bench are build jobs (keys x,y,fb|fs|fc in
+store.built) worked like a wall segment, from whichever of their materials the colony has most of (bed: fibre/hide/fur;
+storage: wood/fibre; carpentry: wood/stone; wood-only built nothing in 9000 ticks on a colony that never gathers wood). A
+piece is drawn, blocks its tile and works (bed to sleep in; storage doubling food and water keep) only once built. Queued
+once its tech is known and its room's walls stand. Flag off: speed_check MATCH.
+24 worlds, alive (reference 342, starvation 352, thirst 8):
+- craftFurn 299 (t -2.0, 14 worse / 7 better), starvation 376, thirst 15.
+- + craftCap (storage capacity not gated) 305: storage is not the cost.
+- + craftLast (furniture only after every wall and roof) 296: interleaving is not the cost.
+- + craftFreeBeds (beds still appear with the tech) 326 (t -0.6): late beds are most of the cost (later rooms' beds
+  waited for those rooms' walls, which open only with carpentry + markmaking).
+- + craftBedAny (bedrolls need no walls, 2 ticks, no material reserve) 311 (t -1.4), starvation 386, thirst 19.
+Every crafted arm raises starvation by 20-34 deaths, free beds included: building furniture costs food time on top of
+the systemic famine (section 27). Stopped after 4 rounds; not made default. Decision for Dyl.
+Decision (Dyl, 2026-12-03): crafted furniture is the DEFAULT ("unrealistic if it's not default"); bedrolls are crafted
+through the same build job (fibre/hide/fur, no walls needed, 2 ticks, no reserve). AGON_P.nocraft restores instant
+furniture; AGON_P.bedWalls the slower walled-bed rule.
+Food before building, by intelligence (default): the build pick needs fed > 0.45 + 0.12 (iq - 1) and watered >
+0.4 + 0.12 (iq - 1), iq = g.intel clamped 0.4..2 (at iq 1 the old rule); the weighted pick, which had no hunger check
+at all, now needs fed > 0.3 + 0.12 (iq - 1). Building is considered whenever ANY queued job has its material (it used
+to look only at the wall material, so a stone-walled colony with fibre never picked bedrolls). AGON_P.oldBuildGate
+restores the old rule. nocraft + oldBuildGate reproduces the old reference exactly (speed_check MATCH).
+Next (Dyl): colony-level food planning must be semi-emergent, arising from colonists' own choices, not a scheduler.
+24 worlds, crafted-furniture default + food-before-building by intelligence: alive 342 -> 326 (t -0.7, 15 worse / 8
+better), starvation 352 -> 390, thirst 8 -> 16, one extinction (forest 3, which had 1 survivor before). This is the new
+reference (tools/brains/ref_rules.json; the old one kept as ref_rules_precraft.json). nocraft + oldBuildGate + noIqLearn
+reproduces the old reference exactly.
+Intelligence-scaled learning (Dyl: "smarter colonist should get better learning parameters too"), default, opt-out
+AGON_P.noIqLearn; factor = intel clamped 0.4..2, 1 = old rate: danger/safety beliefs (harm rate capped 0.9), apprentice
+gain, word strength, hunting preference. Already intel-scaled before: discovery, observation, being taught, reading,
+social-behaviour Q-learning, the personal habit layer (rate and decision noise). 24-world measurement pending.
+Intelligence-scaled learning, 24 worlds vs the crafted default: alive 326 -> 326 (t 0.0, 12 worse / 10 better),
+starvation 390 -> 352, thirst 16 -> 21, extinctions forest 3 and alpine 21 (2-3 survivors before). Kept as a requested
+behaviour, not a survival fix. ref_rules.json is now this run (the current default).
+
+## 33. Colony food planning from beliefs (Dyl: "colony level food planning needs to be semi emergent")
+Built (opt-in AGON_P.foodPlan): a hunger:winter belief per colonist (founder lore by prudence; Rescorla-Wagner on winter
+hunger, intel-scaled; fades after a fed winter; spreads by talk, passes to children, becomes a custom). Each colonist's
+food-security target comes from it (5 a head; autumn 5 + 12 x fear x prudence; a sharp, worried colonist from late
+summer). Smoke (temperate 21): belief 0.25 -> 0.8 after the first hungry winter, custom "the band now fears hunger
+(winter)", warnings spread, autumn gathering x5.
+Diagnosis: food is not scarce. Bushes within 15 tiles of camp hold 51-102 in winter, 37-48 prey nearby; up to 12
+colonists hungry at once, often standing on or beside known food (131 of 463 hungry samples on a loaded bush). Food
+flow (window.__FF, debug only): the colony picks 17-35 a season into packs and eats it back out; 0-11 reach the store;
+winter food is 60-164 bites off bushes. Colonists wait to ~0.1 fed, then walk; the throughput is about break-even, so a
+store could hold about one meal a head.
+24 worlds vs the default (326 alive, starvation 352):
+- foodPlan (targets): 315 (t -0.5), starvation 409.
+- + fpSave (worried colonists keep the pack for winter, eat at bushes, haul from 2): 276 (t -2.0). Walking costs more
+  than the store gains. Now behind its own test switch AGON_P.fpSave.
+- + fpSave + pneed/pfall/prudFloor (eat sooner): 272 (t -2.3), starvation 391.
+Stopped after 3 rounds, none better. Stockpiling is not the lever while picking barely covers eating; the levers are
+production that outpaces eating (farming never starts in temperate 21: 0 plots; hunts bring down 10-20 a season but the
+meat is eaten where it falls) and how far food is from where people wait. Decision for Dyl.
+
+## 34. Production: hunters carry kills home, focus, the midden (Dyl: "do 1 2 and 3 in that order"; focus requested mid-way)
+Carcass counters (debug only, window.__FF; carcasses tagged by hunter only in debug runs because the tag changes the
+state hash): a temperate 21 summer killed ~120 meat; 3 reached the store, 37 spoiled before a hauler came, 64 went to
+scavengers, the rest rotted. Carcasses waited for whoever next picked hauling.
+- huntHome (opt-in): the hunter eats at the kill and carries the rest home; a carcass is set down whenever its carrier
+  reaches the table; a fully spoiled one is dropped. Alone, carriers were distracted: of 4869 carrying samples, 2452
+  heading to eat, 1029 sleeping, 571 drinking, 167 hauling, mostly within 5 tiles of the table, meat rotting.
+- focus (opt-in, Dyl): a colonist committed to a task (carrying a kill; taking a full pack in, for 40 ticks after
+  noticing it) ignores needs above an urgent line set by the focus gene (0.4: 0.24, 1: 0.2, 2: 0.14). Carrying time
+  4869 -> 109 samples; up to 15 meat a season reaches the store.
+24 worlds vs default 326 (starvation 352): huntHome 328 (t +0.1), starvation 366; huntHome + focus 304 (t -0.9),
+starvation 388, thirst 21 -> 15.
+- midden (opt-in): plant food eaten at camp sometimes drops seeds 2-6 tiles from the hearth that come up as food plants
+  (at most 14); passing a fresh sprout is noticed (work.sprout); 3 noticings count toward cultivation (pattern
+  ['ev','sprout',3]). Why: cultivation came late or never (temperate 21: year 4 or never; then 6 of 936 adult goal
+  samples farmed). 24-world result pending.
+24 worlds vs default 326 (starvation 352), after fixing two crashes the runs exposed (midden door check; a pre-existing
+rival-name lookup in the kill log):
+- midden 341 (t +0.5, 11 better / 9 worse), starvation 406, thirst 19. Smoke (seed 12): sprouts noticed from tick 222,
+  cultivation at 2864 (never before on that colony), the heap holds 11-32 food near the hearth.
+- huntHome + focus + midden 309 (t -0.5, 9 better / 12 worse), starvation 371.
+None of the production changes (huntHome 328, +focus 304, midden 341, all three 309) moves survival beyond run-to-run
+noise (|t| < 1). They change behaviour as intended (meat reaches the store; cultivation arrives; food grows near camp),
+so whether to make them default is a realism decision for Dyl, as it was for crafted furniture.
+Defaults (Dyl, 2026-12-03: "add both by default. just make sure focus works correctly"): huntHome and midden are on
+(noHuntHome, noMidden opt out).
+Focus, as first built, was neglect rather than focus: it blocked eating from the pack (the pack-eat rule needs no goal,
+and focus set one), cancelled sleep at any energy above 0.2 (tired colonists hauled through the night), and only stopped
+for severe cold (temp < -0.6). Fixed: a need met without leaving the task is still met (pack food, a drink at water), a
+colonist tired at night (ene < 0.45) sleeps, and cold that hurts (temp < -0.3) ends the focus.
+24 worlds: old default 326 -> new default (huntHome + midden) 357 (t +1.0), starvation 352 -> 371, thirst 21 -> 13;
++ fixed focus 390 (t +0.8 vs 357; 12 better / 9 worse), starvation 338, thirst 21, no extinctions. Focus made default
+(noFocus opts out). Full opt-out (nocraft, oldBuildGate, noIqLearn, noHuntHome, noMidden, noFocus) reproduces the
+original reference exactly.
+
+## 35. Save fix: a camp move survives a save
+Confirmed bug: a colony that broke camp (reanchorCamp on migration) was loaded back at its original site, because the
+anchor was never in the game state; a save keeps the world seed and the store, and loading rebuilds the map from the
+seed. Walls built at the new site are kept by tile key, so they no longer matched the camp and were lost; the
+migration cooldown (_migT) was lost too. Now the move is recorded in the state (campAt, migT; top level, outside the
+hashed store, so reference runs are unchanged) and restored on load; a new world clears both. Test (temperate 21,
+move forced exactly as the migration code does it, saved, loaded in a fresh page): old build back at (44,0) with 0 of
+1 new walls standing; fixed build at (19,3), 1 of 1 standing, cooldown kept. speed_check MATCH.
+Starvation check: it kills 63-65% of everyone who dies in every reference (before and after today's changes); 37% of
+everyone who ever lived now, down from 40%. It is the main killer, not an artefact of bigger colonies.
+
+## 36. Colony house Phase 2: crowding opens the next room (inside AGON_P.colonyHouse, opt-in)
+When more people sleep than the open rooms have beds for (counting the plan's beds), and the room in hand is finished,
+the next room opens; knowledge (carpentry + markmaking) still opens it too. First version did nothing: the game loop
+passed applyCamp only {disc, store, tick, ruin}, so the rule counted 0 sleepers; it now passes `sleepers`.
+Test (temperate 21, colonyHouse, 6000 ticks): seed 14 (2 rooms) opens room 1 at 2302, the tick room 0 was finished with
+24 people, instead of 3104 when carpentry + markmaking arrived; both rooms finished. Seeds 13 and 16 drew a single
+hall, which has no next room: a crowded hall would need to add a room to its plan (Phase 3, not built).
+speed_check MATCH (flag off).
+
+## 37. Colony house Phase 3: a crowded colony adds a room (inside AGON_P.colonyHouse, opt-in)
+When every room is finished and more people sleep than the plan has beds for (checked every 50 ticks, at least 1500
+ticks apart, at most three times), the colony extends its drawn plan: a new room on the right end of the house if the
+ground allows, else the left, 3-5 tiles wide and the house's full height. The old end wall becomes the divider with a
+door; beds line both long walls; windows on the new outer walls. The room is appended to the room list (room order is
+build order) with a column range that leaves the shared wall to the old room; replanCamp rebuilds everything; the
+Phase 2 crowding rule then opens it for building.
+Ground: open ground of any kind (soil, grass, hills, sand, snow) beyond the levelled camp area, never forest, water,
+mountain, cliff, ravine, ice or lava, boulders, plots, rival walls or the map edge. Bushes in the footprint are cleared
+("clearing 3 bushes to make space"). First tries failed on the levelled-area rule (a hall fills almost all of it), then
+on hills, then on scrap-heap bushes; each was relaxed for a reason above.
+Survey (6 worlds x 4 colony seeds, plans drawn by tick 2500): an extension fits 11 of 17 (savanna and grassland nearly
+always; jungle never, forest on both sides; some sites boxed in by water and a boulder). Clearing forest would open the
+rest. Run (grassland 3, seed 14, a hall): extended at tick 7400 with 24 people and 10 beds; plan beds 10 -> 14; the
+new room opened at once and was going up by 12000 (walls run on, divider door cut, bushes cleared). No errors; flag off
+speed_check MATCH. Diagnostic: window.__GHW (test pages only) records why each attempt failed.
+
+## 38. Culture: digging, burial, projects (opt-in AGON_P.culture; Dyl 2026-12-04)
+Dyl: groups should plan together, anyone can recruit for a project (large builds, meetings, clearing the dead), with
+long-horizon learning; agents should dig through emergent actions and bury the dead as a sign of culture; and the tech
+system should produce discoveries with similar-but-different names and real results by emergent routes.
+Built:
+- DIG is a verb in the interaction layer (art.js VERBS.dig; a 'Bare ground' thing, tag ground). Colonists standing on
+  open ground can try it like any experiment: bare hands work slowly (0.3), a harder or sharper tool faster
+  (0.3 + 0.5 hard + 0.3 sharp). It is discovered, shown, copied, written down and read like every other combination.
+  With the flag off 'earth' is never offered, so nothing changes (speed_check MATCH).
+- BURIAL is a custom, not a tech. Motive per colonist per body: kin 0.6, friendship 0.25 x bond, habit 0.8 x cus, project
+  member 0.6, a decayed body in camp 0.15, minus distance; acts above 0.5, only for someone who knows a dig combination
+  and whose needs are met, by day. The first burier chooses a place for the dead (nearest reachable open ground 8+ tiles
+  from the hearth; store.gyard); bodies are carried there and later graves go beside it on a 2-tile grid: a graveyard.
+  Digging takes 12 / power ticks, shared between diggers. Burying relieves stress and grief, raises the habit (cus +0.3;
+  watchers +0.1 x intelligence) and bonds the diggers. When 60% of adults hold the habit and 2+ graves exist it is logged
+  as the band's way (store.rites.burial). A burial once begun is a focus task (committed 80 ticks, then free 80):
+  without that, diggers were pulled off on the 8-10 tile walk and almost nothing was buried.
+- PROJECTS (store.projects): with 3+ unburied dead, someone with a reason and the knowledge may call the band together.
+  Members recruit whoever is near (every 5 ticks, one ask per person per 200); the answer depends on the asker's standing
+  with them, sociability, the habit, and pjV, what joining has been worth before. A yes also teaches digging. A project
+  ends when the dead are buried or after 800 ticks; every member's pjV moves toward the outcome (rate 0.3 x intelligence),
+  their regard for the caller rises or falls, and the caller's pjLead likewise: credit assigned hundreds of ticks later.
+  The structure is generic (kind, by, mem, need, done); 'bury' is the first kind.
+Run (temperate 3, 10000 ticks): digging discovered at tick 60 by hand, later with bone, rock and a club; the first two
+calls drew nobody; from 6885 the band buried 10 of its dead in groups of 1-3 at one ground; mean pjV 0.5 -> 0.66. On a
+collapsing colony (tundra 3) calls failed and pjV fell to 0.14: starving people do not bury.
+Found on the way: buried where they fell put graves inside the house (now carried out); the nearest open tile could be
+unreachable (now chosen by pathfinding).
+Next for projects: (1) kinds 'build' (the crowded-house extension becomes a called project, with haulers and builders),
+'meet' (a gathering at the fire where beliefs and words are exchanged in bulk and proposals are put), 'clear' (a regular
+round); (2) proposals put to a meeting and adopted by those present; (3) plans with steps (gather X, then build Y) whose
+value is learned per step.
+Tech system (design, not built): today a discovery is a (verb, tool, target) combination and a technology is a fixed
+entry unlocked by a pattern over them, with a fixed English name. Proposed, in order:
+ 1. Names: the colony names each discovery and technology in its own words (the language system coins from the words for
+    the tool and target), shown beside a plain gloss; two colonies call the same thing differently.
+ 2. Functions instead of entries: what a made thing does comes from its physical properties (holds liquid, keeps heat,
+    cuts, bears load), so any route that reaches the property counts: a hide bag, a gourd or a fired pot all 'hold water'.
+    Technologies become clusters of working recipes for a function, which allows results nobody listed.
+ 3. Composition: the interaction layer already evaluates nested actions (use the result of A on B). Let colonists try
+    two-step compositions and keep the ones that yield something new as inventions.
+ 4. Findings: regularities colonists notice (meat keeps longer in cold; seeds thrown out come up; hot stones crack in
+    water) recorded as named findings held in heads, taught and written; findings, not event counters, open the routes.
+24 worlds, culture on vs the default: alive 390 -> 350 (t -1.0, 10 worse / 7 better), starvation 338 -> 321, thirst
+21 -> 16, three extinctions (alpine 21, forest 21, tundra 21; none in the default). Within run-to-run noise on the
+total, but the extinctions are a warning: stays opt-in. Not yet known whether the cost is burial time or the changed
+experiment mix (digging competes with other discoveries); to check before any default.
+
+## 39. Language 2: named discoveries, spoken signs, a translate switch (default; AGON_P.noLang2 opts out)
+Dyl 2026-12-04: discoveries and technology named by the colony, similar to but not the same as ours; symbols that can
+grow into real language; a translate button to see what they mean and say.
+- Words for things, actions and signs: a colonist has a word for a thing or an action once they need one (langWord).
+- A technique (verb, tool, target) is named by its discoverer by compounding their own words: 3 letters of the action,
+  2 of the tool, the target ("dig bare hands on bare ground, and calls it 'kretun'"). Others who work it out name it
+  themselves; talk settles which name the colony keeps.
+- A technology takes the name of a technique that satisfies its pattern, worn down ("Qauvaur gives cooking a name:
+  'rattrxa' (from 'ruttrxaikh', cook fire on berries)"). The tech panel shows the colony's word before the plain label.
+- Signs get spoken words: the two who settle a sign share a word for it; words spread by the same naming game.
+- Translate switch (was Signs/Words): Signs -> Their words -> Translated. Bubbles in their words read e.g.
+  "no fiofriass pikeik" = closed-eye leads-to camp = "Tired, wants a bed". Log lines can carry speech with its meaning in
+  double brackets, shown only when translating (first use: the ask to help bury the dead).
+All of it uses the language random stream and s.lang, outside agents and store: speed_check MATCH.
+Next: speech for more talk (telling where food is, warnings, teaching), word order as grammar beyond the arrow, sound
+change over generations, and a lexicon panel listing the colony's words with their meanings.
+
+## 40. Culture round 2: why colonies died out, meetings, build projects; trades (2026-12-04)
+Extinction diagnosis (24 worlds, default 390 alive, none extinct): full culture 350, 3 extinct; digging discoverable
+without burial 358, 2 extinct; burial with digging not an experiment 362, none extinct. The cost was digging as an
+always-available experiment (open ground is nearly always underfoot, so it sat in every tinkering session and crowded out
+early discoveries), not burial. Fix: the ground is offered to experiments only when there is a reason, an unburied body
+within 8 tiles (AGON_P.digAny restores always). Digging is now first found after the first death.
+Meetings (kind 'meet', AGON_P.noMeet off-switch): at dusk someone trusted or sociable with a matter (2+ unburied dead; a
+crowded finished house) calls the band to the fire; those within 20 tiles come by regard for the caller, pjV and
+sociability, and going is a focus task. For 30 ticks they stand at the fire and talk (tellKnow each tick at 0.5: words and
+knowledge pass in bulk). Then each present weighs the matter by their own stake (kin among the dead or the habit; no bed
+of their own) and the caller; a majority of 3+ adopts it: a bury project starts with all who agreed as members (and they
+are shown digging), or the house extension goes ahead as a 'build' project whose members put building first. A failed
+meeting lets someone start a burial alone and ask around, as before. With culture on, the colony-house extension happens
+only through a meeting.
+Trades (opt-in AGON_P.trades; Dyl: specialization from rewarded practice): every 250 ticks each adult's yield per kind of
+work (kills x4, catches x2, food picked, pieces built, things made x1.5, loads x0.5, digging x0.3) is compared with the
+band's average; better than the rest pulls their leaning sp[k] toward it (rate 0.3 x intelligence), unused leanings fade
+(x0.85). The leaning multiplies the weight of that work in the work pick (1 + 2.5 sp) and a gravedigger's readiness to
+bury. Above 0.45 for two rounds they are called by the trade (log, a thought, 'Trade' in the inspector).
+Run (temperate 3, culture + trades, 10000 ticks): no digging before the first death; meetings at 5820 (too few), 6770,
+7820 (agreed 2 of 3), 8670 (8 worked, all buried, rite established); trades: carrier, fisher, forager, gravedigger;
+mean pjV 0.5 -> 0.61. speed_check MATCH with flags off.
+
+## 41. Culture and trades are the default (2026-12-04; AGON_P.noCulture / noTrades opt out)
+Dyl: "get culture and trades working perfectly so we can add them to the default". Criteria set first: survival within
+noise and no colony extinct that survives in the default; no errors; burial, meetings and trades happen; the
+meeting-decided room extension tested; opt-outs reproduce the previous reference.
+24 worlds vs the previous default (390 alive, starvation 338, none extinct):
+- culture alone 375 (t -0.55, 10 / 10), trades alone 388, none extinct, no errors.
+- both, fed-enough 0.4 (the default): 370 (t -0.78, 6 better / 11 worse), starvation 342, none extinct, no errors.
+- both, fed-enough 0.55 (cultSat): 380 (t -0.30) but forest 3 and volcanic 3 go extinct. Rejected.
+Known cost, not solved in three rounds: tundra 21 (24 -> 9), temperate 21 (18 -> 7) and jungle 21 (24 -> 22 / 15) lose
+in every culture run. Raising the fed-enough bar helped those and killed two others, so it is not simply time given
+while hungry. Next to try: trace tundra 21 for what the survivors were doing in the die-off.
+Fixes on the way: burial ground full or hemmed in (wider search, second ground); calls count only the dead of the last
+2500 ticks; build projects judged by progress; burial and meeting commitments lapse when hungry.
+The room extension as a meeting-decided project starts correctly (meeting, agreement, plan extended) but the room did not
+get finished in tests; this only arises with the colony-drawn house (opt-in).
+Reference: tools/brains/ref_rules.json is this default (370); the previous one is ref_rules_preculture.json;
+noCulture + noTrades matches it exactly.
+
+## 42. Culture round 3: digging worked out at need; two burial changes tested (2026-12-04)
+
+Cause of the round-2 losses: dig experiments sat in the tinkering pool and crowded out other discoveries. Digging is now
+out of the pool (AGON_P.digAny restores it). A colonist beside a dead relative or close friend may work out digging with
+bare hands (0.04 x intelligence per check); tool variants are found while digging.
+24 worlds, 6000 ticks, paired against pre-culture (390 alive):
+- digging at need: 380 (t -0.35), none extinct, no errors. Tundra 21 9 -> 16, temperate 21 7 -> 13.
+- jungle 21's gap (24 -> 13) is chance: over six colony seeds culture on averages 14.0 alive, off 11.5; trades alone
+  reproduces the culture-off run exactly.
+Two further changes, each tested alone against the 380 run:
+- graves allowed on forest floor (terrain 2): 378 (t -0.23; forest 3 9 -> 2, wetland 3 1 -> 6, 22 worlds identical). Kept;
+  AGON_P.cultNoForest restores the old rule.
+- watchers of a burial may learn digging: 361 (t -1.94; 6 worse, 1 better). Not default; AGON_P.cultWatch turns it on.
+  Mechanism not traced: more diggers means more burial labour, but the extra random draw alone also changes the run.
+Default = digging at need + forest-floor graves = 378, starvation 341 of 524 deaths. This is tools/brains/ref_rules.json;
+ref_rules_preculture.json still matches noCulture + noTrades exactly.
+Open: neither change altered either jungle world (both runs identical), so burial there stays rare (2 buried of about 19
+dead on jungle 21, colony seed 3) for a reason not yet found. Tundra 21 is 16 against 24 with culture off.
+
+## 43. Why jungle does not bury: hunger, and children's kills rotting (2026-12-04)
+
+Traced jungle 3 and 21. Burial is rare there because the colony is too hungry: on two worlds nobody near a dead relative
+or friend was ever fed enough (sat and hyd > 0.4) to work out digging; on the third 16 died within 350 ticks and the
+2-3 survivors buried one. The fed gate is doing its job; not changed.
+The hunger had a cause. Jungle hunters killed 128-155 meat per 1000 ticks and almost none reached the store. A child who
+makes a kill shoulders the carcass (huntHome has no age check) but focus excluded children, so they wandered off to
+eat, drink and sleep until it went off. Jungle 3: 1172 of 1173 carrying ticks were children, none focused; 259 meat
+went off on the way, 88 stored. (Nobody born in the colony grows up inside a 6000-tick run, so the young do much of
+the big-game carrying.)
+Fix (default; AGON_P.noChildCarry opts out): a child carrying a kill is covered by focus like an adult.
+Jungle 3: carried kills butchered 4 of 17 -> 13 of 16; meat stored 66 -> 251.
+24 worlds: 378 -> 413 alive (t +1.76; 11 better, 6 worse), starvation deaths 341 -> 322, no errors. Against pre-culture
+390: t +0.70. Best total so far.
+One extinction: forest 3 (2 -> 0). It was 10 before culture, 9, then 2. Forest 3 has little game (66 meat killed in the
+whole run, 3 butchered) and loses 22 -> 10 in the first 2000 ticks on every build, so the fix has almost nothing to act
+on there. Six colony seeds: 3.2 alive with the fix, 4.5 without (0 to 3 lower each); small, direction not explained.
+Savanna 3 also fell (17 -> 9), untraced. Jungle 21 unchanged at 13.
+Reference: tools/brains/ref_rules.json is this default (413). noCulture + noTrades no longer matches
+ref_rules_preculture.json unless noChildCarry is also set.
