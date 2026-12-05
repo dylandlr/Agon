@@ -44,13 +44,14 @@ Each item gets a check when done. "Owner" is who has to act; "Claude" items wait
       (α = 0.25 still has 17% violent deaths; same fix as §1 and §7).
 
 ### Needs Preston's confirmation
-- [ ] Appendix B, Preston's role. As written: "cut it down to the minimal configuration and added
+- [x] Appendix B, Preston's role. As written: "cut it down to the minimal configuration and added
       the features required for the experiments". `lifesim/` was never changed (one code version
       for every run). Proposed: "Preston Piercey ran the α study on a fixed version of the code
       (18 October), configuring it to the minimal configuration and writing the experiment scripts
-      in `experiments/` without changing the simulator." *Owner: Preston*
-- [ ] Appendix B, AI assistance sentence ("Claude AI wrote most of the code and drafted text for
+      in `experiments/` without changing the simulator." *Owner: Preston* Applied.
+- [x] Appendix B, AI assistance sentence ("Claude AI wrote most of the code and drafted text for
       this report"): the authors' statement to make; both confirm. *Owner: Preston, Dylan*
+      Kept as written (AI use is permitted for the final project; matches the survey).
 
 ---
 
