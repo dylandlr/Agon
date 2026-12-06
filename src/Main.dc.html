@@ -5688,6 +5688,7 @@ class Component extends DCLogic {
     // founders' kit (experiment switch AGON_P.startCloth = tick-0 hide cloak for each adult): a naked founder dropped at -30 C dies in a day, which the tests cannot tell apart from a failure of the colonists' own decisions
     if ((window.AGON_P || {}).startCloth && s.tick < 2) { const av = {}; for (const k of A.MAT_ORDER) av[k] = 9; for (const a of agents) if (!a.fac && !a.gear.clothing) { const m = A.pickMats('clothing', 'cloak', av); if (m) a.gear = { ...a.gear, clothing: A.craftStats('clothing', 'cloak', m, A.qualityOf((a.trained || 0) / YEAR, 0.5)) }; } }
     // how much food the camp can keep: 8 per living colonist (16 at least), doubled once they know storage; a winter costs each colonist about 8 units, so a full store is one winter for everyone
+    const PKC = (window.AGON_P || {}).packCap || 6;   // how much food one colonist carries (test switch for the hunger work; 6 is the long-standing value)
     const storeCapN = ((window.AGON_P || {}).storeCap) || Math.max(16, 8 * s.agents.filter((q) => q.alive && !q.fac).length) * (((s.store || {}).techs || []).includes('storage') && ((window.AGON_P || {}).nocraft || (window.AGON_P || {}).craftCap || [...this.E.FURNB].some((k) => k.endsWith(',fs'))) ? 2 : 1);   /* craftFurn: storage keeps more only once a crate, shelf or barrel is built */
     // the camp water store: skins and gourds filled at the water and carried home, 2 a head (doubled with storage); anyone who fills a skin brings a second one back, so every water trip stocks the camp and winter drinking rarely means a trip at all
     const waterCapN = Math.max(4, 2 * s.agents.filter((q) => q.alive && !q.fac).length) * (((s.store || {}).techs || []).includes('storage') && ((window.AGON_P || {}).nocraft || (window.AGON_P || {}).craftCap || [...this.E.FURNB].some((k) => k.endsWith(',fs'))) ? 2 : 1);   /* craftFurn: storage keeps more only once a crate, shelf or barrel is built */
@@ -6678,7 +6679,7 @@ class Component extends DCLogic {
         }
         if (w.hunt > 0 && (a.gear.weapon || a.sat < 0.7) && animals.some((q) => !q.dead && !q.own && AK[q.k].role === 'prey' && cheb(a, q) <= 10)) c.push(['hunt', w.hunt]);
         if (!a.fac && farmOK && w.gather > 0 && Math.floor(tick / 500) % 4 !== 3 && plots.some((q) => tillable(q, a))) c.push(['farm', w.gather]);
-        if (w.gather > 0 && a.inv.berries < 4 && kbW(a).some((b) => b.food >= 1)) c.push(['gather', w.gather]);
+        if (w.gather > 0 && a.inv.berries < PKC - 2 && kbW(a).some((b) => b.food >= 1)) c.push(['gather', w.gather]);
         if (w.haul > 0 && (matCount(a.mats) > 0 || (a.inv.berries >= 3 && store.food < storeCapN))) c.push(['haul', w.haul]);
         if (!a.fac && (w.build ?? 3) > 0 && canB && (OBG || a.sat > 0.3 + 0.12 * (iqB - 1))) c.push(['build', w.build ?? 3]);   /* the weighted pick had no hunger check at all; now only the dull build on an empty stomach */
         if (w.craft > 0 && (!a.gear.weapon || !a.gear.armor || !a.gear.clothing)) c.push(['craft', w.craft]);
@@ -6862,7 +6863,7 @@ class Component extends DCLogic {
       let provG = null;
       if (!a.fac && a.build !== 'child' && ((window.AGON_P || {}).labour ?? true) && !ordr && (!rulesBusy || (a.slpM && a.ene > 0.2 && !(CAVES.length > 0 && (wthNow === 'storm' || (wthNow === 'cold snap' && a.temp < -0.3))))) && a.sat > 0.3 && a.hyd > 0.3 && store.food < (((window.AGON_P || {}).provTarget) || storeCapN)) {
         if (!this._PV || this._PV.t !== tick - (tick % 50)) { const ad = agents.filter((q) => q.alive && !q.fac && q.build !== 'child').sort((x, y) => ((y.work.gather || 0) + (y.work.hunt || 0)) - ((x.work.gather || 0) + (x.work.hunt || 0)) || (x.id < y.id ? -1 : 1)); this._PV = { t: tick - (tick % 50), s: new Set(ad.slice(0, Math.max(1, Math.ceil(ad.length * (((window.AGON_P || {}).provFrac) || (Math.floor(tick / 500) % 4 === 2 ? 0.6 : 0.25))))).map((q) => q.id)) }; }
-        if (this._PV.s.has(a.id)) { a.prov = tick; provG = a.inv.berries >= 4 ? 'haul' : (store.water < waterCapN * 0.5 && this.E.waterN > 0 && (a.carryW || 0) === 0 && !a.fac ? 'water' : (farmOK && plots.some((q) => q.g >= 1) ? 'farm' : (kbW(a).some((b) => b.food >= 1) ? 'gather' : null))); }
+        if (this._PV.s.has(a.id)) { a.prov = tick; provG = a.inv.berries >= PKC - 2 ? 'haul' : (store.water < waterCapN * 0.5 && this.E.waterN > 0 && (a.carryW || 0) === 0 && !a.fac ? 'water' : (farmOK && plots.some((q) => q.g >= 1) ? 'farm' : (kbW(a).some((b) => b.food >= 1) ? 'gather' : null))); }
       }
       /* test switches for the cold-death work (all off by default): ccSat = how fed an unclothed colonist must be before winter clothing comes first (0.35), ccKid = children too, ccFirst = clothing ahead of weapons at the bench in the cold half of the year */
       const ccS = (window.AGON_P || {}).ccSat ?? 0.35;
@@ -7123,8 +7124,8 @@ class Component extends DCLogic {
         const f = agents.filter((b) => b !== a && b.alive).sort((x, y) => cheb(a, x) - cheb(a, y))[0];
         if (f && cheb(a, f) > 1) act = stepBy(a, Math.sign(f.x - a.x), Math.sign(f.y - a.y)) ? 'move' : 'idle'; else { act = 'idle'; if (f && s.learn && !a.fac && !f.fac && tick % 4 === 0) teach(a, f); }
       } else if (G === 'rest') { act = 'idle';
-      } else if (G === 'gather' && !bushes.some((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)) && a.inv.berries < 6 && kbW(a).some((b) => b.food >= 1)) { const res = moveTo(a, (x, y) => kbW(a).some((b) => b.x === x && b.y === y && b.food >= 1)); act = res === 'moved' ? 'move' : 'idle';
-      } else if ((!G || G === 'gather') && bushes.some((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)) && a.inv.berries < 6 && r() < 0.6) {
+      } else if (G === 'gather' && !bushes.some((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)) && a.inv.berries < PKC && kbW(a).some((b) => b.food >= 1)) { const res = moveTo(a, (x, y) => kbW(a).some((b) => b.x === x && b.y === y && b.food >= 1)); act = res === 'moved' ? 'move' : 'idle';
+      } else if ((!G || G === 'gather') && bushes.some((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)) && a.inv.berries < PKC && r() < 0.6) {
         { const gb = bushes.find((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)), nu = KIND[gb.k || 'berry'].nut, gt = KIND[gb.k || 'berry'].tox || 0, gn = Math.floor(nu) + (r() < nu - Math.floor(nu) ? 1 : 0); gb.food -= 1; a.inv.berries += gn; { const fd = FDROP[gb.k || 'berry']; if (fd && r() < 0.2 && matCount(a.mats) < carryCap) a.mats[fd] = (a.mats[fd] || 0) + 1; } if (gn > 0) a.inv.lk = gb.k || 'berry'; if (gt) { a.inv.bad = (a.inv.bad || 0) + gn; a.inv.badS = Math.max(a.inv.badS || 0, gt); } } a.work.gather += 1; apprLearn(a, 'gather'); act = 'gather';
       } else if (G === 'farm' && !a.fac) {
         const hereP = plots.find((q) => q.x === a.x && q.y === a.y);
@@ -7259,7 +7260,7 @@ class Component extends DCLogic {
         // store what was gathered: materials on the shelves, spare berries on the table
         const n = matCount(a.mats);
         if (n) { for (const mk of Object.keys(a.mats)) store.mats[mk] = (store.mats[mk] || 0) + a.mats[mk]; a.mats = {}; a.work.haul += 1; log.push({ t: tick, text: a.id + ' stores ' + n + ' material' + (n > 1 ? 's' : '') + ' on the shelves', kind: 'info' }); }
-        if (a.inv.berries >= (savePk ? 2 : 3) && store.food < storeCapN) { const put = Math.min(4, a.inv.berries - (savePk ? 0 : 1)), pb = Math.min(a.inv.bad || 0, Math.round(put * (a.inv.bad || 0) / a.inv.berries)); a.inv.bad = (a.inv.bad || 0) - pb; store.bad = (store.bad || 0) + pb; a.inv.berries -= put; store.food += put; (window.__FF && (window.__FF['stored'] = (window.__FF['stored'] || 0) + (put)), 0); store.lk = a.inv.lk || 'berry'; a.rw = (a.rw || 0) + 0.04 * put; }
+        if (a.inv.berries >= (savePk ? 2 : 3) && store.food < storeCapN) { const put = Math.min(PKC - 2, a.inv.berries - (savePk ? 0 : 1)), pb = Math.min(a.inv.bad || 0, Math.round(put * (a.inv.bad || 0) / a.inv.berries)); a.inv.bad = (a.inv.bad || 0) - pb; store.bad = (store.bad || 0) + pb; a.inv.berries -= put; store.food += put; (window.__FF && (window.__FF['stored'] = (window.__FF['stored'] || 0) + (put)), 0); store.lk = a.inv.lk || 'berry'; a.rw = (a.rw || 0) + 0.04 * put; }
         act = 'idle';
       } else if (!G && a.wp.tame > 0 && a.inv.berries >= 1 && a.sat > 0.5 && a.hyd > 0.5 && r() < 0.25 * (0.3 + a.pers[6]) && (act = tameDo(a) || 'idle') === 'tame') {
         // taming handled in the condition
