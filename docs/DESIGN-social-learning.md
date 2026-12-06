@@ -1084,3 +1084,34 @@ births (birthNour reads the mother's recent meals, not the coming winter) and wi
 store entering winter sets the survivors, and 38 against about 150 needed is still far short. birthSeason on top of
 birthNour restricts births twice and costs colonies.
 Not default. Open: why commitments break; raising the winter store 4x; a birth rule that looks ahead to winter.
+
+## 53. Task focus: one decision for needs and work (2026-12-06)
+
+Dyl: a systematic decision and task-focus system in which colonists decide how long to stay on a task, whether to switch,
+or to do two things at once; finish focus properly and make it default.
+
+Why the gathering commitment of section 52 still broke every few ticks (grassland 3, 1487 breaks of 9675 held ticks):
+exhausted (energy < 0.25) 44%, cold 26%, thirst 8.5%, commitment ran out 5%. The breaks are real needs, but each need
+starts and stops on one bar: a tick of sleep lifts energy over 0.25, the commitment resumes, four ticks later it is under
+again. The same fault as the provider shuttle and the bed-to-bed moves. Every activity needs different conditions for
+starting and for stopping.
+
+Design (AGON_P.tf, off until tested):
+- A colonist is always on one task: sleep, eat, drink or work. a.tk = { m, t0 }.
+- Urgency of each need runs 0 (content) to 1 (critical): sleep (0.8 - ene) / 0.55, plus 0.25 at night; eat and drink
+  (0.75 - x) / 0.55. Critical is 1, shifted 0.1 per point of the focus trait.
+- A need-task once begun runs to done (energy 0.8, sat 0.7, hyd 0.8; eating and drinking give up after 60 ticks). Only
+  another need at critical breaks it.
+- Work is worth 0.45, plus 0.1 while the store is short and 0.1 in autumn. A need takes over from work when its urgency
+  exceeds that by the colonist's margin a.tfM.
+- The margin is learned: it starts at 0.2 x focus trait; driven to a critical need while working, it drops 0.03 x iq
+  (stop sooner next time); a stint over 20 ticks that ends on an ordinary need raises it 0.01 x iq (hold longer). Bounds
+  0.05 to 0.5. So how long to stay on a task is each colonist's own decision, from their own history.
+- Alongside: a drink is taken when standing at water under 0.7; food in the pack is already eaten on the move.
+- In work mode the old need flags are cleared and the existing choosers pick the job; a food-gathering or food-hauling
+  commitment is the default job while the store is short. Providers are not pulled out of a need-task.
+- Left to the existing rules: cold that hurts (temp < -0.3), orders, carrying a kill, burial, meetings; children; rivals.
+Tests, as in section 52: stretches that get something done, goal changes per 100 ticks, time with a need critical, store
+entering winter; then the 58-colony run.
+Not yet in: learned worth of each kind of work (uses the flat 0.45), chaining errands along one route, the same decision
+for children.

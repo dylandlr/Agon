@@ -6843,6 +6843,37 @@ class Component extends DCLogic {
         if (task && !inPlace && (fH ? a.ene >= 0.25 && !(a.temp < ((window.AGON_P || {}).focCold ?? -0.3)) : !nightTired && !(a.temp < -0.3))) { const fc = Math.max(0.4, Math.min(2, (a.g || {}).focus || 1)), crit = 0.2 - 0.06 * (fc - 1);
           if (a.sat > crit && a.hyd > crit && a.ene > crit) { focusG = task; a.focT = tick; a.focK = a.carry ? 'kill' : 'pack'; needE = false; needD = false; a.eatM = false; a.drM = false; a.slpM = false; if (!a.focLog || a.focLog < tick - 100) { a.focLog = tick; if (a.carry) a.mind = (a.mind || []).concat({ t: tick, k: 2, text: 'Get this home first. I can eat after.' }).slice(-12); } } }
       }
+      /* TASK FOCUS (AGON_P.tf). One decision for everything a colonist does, in place of each need and each job re-deciding every tick on its own bar.
+         A colonist is always on one task: sleeping, eating, drinking, or working. Each need has an urgency from 0 (content) to 1 (critical at 0.2 of the bar).
+         - A need-task, once begun, runs until it is done (rested to 0.8, fed to 0.7, watered to 0.8). Only another need at critical level breaks it.
+           That is the hysteresis every earlier fix lacked: one bar for both starting and stopping made colonists shuttle (bed and bush, bed and bed).
+         - Work is left for a need only when that need's urgency exceeds what the work is worth to them by their own margin (a.tfM). The margin starts
+           from the focus trait and is learned: driven to a critical need while working, they give up sooner next time; long stints that end with
+           nothing pressing, they hold longer. So how long to stay on a task is each colonist's own, learned decision.
+         - Things that cost nothing are done alongside the task (a drink when standing at water; food from the pack is already eaten on the move).
+         Cold that hurts, orders, and carrying a kill, a burial or a meeting are left to the rules above. */
+      const TF = (window.AGON_P || {}).tf && !a.fac && a.build !== 'child' && !ordr && !(a.temp < -0.3) && (!focusG || focusG === 'gather' || (focusG === 'haul' && !a.carry));
+      if (TF) {
+        const fc = Math.max(0.4, Math.min(2, (a.g || {}).focus || 1)), iq = iqOf(a), mg = a.tfM == null ? 0.2 * fc : a.tfM, critU = 1 + 0.1 * (fc - 1);
+        const uS = Math.max(0, (0.8 - a.ene) / 0.55) + (night ? 0.25 : 0), uE = Math.max(0, (0.75 - a.sat) / 0.55), uD = Math.max(0, (0.75 - a.hyd) / 0.55);
+        const autumn = Math.floor(tick / 500) % 4 === 2, uW = 0.45 + (store.food < storeCapN ? 0.1 : 0) + (autumn ? 0.1 : 0);
+        const U = { sleep: uS, eat: uE, drink: uD }, top = uS >= uE && uS >= uD ? 'sleep' : uE >= uD ? 'eat' : 'drink';
+        let tk = a.tk && a.tk.m ? a.tk : { m: 'work', t0: tick };
+        const done = tk.m === 'sleep' ? a.ene >= 0.8 : tk.m === 'eat' ? (a.sat >= 0.7 || tick - tk.t0 > 60) : tk.m === 'drink' ? (a.hyd >= 0.8 || tick - tk.t0 > 60) : false;
+        let nm = tk.m;
+        if (tk.m === 'work') { if (U[top] >= critU) { nm = top; a.tfM = Math.max(0.05, mg - 0.03 * iq); }   // worked on into a critical need: next time, stop sooner
+          else if (U[top] > uW + mg) { nm = top; if (tick - tk.t0 > 20) a.tfM = Math.min(0.5, mg + 0.01 * iq); } }   // a long stint ended in good time: hold a little longer
+        else if (done) nm = (U[top] > uW + mg && top !== tk.m) ? top : 'work';
+        else if (top !== tk.m && U[top] >= critU && U[top] > U[tk.m]) nm = top;
+        if (nm !== tk.m) tk = { m: nm, t0: tick };
+        a.tk = tk;
+        if (tk.m === 'work') { needE = false; needD = false; a.eatM = false; a.drM = false; a.slpM = false; a.deepS = false;
+          if (waterAdj(a.x, a.y) && a.hyd < 0.7) { needD = true; focusG = null; }   // at the water anyway: drink
+          else { if (!(a.gaC > tick) && !(a.gaR > tick) && !night && !a.carry && store.food < storeCapN && kbW(a).some((b) => b.food >= 1)) { a.gaC = tick + 60; a.gaR = tick + 100; }
+            if (!focusG) focusG = (a.inv.berries >= PKC - 2 && store.food < storeCapN) ? 'haul' : (a.gaC > tick && a.inv.berries < PKC - 2 && store.food < storeCapN && kbW(a).some((b) => b.food >= 1)) ? 'gather' : null;
+            if (focusG) a.focT = tick; } }
+        else { focusG = null; a.tfN = tick; a.slpM = tk.m === 'sleep'; a.deepS = tk.m === 'sleep'; needE = tk.m === 'eat'; needD = tk.m === 'drink'; a.eatM = needE; a.drM = needD; }
+      }
       let cultG = null;
       if (CBURY && !a.fac && a.build !== 'child' && !focusG && !ordr && a.sat > Math.max(0.25, ((window.AGON_P || {}).cultSat ?? 0.4) - 0.15) && a.hyd > Math.max(0.25, ((window.AGON_P || {}).cultSat ?? 0.4) - 0.15) && !(a.temp < -0.4)) { const mt = (store.projects || []).find((p) => p.kind === 'meet' && p.mem.includes(a.id)); if (mt) cultG = 'meet'; }
       const cSat = (window.AGON_P || {}).cultSat ?? 0.4;   // how well fed and watered someone must be to give time to the dead or a meeting
@@ -6875,7 +6906,7 @@ class Component extends DCLogic {
          never resting and never gathering. That is why the store stayed empty. AGON_P.oldProv restores the single bar. */
       if (!a.fac && !(window.AGON_P || {}).oldProv) { if (a.ene < 0.35) a.pvR = true; else if (a.ene >= 0.75) a.pvR = false; }
       let provG = null;
-      if (!a.fac && a.build !== 'child' && ((window.AGON_P || {}).labour ?? true) && !ordr && (!rulesBusy || (a.slpM && ((window.AGON_P || {}).oldProv ? a.ene > 0.2 : !a.pvR) && !(CAVES.length > 0 && (wthNow === 'storm' || (wthNow === 'cold snap' && a.temp < -0.3))))) && a.sat > 0.3 && a.hyd > 0.3 && store.food < (((window.AGON_P || {}).provTarget) || storeCapN)) {
+      if (!a.fac && a.build !== 'child' && ((window.AGON_P || {}).labour ?? true) && !ordr && a.tfN !== tick && (!rulesBusy || (a.slpM && ((window.AGON_P || {}).oldProv ? a.ene > 0.2 : !a.pvR) && !(CAVES.length > 0 && (wthNow === 'storm' || (wthNow === 'cold snap' && a.temp < -0.3))))) && a.sat > 0.3 && a.hyd > 0.3 && store.food < (((window.AGON_P || {}).provTarget) || storeCapN)) {
         if (!this._PV || this._PV.t !== tick - (tick % 50)) { const ad = agents.filter((q) => q.alive && !q.fac && q.build !== 'child').sort((x, y) => ((y.work.gather || 0) + (y.work.hunt || 0)) - ((x.work.gather || 0) + (x.work.hunt || 0)) || (x.id < y.id ? -1 : 1)); this._PV = { t: tick - (tick % 50), s: new Set(ad.slice(0, Math.max(1, Math.ceil(ad.length * (((window.AGON_P || {}).provFrac) || (Math.floor(tick / 500) % 4 === 2 ? 0.6 : 0.25))))).map((q) => q.id)) }; }
         if (this._PV.s.has(a.id)) { a.prov = tick; provG = a.inv.berries >= PKC - 2 ? 'haul' : (store.water < waterCapN * 0.5 && this.E.waterN > 0 && (a.carryW || 0) === 0 && !a.fac ? 'water' : (farmOK && plots.some((q) => q.g >= 1) ? 'farm' : (kbW(a).some((b) => b.food >= 1) ? 'gather' : null))); }
       }
