@@ -6855,11 +6855,15 @@ class Component extends DCLogic {
       const TF = (window.AGON_P || {}).tf && !a.fac && a.build !== 'child' && !ordr && !(a.temp < -0.3) && (!focusG || focusG === 'gather' || (focusG === 'haul' && !a.carry));
       if (TF) {
         const fc = Math.max(0.4, Math.min(2, (a.g || {}).focus || 1)), iq = iqOf(a), mg = a.tfM == null ? 0.2 * fc : a.tfM, critU = 1 + 0.1 * (fc - 1);
-        const uS = Math.max(0, (0.8 - a.ene) / 0.55) + (night ? 0.25 : 0), uE = Math.max(0, (0.75 - a.sat) / 0.55), uD = Math.max(0, (0.75 - a.hyd) / 0.55);
+        /* hunger and thirst kill, tiredness does not: below 0.3 they weigh more, and a colonist who is starving or parched does not take up (or stay in) the sleep task
+             unless too spent to walk. Without this the arbiter chose sleep for an exhausted, starving colonist, the sleep rule itself refuses to sleep on an empty stomach,
+             and eating was switched off by the task: they stood idle at zero food until they died (forest 21: five adults in the first summer). AGON_P.tfNoLethal restores. */
+          const LE = !(window.AGON_P || {}).tfNoLethal, uE = Math.max(0, (0.75 - a.sat) / 0.55) * (LE && a.sat < 0.3 ? 1.4 : 1), uD = Math.max(0, (0.75 - a.hyd) / 0.55) * (LE && a.hyd < 0.3 ? 1.4 : 1);
+          const uS = (LE && (a.sat < 0.15 || a.hyd < 0.15) && a.ene >= 0.05) ? 0 : Math.max(0, (0.8 - a.ene) / 0.55) + (night ? 0.25 : 0);
         const autumn = Math.floor(tick / 500) % 4 === 2, uW = 0.45 + (store.food < storeCapN ? 0.1 : 0) + (autumn ? 0.1 : 0);
         const U = { sleep: uS, eat: uE, drink: uD }, top = uS >= uE && uS >= uD ? 'sleep' : uE >= uD ? 'eat' : 'drink';
         let tk = a.tk && a.tk.m ? a.tk : { m: 'work', t0: tick };
-        const done = tk.m === 'sleep' ? a.ene >= 0.8 : tk.m === 'eat' ? (a.sat >= 0.7 || tick - tk.t0 > 60) : tk.m === 'drink' ? (a.hyd >= 0.8 || tick - tk.t0 > 60) : false;
+        const done = tk.m === 'sleep' ? (a.ene >= 0.8 || uS === 0) : tk.m === 'eat' ? (a.sat >= 0.7 || tick - tk.t0 > 60) : tk.m === 'drink' ? (a.hyd >= 0.8 || tick - tk.t0 > 60) : false;
         let nm = tk.m;
         if (tk.m === 'work') { if (U[top] >= critU) { nm = top; a.tfM = Math.max(0.05, mg - 0.03 * iq); }   // worked on into a critical need: next time, stop sooner
           else if (U[top] > uW + mg) { nm = top; if (tick - tk.t0 > 20) a.tfM = Math.min(0.5, mg + 0.01 * iq); } }   // a long stint ended in good time: hold a little longer
