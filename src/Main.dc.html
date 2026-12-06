@@ -6828,7 +6828,10 @@ class Component extends DCLogic {
         const cs0 = ((window.AGON_P || {}).cultSat ?? 0.4) - 0.1, fedC = a.sat > cs0 && a.hyd > cs0;   // a commitment to the dead or a meeting holds only while reasonably fed
         const bury = !(window.AGON_P || {}).noCulture && fedC && a.buryC > tick && a.buryId && agents.some((b) => b.id === a.buryId && !b.alive && !b.buried);
         const meetF = !(window.AGON_P || {}).noCulture && fedC && (store.projects || []).some((p) => p.kind === 'meet' && p.mem.includes(a.id));   // someone who answered the call to the fire goes
-        const task = a.carry ? 'haul' : meetF ? 'meet' : bury ? 'bury' : (a.inv.berries >= 3 && store.food < storeCapN && a.fcT > tick ? 'haul' : null);
+        /* focGather (test switch): a gathering trip is a commitment too. Journeys of 8-10 tiles were being abandoned every few ticks as sleep mode, thirst and
+           weather re-decided the goal: in autumn every plant within 15 tiles stood full and known to all, and adults picked on under 1% of their ticks. */
+        const gaF = (window.AGON_P || {}).focGather && a.gaC > tick && a.inv.berries < PKC - 2 && store.food < storeCapN && kbW(a).some((b) => b.food >= 1);
+        const task = a.carry ? 'haul' : meetF ? 'meet' : bury ? 'bury' : (a.inv.berries >= 3 && store.food < storeCapN && a.fcT > tick ? 'haul' : gaF ? 'gather' : null);
         // focus is resistance to distraction, not neglect: a need that can be met without leaving the task is still met (food in the
         // pack is eaten; at water a drink is taken), a tired colonist still sleeps at night, and cold that already hurts ends it.
         const inPlace = (needE && a.inv.berries > 0 && a.sat < 0.45) || (needD && waterAdj(a.x, a.y)), nightTired = night && a.ene < 0.45;
@@ -6874,7 +6877,7 @@ class Component extends DCLogic {
       /* test switches for the cold-death work (all off by default): ccSat = how fed an unclothed colonist must be before winter clothing comes first (0.35), ccKid = children too, ccFirst = clothing ahead of weapons at the bench in the cold half of the year */
       const ccS = (window.AGON_P || {}).ccSat ?? 0.35;
       const coldCraft = !a.fac && (a.build !== 'child' || (window.AGON_P || {}).ccKid) && !a.gear.clothing && Math.floor(tick / 500) % 4 >= 2 && a.sat > ccS && a.hyd > ccS && !a.slpM && known.some((kk) => kk.startsWith('clothing.')) && (() => { const av = {}; for (const mk of Object.keys(store.mats)) av[mk] = store.mats[mk]; for (const mk of Object.keys(a.mats)) av[mk] = (av[mk] || 0) + a.mats[mk]; return CRAFT_PREF.clothing.some((tk) => known.includes('clothing.' + tk) && A.pickMats('clothing', tk, av)); })();
-      const G = focusG || (ordr ? G0 : null) || (coldCraft ? 'craft' : null) || provG || G0 || (reflexNow ? null : (cultG || lrnV || pickWork())); if (window.AGON_DBG) a.dbgG = G || (reflexNow ? (needE ? 'needE' : needD ? 'needD' : a.slpM ? 'slpM' : 'rules') : ''); 
+      const G = focusG || (ordr ? G0 : null) || (coldCraft ? 'craft' : null) || provG || G0 || (reflexNow ? null : (cultG || lrnV || pickWork())); if ((window.AGON_P || {}).focGather && !a.fac && a.build !== 'child' && G === 'gather' && !(a.gaC > tick)) a.gaC = tick + 60; if ((window.AGON_P || {}).focGather && !a.fac && a.inv.berries >= PKC - 2) a.fcT = Math.max(a.fcT || 0, tick + 40); if (window.AGON_DBG) a.dbgG = G || (reflexNow ? (needE ? 'needE' : needD ? 'needD' : a.slpM ? 'slpM' : 'rules') : ''); 
       a.lg = G || (needD ? 'R:drink' : needE ? 'R:eat' : a.slpM ? 'R:sleep' : a.wrmM ? 'R:warm' : 'none');
       if (!a.fac && a.alive) { const vit = a.sat + a.hyd + a.hea + a.ene, wk = Object.values(a.work || {}).reduce((n, v) => n + (+v || 0), 0), rw = a.rgR; if (!rw || rw.g !== G) { if (rw && G !== null && tick - rw.t >= 8 && rw.g) A.mind.regretUpdate(a, rw.g, ((vit - rw.v) + 0.3 * (wk - rw.w)) / Math.max(1, tick - rw.t) * 20); a.rgR = { g: G, t: tick, v: vit, w: wk }; } else if (tick - rw.t >= 20) { A.mind.regretUpdate(a, G || 'none', ((vit - rw.v) + 0.3 * (wk - rw.w)) / 20 * 20); a.rgR = { g: G, t: tick, v: vit, w: wk }; } }
 // the body overrides the model when it is about to fail
@@ -7012,8 +7015,8 @@ class Component extends DCLogic {
       else if (sleepy) {
         /* once asleep, stay asleep where you are (unless it is cold and there is no shelter here). The rules below let an exhausted colonist sleep on the spot
            only while under 0.3 energy and more than 6 tiles from bed; a few ticks of sleep lifted them over 0.3, they got up and walked for bed, dropped under
-           0.3 on the way and lay down again. 1755 such moves in four colonies, 5 ticks each, about 5% of all adult time. AGON_P.noStaySleep restores that. */
-        const coldOut = a.temp < -0.3 && !shelt(a.x, a.y); if (!(window.AGON_P || {}).noStaySleep && !a.fac && a.act === 'sleep' && !coldOut) act = 'sleep';
+           0.3 on the way and lay down again. 1755 such moves in four colonies, 5 ticks each, about 5% of all adult time. Opt-in as AGON_P.staySleep. */
+        const coldOut = a.temp < -0.3 && !shelt(a.x, a.y); if ((window.AGON_P || {}).staySleep && !a.fac && a.act === 'sleep' && !coldOut) act = 'sleep';   // opt-in: the gauge showed no gain (in sleep mode not asleep 41% -> 38%, stored per autumn 18 -> 14)
         else if (bed && a.ene >= 0.05 && !(!coldOut && a.ene < 0.3 && cheb(a, { x: bed[0], y: bed[1] }) > 6) && !(!coldOut && a.sat < 0.4 && cheb(a, { x: bed[0], y: bed[1] }) > 10)) { /* no forty-tile walk to bed on an empty stomach */ const res = moveTo(a, (x, y) => x === bed[0] && y === bed[1]); act = res === 'here' ? 'sleep' : res === 'moved' ? 'move' : a.ene < 0.3 ? 'sleep' : 'idle'; }
         else if (!bed && !a.fac && a.ene >= 0.05 && !(cheb(a, { x: HEARTH[0], y: HEARTH[1] }) <= 2) && !(!coldOut && a.ene < 0.3 && cheb(a, { x: HEARTH[0], y: HEARTH[1] }) > 8)) { const res = moveTo(a, (x, y) => cheb({ x, y }, { x: HEARTH[0], y: HEARTH[1] }) <= 2 && !blocked(x, y)); act = res === 'here' ? 'sleep' : res === 'moved' ? 'move' : 'sleep'; }
         else act = 'sleep';
