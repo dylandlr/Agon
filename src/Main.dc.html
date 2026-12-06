@@ -6864,7 +6864,7 @@ class Component extends DCLogic {
         if (tk.m === 'work') { if (U[top] >= critU) { nm = top; a.tfM = Math.max(0.05, mg - 0.03 * iq); }   // worked on into a critical need: next time, stop sooner
           else if (U[top] > uW + mg) { nm = top; if (tick - tk.t0 > 20) a.tfM = Math.min(0.5, mg + 0.01 * iq); } }   // a long stint ended in good time: hold a little longer
         else if (done) nm = (U[top] > uW + mg && top !== tk.m) ? top : 'work';
-        else if (top !== tk.m && U[top] >= critU && U[top] > U[tk.m]) nm = top;
+        else if (top !== tk.m && U[top] >= critU && U[top] > U[tk.m] + 0.25) nm = top;   // two needs both critical: the one in hand is finished unless the other is clearly worse (without the gap, exhausted and starving colonists switched every tick)
         if (nm !== tk.m) tk = { m: nm, t0: tick };
         a.tk = tk;
         if (tk.m === 'work') { needE = false; needD = false; a.eatM = false; a.drM = false; a.slpM = false; a.deepS = false;
@@ -6872,7 +6872,7 @@ class Component extends DCLogic {
           else { if (!(a.gaC > tick) && !(a.gaR > tick) && !night && !a.carry && store.food < storeCapN && kbW(a).some((b) => b.food >= 1)) { a.gaC = tick + 60; a.gaR = tick + 100; }
             if (!focusG) focusG = (a.inv.berries >= PKC - 2 && store.food < storeCapN) ? 'haul' : (a.gaC > tick && a.inv.berries < PKC - 2 && store.food < storeCapN && kbW(a).some((b) => b.food >= 1)) ? 'gather' : null;
             if (focusG) a.focT = tick; } }
-        else { focusG = null; a.tfN = tick; a.slpM = tk.m === 'sleep'; a.deepS = tk.m === 'sleep'; needE = tk.m === 'eat'; needD = tk.m === 'drink'; a.eatM = needE; a.drM = needD; }
+        else { focusG = null; a.tfN = tick; a.slpM = tk.m === 'sleep'; a.deepS = tk.m === 'sleep'; if (tk.m === 'sleep' && !(window.AGON_P || {}).tfNoNap && (!night || ((window.AGON_P || {}).tfNightNap && !(a.bed >= 0) && a.temp >= -0.1))) a.napT = tick; needE = tk.m === 'eat'; needD = tk.m === 'drink'; a.eatM = needE; a.drM = needD; }
       }
       let cultG = null;
       if (CBURY && !a.fac && a.build !== 'child' && !focusG && !ordr && a.sat > Math.max(0.25, ((window.AGON_P || {}).cultSat ?? 0.4) - 0.15) && a.hyd > Math.max(0.25, ((window.AGON_P || {}).cultSat ?? 0.4) - 0.15) && !(a.temp < -0.4)) { const mt = (store.projects || []).find((p) => p.kind === 'meet' && p.mem.includes(a.id)); if (mt) cultG = 'meet'; }
@@ -6962,7 +6962,7 @@ class Component extends DCLogic {
       if (a.wrmM && (a.temp >= -0.1 || a.hyd <= WGD || a.sat <= WGS || (tick - a.wrmT > 90 && !(seasonTemp(tick) + BIOME.t < 2 && (tick % 50 < 10 || tick % 50 >= 36))))) { if (a.temp < -0.1 && a.hyd > WGD && a.sat > WGS) a.wrmCool = tick + 25; a.wrmM = false; a.wrmT = 0; } // on a freezing night nobody is sent away from the fire
       // exhaustion is a latch: once a colonist drops off with almost nothing left they sleep on until a third rested, hunger and thirst notwithstanding (unless either is at the point of harm); the old one-tick-asleep, one-tick-walking flip-flop left people at zero energy for days
       if (a.deepS && (a.ene >= 0.35 || a.sat < 0.05 || a.hyd < 0.05)) a.deepS = false; else if (!a.deepS && a.ene < 0.12 && a.sat >= 0.05 && a.hyd >= 0.05) a.deepS = true;
-      const sleepy = G ? G === 'sleep' : a.deepS || (!!a.slpM && (a.ene < 0.03 || (!needD && a.sat >= ((window.AGON_P || {}).eatFirst && needE ? 0.4 : 0.3) && !(a.temp < -0.5) && !(!(window.AGON_P || {}).noBite && needE && bushes.some((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b))))));
+      const sleepy = G ? G === 'sleep' : a.deepS || (!!a.slpM && (a.ene < 0.03 || (!needD && a.sat >= ((window.AGON_P || {}).eatFirst && needE ? 0.4 : 0.3) && !(a.temp < -0.5) && !(!(window.AGON_P || {}).noBite && needE && bushes.some((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)))))); if (window.AGON_DBG) { a.dbgS = sleepy ? 1 : 0; a.dbgB = ''; }
       const bed = a.bed >= 0 ? BEDS[a.bed] : null;
       // injured colonists nearby are tended first (stops the bleeding, speeds healing); someone with no one to help tends their own wounds, badly
       const patient = !a.dn && a.sat > (PERS2 && !a.fac ? 0.45 - 0.35 * a.pers[6] : 0.2) && a.hyd > 0.2 ? agents.filter((b) => b !== a && (tendNeed(b) || careNeed(b)) && (b.fac | 0) === (a.fac | 0) && cheb(a, b) <= 14).sort((u, v) => cheb(a, u) - cheb(a, v))[0] : null;
@@ -7049,10 +7049,11 @@ class Component extends DCLogic {
           if (!(window.AGON_P || {}).noFishQuit) { a.fishW = got ? 0 : (a.fishW || 0) + 1; if (a.fishW >= 25) { a.fishW = 0; a.fishBan = tick + 200; log.push({ t: tick, text: a.id + ' gives up on the bank: nothing is biting', kind: 'info' }); } } } else if (sw && this.E.seaAdj(a.x, a.y)) { seaTry(a, fishHow(a) || 'bare'); act = 'gather'; a.bub = 'eat'; a.bubT = 2; } else { const res = moveTo(a, (x, y) => (fw && waterAdj(x, y)) || (sw && this.E.seaAdj(x, y))); act = res === 'moved' ? 'move' : 'idle'; }
       }
       else if (sleepy) {
+        if (window.AGON_DBG) a.dbgB = 'slp';
         /* once asleep, stay asleep where you are (unless it is cold and there is no shelter here). The rules below let an exhausted colonist sleep on the spot
            only while under 0.3 energy and more than 6 tiles from bed; a few ticks of sleep lifted them over 0.3, they got up and walked for bed, dropped under
            0.3 on the way and lay down again. 1755 such moves in four colonies, 5 ticks each, about 5% of all adult time. Opt-in as AGON_P.staySleep. */
-        const coldOut = a.temp < -0.3 && !shelt(a.x, a.y); if ((window.AGON_P || {}).staySleep && !a.fac && a.act === 'sleep' && !coldOut) act = 'sleep';   // opt-in: the gauge showed no gain (in sleep mode not asleep 41% -> 38%, stored per autumn 18 -> 14)
+        const coldOut = a.temp < -0.3 && !shelt(a.x, a.y); if ((((window.AGON_P || {}).staySleep && a.act === 'sleep') || a.napT === tick) && !a.fac && !coldOut) act = 'sleep';   /* a.napT: under task focus a daytime rest is taken where the colonist stands; walking home to bed and back out cost as much time as the sleep itself (in sleep mode: asleep 39%, walking 36-45%) */   // opt-in: the gauge showed no gain (in sleep mode not asleep 41% -> 38%, stored per autumn 18 -> 14)
         else if (bed && a.ene >= 0.05 && !(!coldOut && a.ene < 0.3 && cheb(a, { x: bed[0], y: bed[1] }) > 6) && !(!coldOut && a.sat < 0.4 && cheb(a, { x: bed[0], y: bed[1] }) > 10)) { /* no forty-tile walk to bed on an empty stomach */ const res = moveTo(a, (x, y) => x === bed[0] && y === bed[1]); act = res === 'here' ? 'sleep' : res === 'moved' ? 'move' : a.ene < 0.3 ? 'sleep' : 'idle'; }
         else if (!bed && !a.fac && a.ene >= 0.05 && !(cheb(a, { x: HEARTH[0], y: HEARTH[1] }) <= 2) && !(!coldOut && a.ene < 0.3 && cheb(a, { x: HEARTH[0], y: HEARTH[1] }) > 8)) { const res = moveTo(a, (x, y) => cheb({ x, y }, { x: HEARTH[0], y: HEARTH[1] }) <= 2 && !blocked(x, y)); act = res === 'here' ? 'sleep' : res === 'moved' ? 'move' : 'sleep'; }
         else act = 'sleep';
@@ -7174,7 +7175,7 @@ class Component extends DCLogic {
         if (f && cheb(a, f) > 1) act = stepBy(a, Math.sign(f.x - a.x), Math.sign(f.y - a.y)) ? 'move' : 'idle'; else { act = 'idle'; if (f && s.learn && !a.fac && !f.fac && tick % 4 === 0) teach(a, f); }
       } else if (G === 'rest') { act = 'idle';
       } else if (G === 'gather' && !bushes.some((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)) && a.inv.berries < PKC && kbW(a).some((b) => b.food >= 1)) { const res = moveTo(a, (x, y) => kbW(a).some((b) => b.x === x && b.y === y && b.food >= 1)); act = res === 'moved' ? 'move' : 'idle';
-      } else if ((!G || G === 'gather') && bushes.some((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)) && a.inv.berries < PKC && (((window.AGON_P || {}).focGather && a.gaC > tick) || r() < 0.6)) {   /* a colonist committed to gathering picks every tick they stand on a plant: the 60% coin meant four ticks in ten were lost, and a lost tick fell through to wandering off the plant */
+      } else if ((!G || G === 'gather') && bushes.some((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)) && a.inv.berries < PKC && ((((window.AGON_P || {}).focGather || (window.AGON_P || {}).tf) && a.gaC > tick) || r() < 0.6)) {   /* a colonist committed to gathering picks every tick they stand on a plant: the 60% coin meant four ticks in ten were lost, and a lost tick fell through to wandering off the plant */
         { const gb = bushes.find((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)), nu = KIND[gb.k || 'berry'].nut, gt = KIND[gb.k || 'berry'].tox || 0, gn = Math.floor(nu) + (r() < nu - Math.floor(nu) ? 1 : 0); gb.food -= 1; a.inv.berries += gn; { const fd = FDROP[gb.k || 'berry']; if (fd && r() < 0.2 && matCount(a.mats) < carryCap) a.mats[fd] = (a.mats[fd] || 0) + 1; } if (gn > 0) a.inv.lk = gb.k || 'berry'; if (gt) { a.inv.bad = (a.inv.bad || 0) + gn; a.inv.badS = Math.max(a.inv.badS || 0, gt); } } a.work.gather += 1; apprLearn(a, 'gather'); act = 'gather';
       } else if (G === 'farm' && !a.fac) {
         const hereP = plots.find((q) => q.x === a.x && q.y === a.y);
