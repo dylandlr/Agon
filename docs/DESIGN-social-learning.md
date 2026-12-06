@@ -1047,3 +1047,40 @@ walks off again, all in sleep mode. Suspected, not confirmed: beds stand outside
 section 33), so every turn in the weather sends the sleeper to shelter and back.
 Next: confirm the bed-shelter round trip, then the exhausted-and-hungry walkers; gauge each with the food account
 before any multi-seed run.
+
+## 52. Focus on gathering: instrument, switches, and the Malthusian wall (2026-12-06)
+
+Sleep fixes tried and dropped: slpThr 1.1/1.3 (no change); staySleep (once asleep stay put; opt-in, no gain). Sleep itself
+is as designed: energy drains 0.015 a tick, sleep gives 0.06, so about a quarter of the day asleep (measured 28%). "In
+sleep mode, not asleep" (41%) mostly means awake under 0.62 energy; it was a misleading measure.
+
+What the plants show: late in the first autumn on grassland 3, all 31 food plants within 15 tiles of the fire stood full
+(3 of 3) and known to every adult; the store was empty. Not distance, not knowledge, not labour supply: nobody goes.
+
+Focus instrument (scratch probe fx.py): for every stretch an adult holds a work goal, was anything done, how long, what
+took over. Baseline, three colonies: gather 8.6% of adult time, 37% of stretches productive, median 6 ticks, lost to sleep
+mode 40% and thirst 21%; craft 58%; water 56%; haul 41%; farm 18%; build 49%; bury and meet 100% (the two tasks focus
+already covers). Goal changes 2.8 per 100 adult ticks; a need critical 13.4% of the time.
+
+Switches (all off by default; default still matches ref_rules.json):
+- focGather: a gathering trip is a commitment for up to 60 ticks; a committed gatherer picks every tick on a plant (the
+  60% coin lost four ticks in ten and a lost tick fell through to wandering off the plant).
+- focHold: only exhaustion (energy < 0.25), cold (temp < focCold, -0.3) or a critical need breaks a gathering or
+  food-hauling commitment; a rested, fed adult starts one by day. focCold -0.5 was tried: a tundra colony fell 13 -> 2.
+- packCap: portions carried (6).
+Four-colony gauge (stored per autumn / store entering winter / hungry in winter):
+  default 18 / 4 / 50%   focGather 34 / 14 / 49%   + focHold 40-44 / 17-24 / 43-49%   + packCap 12 48-54 / 38-42 / 35-37%
+Instrument with all three: gather 21% of adult time, need critical 10.5%, stored over the run 441 -> 1248; but stretches
+are still short (median 2-3 ticks, 83% of unfinished ones lost to sleep mode) and goal changes rose to 4.4. It wins by
+volume of attempts, not by finishing trips. Why a held commitment still breaks every few ticks is not yet traced.
+Crafting stretches that got something done fell 58% -> 22%, a third of them lost to gathering.
+
+Harsh worlds, 30 paired colonies, against the default (alive 257, deaths 620, starved 401, froze 166, born 517, extinct 1):
+  focGather + focHold + packCap 12   alive 294  deaths 660  starved 479 (t +2.17)  froze 133  born 594 (t +2.85)  extinct 3
+  the same + birthSeason             alive 220  deaths 623  starved 416  froze 162  born 483  extinct 5 (t +2.11)
+Deaths per birth 1.20 -> 1.11 with focus: each person is safer, the colony is larger, and more starve in absolute terms.
+Fourth time the same wall: hauling fix, clothing, nourishment births, focus. Whatever eases the good seasons raises
+births (birthNour reads the mother's recent meals, not the coming winter) and winter takes about the same share. The
+store entering winter sets the survivors, and 38 against about 150 needed is still far short. birthSeason on top of
+birthNour restricts births twice and costs colonies.
+Not default. Open: why commitments break; raising the winter store 4x; a birth rule that looks ahead to winter.
