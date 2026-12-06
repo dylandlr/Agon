@@ -1005,3 +1005,45 @@ What was learned:
 - So the lever on cold deaths is not hunting. It is clothing and where people sleep in winter: nearly everyone who
   freezes is unclothed and hungry, most are asleep, and four in ten are away from the fire.
 Three fixes on one feature without reaching neutral: stopped. Recommendation to Dyl: the ban lift is the costly half.
+
+## 51. Hunger: the food account, two fixes, and where adult time goes (2026-12-06)
+
+Decisions first: the hunting-ban lift is opt-in again (AGON_P.escHuntOnly), wood shaping stays default (Dyl).
+
+Food account, six worlds, season by season (scratch probe, not in repo): colonies are short of access, not supply.
+- Burn: 0.0048 sat per tick, a berry gives 0.35, so 24 people eat about 165 portions per 500-tick season.
+- Autumn: the land could grow 3-4x that (grassland 3: potential 676-1415, grown 186-265; the rest is lost on plants
+  already at their cap of 3). Winter: potential 89-151 against a need of 112-165.
+- The store was at or near 0 at the end of nearly every season on every world. 40-80% hungry every winter.
+- Adults spend about 1% of their time picking food.
+
+Two defects fixed (default; switches reproduce the previous reference exactly):
+- haul (AGON_P.oldHaul): any carcass anywhere, rotten or unreachable, sent a hauler after it; a colonist with a full pack
+  stood idle beside the table (443 of 966 hauling ticks idle on grassland 3). Now food is put down first and only a
+  carcass with sp and rt below 1 counts. This also ends the wasted trips to rotten carcasses noted in section 44.
+- providers (AGON_P.oldProv): pulled out of sleep mode at energy above 0.2, they shuttled bed-bush-bed for 70 ticks at a
+  time. Now a latch: work until 0.35, rest until 0.75.
+Harsh worlds, 30 paired colonies, against both switches off (alive 251, deaths 573, starved 422, froze 107, born 464,
+extinct 4):
+  two fixes             alive 257  deaths 620  starved 401  froze 166 (t +1.88)  born 517  extinct 1  person-time +6.5%
+  + clothing switches   alive 262  deaths 612  starved 448  froze 131            born 514  extinct 3
+  (clothing switches: clothWear 0.0015, ccSat 0.15, ccKid, ccFirst; all still off by default)
+Deaths per birth 1.23, 1.20, 1.19: better feeding gives more births and winter takes the same share. Mild worlds not run.
+Quick gauge, four colonies: stored per autumn 2 -> 18 with the fixes; packCap 12, foodPlan and provFrac 0.6 add nothing
+(19, 14, 20); store entering winter 1 -> 4-10 against about 150 needed. No setting builds a winter store.
+
+Cold deaths, tundra 21: 47 wraps made, 45 worn out (a wrap lasts 400-700 ticks, a year is 2000); 9 of 9 children clothed
+in the first summer, none by winter. Adults unclothed 92-100% of year one: the bench rule needs sat > 0.4.
+
+Census of adult time, four worlds, fixes in (185,541 adult ticks):
+  in sleep mode, not asleep 41.4% (walking 31.3%) | asleep 28.1% | hungry goal 28.2% | exhausted (ene < 0.1) and awake
+  12.5% | idle 10.2% | thirst goal 8.6% | gather goal 8.7%, picking 0.8% | asleep by day 10.4%, awake at night 32.2%
+  Of the 41.4%: goal slpM and walking 14.0%; exhausted, goal needE, walking 6.9%; provider 6.2%; rested (> 0.4) 15.5%.
+Tried slpThr 1.1 and 1.3 (existing tunable): no change (38.7% in sleep mode not asleep; storage the same). Entering sleep
+mode is not the problem; not sleeping once in it is. sleepy is false whenever a goal is set, or sat < 0.3, or thirsty.
+Going-to-bed walks, grassland 3: 795 episodes in 4000 ticks, median 2 ticks, 10% over 8; 46% of that time by colonists
+with no bed. One trace: a colonist sleeps 7 ticks, walks 7 tiles to shelter, shelters one tick, walks back, sleeps 11,
+walks off again, all in sleep mode. Suspected, not confirmed: beds stand outside shelter (bedrolls need no walls since
+section 33), so every turn in the weather sends the sleeper to shelter and back.
+Next: confirm the bed-shelter round trip, then the exhausted-and-hungry walkers; gauge each with the food account
+before any multi-seed run.
