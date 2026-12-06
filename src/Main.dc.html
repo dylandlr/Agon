@@ -5688,6 +5688,7 @@ class Component extends DCLogic {
     // founders' kit (experiment switch AGON_P.startCloth = tick-0 hide cloak for each adult): a naked founder dropped at -30 C dies in a day, which the tests cannot tell apart from a failure of the colonists' own decisions
     if ((window.AGON_P || {}).startCloth && s.tick < 2) { const av = {}; for (const k of A.MAT_ORDER) av[k] = 9; for (const a of agents) if (!a.fac && !a.gear.clothing) { const m = A.pickMats('clothing', 'cloak', av); if (m) a.gear = { ...a.gear, clothing: A.craftStats('clothing', 'cloak', m, A.qualityOf((a.trained || 0) / YEAR, 0.5)) }; } }
     // how much food the camp can keep: 8 per living colonist (16 at least), doubled once they know storage; a winter costs each colonist about 8 units, so a full store is one winter for everyone
+    const carcOK = (q) => (window.AGON_P || {}).oldHaul || ((q.sp || 0) < 1 && (q.rt || 0) < 1);
     const PKC = (window.AGON_P || {}).packCap || 6;   // how much food one colonist carries (test switch for the hunger work; 6 is the long-standing value)
     const storeCapN = ((window.AGON_P || {}).storeCap) || Math.max(16, 8 * s.agents.filter((q) => q.alive && !q.fac).length) * (((s.store || {}).techs || []).includes('storage') && ((window.AGON_P || {}).nocraft || (window.AGON_P || {}).craftCap || [...this.E.FURNB].some((k) => k.endsWith(',fs'))) ? 2 : 1);   /* craftFurn: storage keeps more only once a crate, shelf or barrel is built */
     // the camp water store: skins and gourds filled at the water and carried home, 2 a head (doubled with storage); anyone who fills a skin brings a second one back, so every water trip stocks the camp and winter drinking rarely means a trip at all
@@ -6860,8 +6861,13 @@ class Component extends DCLogic {
       // division of labour: the colonists with the most gathering experience (about a quarter of the adults) become the camp's providers; while not in real need they forage, farm and bring food to the table, so everyone else eats from the store instead of walking out to the bushes
       if (!a.fac && a.build !== 'child' && inCamp(a.x, a.y) && (Math.floor(tick / 500) % 4 === 3 || seasonTemp(tick) + BIOME.t < 6) && ((a.mats.hide || 0) + (a.mats.fur || 0)) < 2 && (store.mats.hide || 0) >= 2 && (tick + a.age) % 25 === 0) { store.mats.hide -= 2; a.mats.hide = (a.mats.hide || 0) + 2; log.push({ t: tick, text: a.id + ' takes two hides along against the cold', kind: 'info' }); } // skins on the back: a windbreak waiting to happen
       if (a.carryW && !a.fac && inCamp(a.x, a.y)) { store.water = Math.min(waterCapN, store.water + a.carryW); a.carryW = 0; a.work.haul = (a.work.haul || 0) + 1; }
+      /* a provider works in shifts: out until tired (energy 0.35), then resting until rested (0.75), with nothing in between. Sleep mode is on for
+         anyone below about 0.6 energy at any hour, and the old rule pulled a provider out of it at a single bar (0.2): two ticks of sleep lifted them
+         over it, three tiles of walking dropped them under, and they shuttled between bed and bush for 70 ticks at a time, fed and with an empty pack,
+         never resting and never gathering. That is why the store stayed empty. AGON_P.oldProv restores the single bar. */
+      if (!a.fac && !(window.AGON_P || {}).oldProv) { if (a.ene < 0.35) a.pvR = true; else if (a.ene >= 0.75) a.pvR = false; }
       let provG = null;
-      if (!a.fac && a.build !== 'child' && ((window.AGON_P || {}).labour ?? true) && !ordr && (!rulesBusy || (a.slpM && a.ene > 0.2 && !(CAVES.length > 0 && (wthNow === 'storm' || (wthNow === 'cold snap' && a.temp < -0.3))))) && a.sat > 0.3 && a.hyd > 0.3 && store.food < (((window.AGON_P || {}).provTarget) || storeCapN)) {
+      if (!a.fac && a.build !== 'child' && ((window.AGON_P || {}).labour ?? true) && !ordr && (!rulesBusy || (a.slpM && ((window.AGON_P || {}).oldProv ? a.ene > 0.2 : !a.pvR) && !(CAVES.length > 0 && (wthNow === 'storm' || (wthNow === 'cold snap' && a.temp < -0.3))))) && a.sat > 0.3 && a.hyd > 0.3 && store.food < (((window.AGON_P || {}).provTarget) || storeCapN)) {
         if (!this._PV || this._PV.t !== tick - (tick % 50)) { const ad = agents.filter((q) => q.alive && !q.fac && q.build !== 'child').sort((x, y) => ((y.work.gather || 0) + (y.work.hunt || 0)) - ((x.work.gather || 0) + (x.work.hunt || 0)) || (x.id < y.id ? -1 : 1)); this._PV = { t: tick - (tick % 50), s: new Set(ad.slice(0, Math.max(1, Math.ceil(ad.length * (((window.AGON_P || {}).provFrac) || (Math.floor(tick / 500) % 4 === 2 ? 0.6 : 0.25))))).map((q) => q.id)) }; }
         if (this._PV.s.has(a.id)) { a.prov = tick; provG = a.inv.berries >= PKC - 2 ? 'haul' : (store.water < waterCapN * 0.5 && this.E.waterN > 0 && (a.carryW || 0) === 0 && !a.fac ? 'water' : (farmOK && plots.some((q) => q.g >= 1) ? 'farm' : (kbW(a).some((b) => b.food >= 1) ? 'gather' : null))); }
       }
@@ -7245,11 +7251,12 @@ class Component extends DCLogic {
               log.push({ t: tick, text: who.map((q) => q.id).join(' and ') + (who.length > 1 ? ' bury ' : ' buries ') + b.id + (first ? ': the first grave' : ''), kind: 'info' }); }
           }
         }
-      } else if (G === 'haul' && !a.fac && (a.carry || carc.length)) {
+      /* food in hand goes home first, and only a carcass still worth carrying counts. Before, any carcass anywhere on the map, however rotten or out of reach, sent a hauler after it: a colonist with a full pack stood idle beside the table (443 of 966 hauling ticks idle on grassland 3) and the store stayed empty in every season. AGON_P.oldHaul restores that. */
+      } else if (G === 'haul' && !a.fac && (a.carry || ((window.AGON_P || {}).oldHaul ? carc.length : (a.inv.berries < 3 && carc.some(carcOK))))) {
         if (!a.carry) {
-          const hi = carc.findIndex((q) => q.x === a.x && q.y === a.y);
+          const hi = carc.findIndex((q) => q.x === a.x && q.y === a.y && carcOK(q));
           if (hi >= 0) { a.carry = carc.splice(hi, 1)[0]; act = 'idle'; a.bub = 'gather'; a.bubT = 2; log.push({ t: tick, text: a.id + ' picks up a ' + ANK[a.carry.k].toLowerCase() + ' carcass', kind: 'info' }); }
-          else { const res = moveTo(a, (x, y) => carc.some((q) => q.x === x && q.y === y)); act = res === 'moved' ? 'move' : 'idle'; if (res === 'stuck') a.carry = null; }
+          else { const res = moveTo(a, (x, y) => carc.some((q) => q.x === x && q.y === y && carcOK(q))); act = res === 'moved' ? 'move' : 'idle'; if (res === 'stuck') a.carry = null; }
         } else if (TABLE.some(([tx, ty]) => cheb(a, { x: tx, y: ty }) <= 1)) {
           butcher(a); act = 'idle';
         } else { const res = moveTo(a, (x, y) => TABLE.some(([tx, ty]) => Math.max(Math.abs(tx - x), Math.abs(ty - y)) <= 1)); act = res === 'moved' ? 'move' : 'idle'; }
