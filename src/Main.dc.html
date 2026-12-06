@@ -6852,7 +6852,7 @@ class Component extends DCLogic {
            nothing pressing, they hold longer. So how long to stay on a task is each colonist's own, learned decision.
          - Things that cost nothing are done alongside the task (a drink when standing at water; food from the pack is already eaten on the move).
          Cold that hurts, orders, and carrying a kill, a burial or a meeting are left to the rules above. */
-      const TF = (window.AGON_P || {}).tf && !a.fac && a.build !== 'child' && !ordr && !(a.temp < -0.3) && (!focusG || focusG === 'gather' || (focusG === 'haul' && !a.carry));
+      const TF = !(window.AGON_P || {}).noTf && !a.fac && a.build !== 'child' && !ordr && !(a.temp < -0.3) && (!focusG || focusG === 'gather' || (focusG === 'haul' && !a.carry));
       if (TF) {
         const fc = Math.max(0.4, Math.min(2, (a.g || {}).focus || 1)), iq = iqOf(a), mg = a.tfM == null ? 0.2 * fc : a.tfM, critU = 1 + 0.1 * (fc - 1);
         /* hunger and thirst kill, tiredness does not: below 0.3 they weigh more, and a colonist who is starving or parched does not take up (or stay in) the sleep task
@@ -7179,7 +7179,7 @@ class Component extends DCLogic {
         if (f && cheb(a, f) > 1) act = stepBy(a, Math.sign(f.x - a.x), Math.sign(f.y - a.y)) ? 'move' : 'idle'; else { act = 'idle'; if (f && s.learn && !a.fac && !f.fac && tick % 4 === 0) teach(a, f); }
       } else if (G === 'rest') { act = 'idle';
       } else if (G === 'gather' && !bushes.some((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)) && a.inv.berries < PKC && kbW(a).some((b) => b.food >= 1)) { const res = moveTo(a, (x, y) => kbW(a).some((b) => b.x === x && b.y === y && b.food >= 1)); act = res === 'moved' ? 'move' : 'idle';
-      } else if ((!G || G === 'gather') && bushes.some((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)) && a.inv.berries < PKC && ((((window.AGON_P || {}).focGather || (window.AGON_P || {}).tf) && a.gaC > tick) || r() < 0.6)) {   /* a colonist committed to gathering picks every tick they stand on a plant: the 60% coin meant four ticks in ten were lost, and a lost tick fell through to wandering off the plant */
+      } else if ((!G || G === 'gather') && bushes.some((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)) && a.inv.berries < PKC && ((((window.AGON_P || {}).focGather || !(window.AGON_P || {}).noTf) && a.gaC > tick) || r() < 0.6)) {   /* a colonist committed to gathering picks every tick they stand on a plant: the 60% coin meant four ticks in ten were lost, and a lost tick fell through to wandering off the plant */
         { const gb = bushes.find((b) => b.x === a.x && b.y === a.y && b.food >= 1 && okFood(a, b)), nu = KIND[gb.k || 'berry'].nut, gt = KIND[gb.k || 'berry'].tox || 0, gn = Math.floor(nu) + (r() < nu - Math.floor(nu) ? 1 : 0); gb.food -= 1; a.inv.berries += gn; { const fd = FDROP[gb.k || 'berry']; if (fd && r() < 0.2 && matCount(a.mats) < carryCap) a.mats[fd] = (a.mats[fd] || 0) + 1; } if (gn > 0) a.inv.lk = gb.k || 'berry'; if (gt) { a.inv.bad = (a.inv.bad || 0) + gn; a.inv.badS = Math.max(a.inv.badS || 0, gt); } } a.work.gather += 1; apprLearn(a, 'gather'); act = 'gather';
       } else if (G === 'farm' && !a.fac) {
         const hereP = plots.find((q) => q.x === a.x && q.y === a.y);

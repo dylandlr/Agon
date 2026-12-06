@@ -1115,3 +1115,46 @@ Tests, as in section 52: stretches that get something done, goal changes per 100
 entering winter; then the 58-colony run.
 Not yet in: learned worth of each kind of work (uses the flat 0.45), chaining errands along one route, the same decision
 for children.
+
+## 54. Task focus becomes the default (Dyl's decision, 2026-12-06)
+
+Task focus (section 53) is now on unless `AGON_P.noTf` is set. With `noTf` the game reproduces the previous reference exactly
+(`tools/brains/ref_rules_pretf.json`, checked on two worlds).
+
+What changed between section 53 and the default:
+
+- **Two critical needs no longer trade places.** A need-task in hand is only dropped for another critical need that is 0.25 worse.
+  Eating stints went from 2-3 ticks to 15-19.
+- **A daytime rest is taken where the colonist stands** (`a.napT`; `tfNoNap` restores the walk to bed). Sleeping in place on mild
+  nights (`tfNightNap`) showed no gain and stays a test switch.
+- **A committed gatherer picks every tick.** Task focus had still been on the old 60% coin.
+- **Hunger and thirst outrank tiredness when dangerous** (`tfNoLethal` restores). Below 0.3 they weigh 1.4x; below 0.15 the sleep
+  task is not taken or kept unless the colonist is too spent to walk. Before this, an exhausted and starving colonist was put on the
+  sleep task, the sleep rule refused to sleep on an empty stomach, the task had switched eating off, and they stood idle at zero
+  food until they died (forest 21: five adults in the first summer).
+
+Evidence, all on development worlds (the worlds task focus was tuned on):
+
+| | Default before | Task focus |
+|---|---|---|
+| Quick food test, 4 colonies: stored per autumn | 18 | 48 |
+| Store entering winter | 4 | 28 |
+| 30 harsh colonies: alive | 257 | 295 |
+| deaths | 620 | 626 |
+| starved | 401 | 423 |
+| froze | 166 | 163 |
+| born | 517 | 561 |
+| wiped out | 1 | 2 |
+| person-time lived (thousands of ticks) | 2457 | 2650 (up in 20 colonies, down in 10) |
+
+None of the 30-colony differences is clear on its own. Read plainly: no measured harm, more food put by, more time lived, deaths
+unchanged. More food still turns into more births and winter takes the same number (section 52).
+
+Not done:
+
+- **No held-out test.** Every world above was used while tuning. A held-out set (map seeds and random seeds never used) is still
+  to be run, on a machine with more cores; it is a check on this decision, not a gate.
+- The mild worlds have not been run with task focus.
+- Alpine 3 (32 -> 20) and wetland 3 (19 -> 13) got worse and have not been traced.
+- Not built: a learned worth per kind of work (work is a flat 0.45), chaining errands beyond drinking at water, children under
+  the same decision.
