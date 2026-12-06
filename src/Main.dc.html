@@ -7010,7 +7010,11 @@ class Component extends DCLogic {
           if (!(window.AGON_P || {}).noFishQuit) { a.fishW = got ? 0 : (a.fishW || 0) + 1; if (a.fishW >= 25) { a.fishW = 0; a.fishBan = tick + 200; log.push({ t: tick, text: a.id + ' gives up on the bank: nothing is biting', kind: 'info' }); } } } else if (sw && this.E.seaAdj(a.x, a.y)) { seaTry(a, fishHow(a) || 'bare'); act = 'gather'; a.bub = 'eat'; a.bubT = 2; } else { const res = moveTo(a, (x, y) => (fw && waterAdj(x, y)) || (sw && this.E.seaAdj(x, y))); act = res === 'moved' ? 'move' : 'idle'; }
       }
       else if (sleepy) {
-        const coldOut = a.temp < -0.3 && !shelt(a.x, a.y); if (bed && a.ene >= 0.05 && !(!coldOut && a.ene < 0.3 && cheb(a, { x: bed[0], y: bed[1] }) > 6) && !(!coldOut && a.sat < 0.4 && cheb(a, { x: bed[0], y: bed[1] }) > 10)) { /* no forty-tile walk to bed on an empty stomach */ const res = moveTo(a, (x, y) => x === bed[0] && y === bed[1]); act = res === 'here' ? 'sleep' : res === 'moved' ? 'move' : a.ene < 0.3 ? 'sleep' : 'idle'; }
+        /* once asleep, stay asleep where you are (unless it is cold and there is no shelter here). The rules below let an exhausted colonist sleep on the spot
+           only while under 0.3 energy and more than 6 tiles from bed; a few ticks of sleep lifted them over 0.3, they got up and walked for bed, dropped under
+           0.3 on the way and lay down again. 1755 such moves in four colonies, 5 ticks each, about 5% of all adult time. AGON_P.noStaySleep restores that. */
+        const coldOut = a.temp < -0.3 && !shelt(a.x, a.y); if (!(window.AGON_P || {}).noStaySleep && !a.fac && a.act === 'sleep' && !coldOut) act = 'sleep';
+        else if (bed && a.ene >= 0.05 && !(!coldOut && a.ene < 0.3 && cheb(a, { x: bed[0], y: bed[1] }) > 6) && !(!coldOut && a.sat < 0.4 && cheb(a, { x: bed[0], y: bed[1] }) > 10)) { /* no forty-tile walk to bed on an empty stomach */ const res = moveTo(a, (x, y) => x === bed[0] && y === bed[1]); act = res === 'here' ? 'sleep' : res === 'moved' ? 'move' : a.ene < 0.3 ? 'sleep' : 'idle'; }
         else if (!bed && !a.fac && a.ene >= 0.05 && !(cheb(a, { x: HEARTH[0], y: HEARTH[1] }) <= 2) && !(!coldOut && a.ene < 0.3 && cheb(a, { x: HEARTH[0], y: HEARTH[1] }) > 8)) { const res = moveTo(a, (x, y) => cheb({ x, y }, { x: HEARTH[0], y: HEARTH[1] }) <= 2 && !blocked(x, y)); act = res === 'here' ? 'sleep' : res === 'moved' ? 'move' : 'sleep'; }
         else act = 'sleep';
         if (act === 'sleep') { a.ene = Math.min(1, a.ene + 0.06); if (a.bub !== 'sleep') { a.bub = 'sleep'; a.bubT = 4; } }
